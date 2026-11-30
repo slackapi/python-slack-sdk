@@ -1,7 +1,8 @@
 import json
 import logging
+from functools import partial
 from ssl import SSLContext
-from typing import Any, Union, List
+from typing import Any, Callable, Union, List
 from typing import Dict, Optional
 from urllib.parse import quote
 
@@ -293,7 +294,7 @@ class AsyncSCIMClient:
             )
 
         last_error: Optional[Exception] = None
-        resp: Optional[SCIMResponse] = None
+        build_response: Optional[Callable[[], SCIMResponse]] = None
         try:
             request_kwargs = {
                 "headers": headers,
@@ -317,7 +318,7 @@ class AsyncSCIMClient:
                 retry_response: Optional[RetryHttpResponse] = None
                 response_body = ""
 
-                if self.logger.level <= logging.DEBUG:
+                if self.logger.isEnabledFor(logging.DEBUG):
                     headers_for_logging = {
                         k: "(redacted)" if k.lower() == "authorization" else v for k, v in headers.items()
                     }
@@ -351,8 +352,8 @@ class AsyncSCIMClient:
                                     response=retry_response,
                                     error=e,
                                 ):
-                                    if self.logger.level <= logging.DEBUG:
-                                        self.logger.info(
+                                    if self.logger.isEnabledFor(logging.DEBUG):
+                                        self.logger.debug(
                                             f"A retry handler found: {type(handler).__name__} "
                                             f"for {http_verb} {url} - status: {res.status}"
                                         )
@@ -362,15 +363,18 @@ class AsyncSCIMClient:
                                         response=retry_response,
                                         error=e,
                                     )
+                                    self.logger.info(f"Going to retry the same request: {http_verb} {url}")
                                     break
 
+                        build_response = partial(
+                            SCIMResponse,
+                            url=url,
+                            status_code=res.status,
+                            raw_body=response_body,
+                            headers=res.headers,
+                        )
                         if retry_state.next_attempt_requested is False:
-                            resp = SCIMResponse(
-                                url=url,
-                                status_code=res.status,
-                                raw_body=response_body,
-                                headers=res.headers,
-                            )
+                            resp = build_response()
                             _debug_log_response(self.logger, resp)
                             return resp
 
@@ -383,8 +387,8 @@ class AsyncSCIMClient:
                             response=retry_response,
                             error=e,
                         ):
-                            if self.logger.level <= logging.DEBUG:
-                                self.logger.info(
+                            if self.logger.isEnabledFor(logging.DEBUG):
+                                self.logger.debug(
                                     f"A retry handler found: {type(handler).__name__} for {http_verb} {url} - {e}"
                                 )
                             await handler.prepare_for_next_attempt_async(
@@ -393,17 +397,16 @@ class AsyncSCIMClient:
                                 response=retry_response,
                                 error=e,
                             )
+                            self.logger.info(f"Going to retry the same request: {http_verb} {url}")
                             break
 
                     if retry_state.next_attempt_requested is False:
                         raise last_error
 
-            if resp is not None:
-                return resp
+            if build_response is not None:
+                return build_response()
             raise last_error
 
         finally:
             if not use_running_session:
                 await session.close()
-
-        return resp

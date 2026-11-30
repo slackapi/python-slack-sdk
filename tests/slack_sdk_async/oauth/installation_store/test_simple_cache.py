@@ -11,11 +11,11 @@ from slack_sdk.oauth.installation_store.sqlite3 import SQLite3InstallationStore
 from tests.helpers import async_test
 
 
-def build_installation(*, user_id: str, bot_token: str) -> Installation:
+def build_installation(*, user_id: str, bot_token: str, team_id: str = "T111") -> Installation:
     return Installation(
         app_id="A111",
         enterprise_id="E111",
-        team_id="T111",
+        team_id=team_id,
         user_id=user_id,
         bot_id="B111",
         bot_token=bot_token,
@@ -122,3 +122,20 @@ class TestCacheable(unittest.TestCase):
         await store.async_save(build_installation(user_id="U222", bot_token="xoxb-u222"))
         i = await store.async_find_installation(enterprise_id="E111", team_id="T111", user_id="U111")
         self.assertEqual(i.bot_token, "xoxb-u222")
+
+    @async_test
+    async def test_save_bot_evicts_stale_installations(self):
+        base_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(base_dir.cleanup)
+        file_store = FileInstallationStore(base_dir=base_dir.name, client_id="111.222")
+        store = AsyncCacheableInstallationStore(file_store)
+
+        await store.async_save(build_installation(user_id="U111", bot_token="xoxb-initial"))
+        await store.async_find_installation(enterprise_id="E111", team_id="T111", user_id="U111")
+        await store.async_save(build_installation(user_id="U111", bot_token="xoxb-other-team", team_id="T1111"))
+        await store.async_find_installation(enterprise_id="E111", team_id="T1111", user_id="U111")
+
+        await store.async_save_bot(build_installation(user_id="U111", bot_token="xoxb-refreshed").to_bot())
+        i = await store.async_find_installation(enterprise_id="E111", team_id="T111", user_id="U111")
+        self.assertEqual(i.bot_token, "xoxb-refreshed")
+        self.assertIn("E111-T1111-U111", store.cached_installations)
