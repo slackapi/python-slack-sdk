@@ -26,26 +26,19 @@ class AsyncCacheableInstallationStore(AsyncInstallationStore):
     def logger(self) -> Logger:
         return self.underlying.logger
 
-    async def async_save(self, installation: Installation):
-        # Invalidate cache data for update operations
-        key = f"{installation.enterprise_id or ''}-{installation.team_id or ''}"
-        if key in self.cached_bots:
-            self.cached_bots.pop(key)
-        key_prefix = f"{installation.enterprise_id or ''}-{installation.team_id or ''}-"
+    def _evict_team_cache(self, enterprise_id: Optional[str], team_id: Optional[str]) -> None:
+        team_key = f"{enterprise_id or ''}-{team_id or ''}"
+        self.cached_bots.pop(team_key, None)
         for key in list(self.cached_installations.keys()):
-            if key.startswith(key_prefix):
+            if key.startswith(f"{team_key}-"):
                 self.cached_installations.pop(key)
+
+    async def async_save(self, installation: Installation):
+        self._evict_team_cache(installation.enterprise_id, installation.team_id)
         return await self.underlying.async_save(installation)
 
     async def async_save_bot(self, bot: Bot):
-        # Invalidate cache data for update operations
-        key = f"{bot.enterprise_id or ''}-{bot.team_id or ''}"
-        if key in self.cached_bots:
-            self.cached_bots.pop(key)
-        key_prefix = f"{bot.enterprise_id or ''}-{bot.team_id or ''}-"
-        for key in list(self.cached_installations.keys()):
-            if key.startswith(key_prefix):
-                self.cached_installations.pop(key)
+        self._evict_team_cache(bot.enterprise_id, bot.team_id)
         return await self.underlying.async_save_bot(bot)
 
     async def async_find_bot(

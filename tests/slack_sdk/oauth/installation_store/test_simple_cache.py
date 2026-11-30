@@ -10,11 +10,11 @@ from slack_sdk.oauth.installation_store.file import FileInstallationStore
 from slack_sdk.oauth.installation_store.sqlite3 import SQLite3InstallationStore
 
 
-def build_installation(*, user_id: str, bot_token: str) -> Installation:
+def build_installation(*, user_id: str, bot_token: str, team_id: str = "T111") -> Installation:
     return Installation(
         app_id="A111",
         enterprise_id="E111",
-        team_id="T111",
+        team_id=team_id,
         user_id=user_id,
         bot_id="B111",
         bot_token=bot_token,
@@ -179,7 +179,10 @@ class TestCacheable(unittest.TestCase):
 
         store.save(build_installation(user_id="U111", bot_token="xoxb-initial"))
         store.find_installation(enterprise_id="E111", team_id="T111", user_id="U111")
+        store.save(build_installation(user_id="U111", bot_token="xoxb-other-team", team_id="T1111"))
+        store.find_installation(enterprise_id="E111", team_id="T1111", user_id="U111")
 
         store.save_bot(build_installation(user_id="U111", bot_token="xoxb-refreshed").to_bot())
         i = store.find_installation(enterprise_id="E111", team_id="T111", user_id="U111")
         self.assertEqual(i.bot_token, "xoxb-refreshed")
+        self.assertIn("E111-T1111-U111", store.cached_installations)
