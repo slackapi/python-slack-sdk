@@ -170,3 +170,16 @@ class TestCacheable(unittest.TestCase):
         store.save(build_installation(user_id="U222", bot_token="xoxb-u222"))
         i = store.find_installation(enterprise_id="E111", team_id="T111", user_id="U111")
         self.assertEqual(i.bot_token, "xoxb-u222")
+
+    def test_save_bot_evicts_stale_installations(self):
+        base_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(base_dir.cleanup)
+        file_store = FileInstallationStore(base_dir=base_dir.name, client_id="111.222")
+        store = CacheableInstallationStore(file_store)
+
+        store.save(build_installation(user_id="U111", bot_token="xoxb-initial"))
+        store.find_installation(enterprise_id="E111", team_id="T111", user_id="U111")
+
+        store.save_bot(build_installation(user_id="U111", bot_token="xoxb-refreshed").to_bot())
+        i = store.find_installation(enterprise_id="E111", team_id="T111", user_id="U111")
+        self.assertEqual(i.bot_token, "xoxb-refreshed")

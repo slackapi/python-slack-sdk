@@ -42,6 +42,10 @@ class AsyncCacheableInstallationStore(AsyncInstallationStore):
         key = f"{bot.enterprise_id or ''}-{bot.team_id or ''}"
         if key in self.cached_bots:
             self.cached_bots.pop(key)
+        key_prefix = f"{bot.enterprise_id or ''}-{bot.team_id or ''}-"
+        for key in list(self.cached_installations.keys()):
+            if key.startswith(key_prefix):
+                self.cached_installations.pop(key)
         return await self.underlying.async_save_bot(bot)
 
     async def async_find_bot(

@@ -122,3 +122,17 @@ class TestCacheable(unittest.TestCase):
         await store.async_save(build_installation(user_id="U222", bot_token="xoxb-u222"))
         i = await store.async_find_installation(enterprise_id="E111", team_id="T111", user_id="U111")
         self.assertEqual(i.bot_token, "xoxb-u222")
+
+    @async_test
+    async def test_save_bot_evicts_stale_installations(self):
+        base_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(base_dir.cleanup)
+        file_store = FileInstallationStore(base_dir=base_dir.name, client_id="111.222")
+        store = AsyncCacheableInstallationStore(file_store)
+
+        await store.async_save(build_installation(user_id="U111", bot_token="xoxb-initial"))
+        await store.async_find_installation(enterprise_id="E111", team_id="T111", user_id="U111")
+
+        await store.async_save_bot(build_installation(user_id="U111", bot_token="xoxb-refreshed").to_bot())
+        i = await store.async_find_installation(enterprise_id="E111", team_id="T111", user_id="U111")
+        self.assertEqual(i.bot_token, "xoxb-refreshed")
