@@ -11,8 +11,9 @@ import urllib
 import uuid
 import warnings
 from base64 import b64encode
+from contextlib import ExitStack
 from ssl import SSLContext
-from typing import BinaryIO, Dict, List, Any
+from typing import Dict, List, Any
 from typing import Optional, Union
 from urllib.error import HTTPError
 from urllib.parse import urlencode
@@ -247,8 +248,7 @@ class BaseClient:
         Returns:
             API response
         """
-        files_to_close: List[BinaryIO] = []
-        try:
+        with ExitStack() as stack:
             # True/False -> "1"/"0"
             query_params = convert_bool_to_0_or_1(query_params)  # type: ignore[assignment]
             body_params = convert_bool_to_0_or_1(body_params)  # type: ignore[assignment]
@@ -278,8 +278,7 @@ class BaseClient:
 
                 for k, v in files.items():  # type: ignore[assignment]
                     if isinstance(v, str):
-                        f: BinaryIO = open(v.encode("utf-8", "ignore"), "rb")
-                        files_to_close.append(f)
+                        f = stack.enter_context(open(v.encode("utf-8", "ignore"), "rb"))
                         request_data.update({k: f})  # type: ignore[dict-item]
                     elif isinstance(v, (bytearray, bytes)):
                         request_data.update({k: io.BytesIO(v)})
@@ -330,10 +329,6 @@ class BaseClient:
                 headers=dict(response["headers"]),
                 status_code=response["status"],
             ).validate()
-        finally:
-            for f in files_to_close:
-                if not f.closed:
-                    f.close()
 
     def _perform_urllib_http_request(self, *, url: str, args: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
         """Performs an HTTP request and parses the response.
