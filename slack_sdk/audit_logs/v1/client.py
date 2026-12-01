@@ -353,13 +353,14 @@ class AuditLogsClient:
             http_resp = opener.open(req, timeout=self.timeout)
         else:
             http_resp = urlopen(req, context=self.ssl, timeout=self.timeout)
-        charset: str = http_resp.headers.get_content_charset() or "utf-8"
-        response_body: str = http_resp.read().decode(charset)
-        resp = AuditLogsResponse(
-            url=url,
-            status_code=http_resp.status,
-            raw_body=response_body,
-            headers=http_resp.headers,  # type: ignore[arg-type]
-        )
-        _debug_log_response(self.logger, resp)
-        return resp
+        with http_resp:
+            charset: str = http_resp.headers.get_content_charset() or "utf-8"
+            response_body: str = http_resp.read().decode(charset)
+            resp = AuditLogsResponse(
+                url=url,
+                status_code=http_resp.status,
+                raw_body=response_body,
+                headers=http_resp.headers,  # type: ignore[arg-type]
+            )
+            _debug_log_response(self.logger, resp)
+            return resp
