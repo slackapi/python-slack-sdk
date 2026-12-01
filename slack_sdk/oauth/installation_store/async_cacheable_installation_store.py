@@ -1,14 +1,11 @@
-from copy import copy
 from logging import Logger
-from typing import Optional, Dict, TypeVar
+from typing import Optional, Dict
 
 from slack_sdk.oauth.installation_store import Bot, Installation
+from slack_sdk.oauth.installation_store.internals import _copy_model
 from slack_sdk.oauth.installation_store.async_installation_store import (
     AsyncInstallationStore,
 )
-
-
-Model = TypeVar("Model", Bot, Installation)
 
 
 class AsyncCacheableInstallationStore(AsyncInstallationStore):
@@ -29,14 +26,6 @@ class AsyncCacheableInstallationStore(AsyncInstallationStore):
     @property
     def logger(self) -> Logger:
         return self.underlying.logger
-
-    @staticmethod
-    def _copy(value: Model) -> Model:
-        duplicate = copy(value)
-        for name, field in vars(value).items():
-            if isinstance(field, (list, dict)):
-                setattr(duplicate, name, copy(field))
-        return duplicate
 
     def _evict_team_cache(self, enterprise_id: Optional[str], team_id: Optional[str]) -> None:
         team_key = f"{enterprise_id or ''}-{team_id or ''}"
@@ -64,14 +53,14 @@ class AsyncCacheableInstallationStore(AsyncInstallationStore):
             team_id = ""
         key = f"{enterprise_id or ''}-{team_id or ''}"
         if key in self.cached_bots:
-            return self._copy(self.cached_bots[key])
+            return _copy_model(self.cached_bots[key])
         bot = await self.underlying.async_find_bot(
             enterprise_id=enterprise_id,
             team_id=team_id,
             is_enterprise_install=is_enterprise_install,
         )
         if bot:
-            self.cached_bots[key] = self._copy(bot)
+            self.cached_bots[key] = _copy_model(bot)
         return bot
 
     async def async_find_installation(
@@ -86,7 +75,7 @@ class AsyncCacheableInstallationStore(AsyncInstallationStore):
             team_id = ""
         key = f"{enterprise_id or ''}-{team_id or ''}-{user_id or ''}"
         if key in self.cached_installations:
-            return self._copy(self.cached_installations[key])
+            return _copy_model(self.cached_installations[key])
         installation = await self.underlying.async_find_installation(
             enterprise_id=enterprise_id,
             team_id=team_id,
@@ -94,7 +83,7 @@ class AsyncCacheableInstallationStore(AsyncInstallationStore):
             is_enterprise_install=is_enterprise_install,
         )
         if installation:
-            self.cached_installations[key] = self._copy(installation)
+            self.cached_installations[key] = _copy_model(installation)
         return installation
 
     async def async_delete_bot(

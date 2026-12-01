@@ -1,12 +1,9 @@
-from copy import copy
 from logging import Logger
-from typing import Optional, Dict, TypeVar
+from typing import Optional, Dict
 
 from slack_sdk.oauth import InstallationStore
 from slack_sdk.oauth.installation_store import Bot, Installation
-
-
-Model = TypeVar("Model", Bot, Installation)
+from slack_sdk.oauth.installation_store.internals import _copy_model
 
 
 class CacheableInstallationStore(InstallationStore):
@@ -27,14 +24,6 @@ class CacheableInstallationStore(InstallationStore):
     @property
     def logger(self) -> Logger:
         return self.underlying.logger
-
-    @staticmethod
-    def _copy(value: Model) -> Model:
-        duplicate = copy(value)
-        for name, field in vars(value).items():
-            if isinstance(field, (list, dict)):
-                setattr(duplicate, name, copy(field))
-        return duplicate
 
     def _evict_team_cache(self, enterprise_id: Optional[str], team_id: Optional[str]) -> None:
         team_key = f"{enterprise_id or ''}-{team_id or ''}"
@@ -62,14 +51,14 @@ class CacheableInstallationStore(InstallationStore):
             team_id = ""
         key = f"{enterprise_id or ''}-{team_id or ''}"
         if key in self.cached_bots:
-            return self._copy(self.cached_bots[key])
+            return _copy_model(self.cached_bots[key])
         bot = self.underlying.find_bot(
             enterprise_id=enterprise_id,
             team_id=team_id,
             is_enterprise_install=is_enterprise_install,
         )
         if bot:
-            self.cached_bots[key] = self._copy(bot)
+            self.cached_bots[key] = _copy_model(bot)
         return bot
 
     def find_installation(
@@ -84,7 +73,7 @@ class CacheableInstallationStore(InstallationStore):
             team_id = ""
         key = f"{enterprise_id or ''}-{team_id or ''}-{user_id or ''}"
         if key in self.cached_installations:
-            return self._copy(self.cached_installations[key])
+            return _copy_model(self.cached_installations[key])
         installation = self.underlying.find_installation(
             enterprise_id=enterprise_id,
             team_id=team_id,
@@ -92,7 +81,7 @@ class CacheableInstallationStore(InstallationStore):
             is_enterprise_install=is_enterprise_install,
         )
         if installation:
-            self.cached_installations[key] = self._copy(installation)
+            self.cached_installations[key] = _copy_model(installation)
         return installation
 
     def delete_bot(
