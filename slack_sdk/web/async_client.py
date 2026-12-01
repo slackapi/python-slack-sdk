@@ -4596,6 +4596,7 @@ class AsyncWebClient(AsyncBaseClient):
             delete_action_id: The block action id that will be sent when a delete request is initiated for a comment.
             user_auth_required: Set to true (or 1) to indicate that the user must authenticate to see the comments data.
             user_auth_url: A custom URL to which users are directed for authentication if required.
+            error: An object describing an error to show the user in place of the comments.
         """
         kwargs.update({"comments": comments, "trigger_id": trigger_id})
         if cursor is not None:
