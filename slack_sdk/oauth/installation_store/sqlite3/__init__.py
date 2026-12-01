@@ -322,7 +322,7 @@ class SQLite3InstallationStore(InstallationStore, AsyncInstallationStore):
                         enterprise_id = ?
                         and
                         team_id = ?
-                    order by installed_at desc
+                    order by installed_at desc, id desc
                     limit 1
                     """,
                     [self.client_id, enterprise_id or "", team_id or ""],
@@ -351,7 +351,7 @@ class SQLite3InstallationStore(InstallationStore, AsyncInstallationStore):
 
         except Exception as e:
             message = f"Failed to find bot installation data for enterprise: {enterprise_id}, team: {team_id}: {e}"
-            if self.logger.level <= logging.DEBUG:
+            if self.logger.isEnabledFor(logging.DEBUG):
                 self.logger.exception(message)
             else:
                 self.logger.warning(message)
@@ -425,7 +425,7 @@ class SQLite3InstallationStore(InstallationStore, AsyncInstallationStore):
                             enterprise_id = ?
                             and
                             team_id = ?
-                        order by installed_at desc
+                        order by installed_at desc, id desc
                         limit 1
                         """,
                         [self.client_id, enterprise_id or "", team_id],
@@ -446,7 +446,7 @@ class SQLite3InstallationStore(InstallationStore, AsyncInstallationStore):
                             team_id = ?
                             and
                             user_id = ?
-                        order by installed_at desc
+                        order by installed_at desc, id desc
                         limit 1
                         """,
                         [self.client_id, enterprise_id or "", team_id, user_id],
@@ -511,7 +511,7 @@ class SQLite3InstallationStore(InstallationStore, AsyncInstallationStore):
                                 team_id = ?
                                 and
                                 bot_token is not null
-                            order by installed_at desc
+                            order by installed_at desc, id desc
                             limit 1
                             """,
                             [self.client_id, enterprise_id or "", team_id],
@@ -530,7 +530,7 @@ class SQLite3InstallationStore(InstallationStore, AsyncInstallationStore):
 
         except Exception as e:
             message = f"Failed to find an installation data for enterprise: {enterprise_id}, team: {team_id}: {e}"
-            if self.logger.level <= logging.DEBUG:
+            if self.logger.isEnabledFor(logging.DEBUG):
                 self.logger.exception(message)
             else:
                 self.logger.warning(message)
@@ -559,7 +559,7 @@ class SQLite3InstallationStore(InstallationStore, AsyncInstallationStore):
                 conn.commit()
         except Exception as e:
             message = f"Failed to delete bot installation data for enterprise: {enterprise_id}, team: {team_id}: {e}"
-            if self.logger.level <= logging.DEBUG:
+            if self.logger.isEnabledFor(logging.DEBUG):
                 self.logger.exception(message)
             else:
                 self.logger.warning(message)
@@ -617,7 +617,7 @@ class SQLite3InstallationStore(InstallationStore, AsyncInstallationStore):
                 conn.commit()
         except Exception as e:
             message = f"Failed to delete installation data for enterprise: {enterprise_id}, team: {team_id}: {e}"
-            if self.logger.level <= logging.DEBUG:
+            if self.logger.isEnabledFor(logging.DEBUG):
                 self.logger.exception(message)
             else:
                 self.logger.warning(message)
