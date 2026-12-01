@@ -42,7 +42,7 @@ boto3<=2
 
 # certifi
 # Note: botocore verifies TLS with certifi; floor for the eMudhra CA distrust.
-certifi>=2026.10.19
+certifi>=2026.11.20
 
 # moto
 # Note: for AWS tests.
