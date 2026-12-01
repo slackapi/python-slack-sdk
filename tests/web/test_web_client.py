@@ -309,6 +309,11 @@ class TestWebClient(unittest.TestCase):
         # >               kwargs["filename"] = file.split(os.path.sep)[-1]
         # E               AttributeError: '_io.BytesIO' object has no attribute 'split'
 
+    def test_files_upload_closes_the_file_it_opened(self):
+        self.client.token = "xoxb-api_test"
+        resp = self.client.files_upload(file=__file__)
+        self.assertTrue(resp.req_args["data"]["file"].closed)
+
     def test_default_team_id(self):
         client = WebClient(base_url="http://localhost:8888", team_id="T_DEFAULT")
         resp = client.users_list(token="xoxb-users_list_pagination")
