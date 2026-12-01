@@ -486,14 +486,15 @@ class LegacyBaseClient:
                     resp = opener.open(req, timeout=self.timeout)
                 else:
                     resp = urlopen(req, context=self.ssl, timeout=self.timeout)
-                if resp.headers.get_content_type() == "application/gzip":
-                    # admin.analytics.getFile
-                    body: bytes = resp.read()
-                    return {"status": resp.code, "headers": resp.headers, "body": body}
+                with resp:
+                    if resp.headers.get_content_type() == "application/gzip":
+                        # admin.analytics.getFile
+                        body: bytes = resp.read()
+                        return {"status": resp.code, "headers": resp.headers, "body": body}
 
-                charset = resp.headers.get_content_charset() or "utf-8"
-                body: str = resp.read().decode(charset)  # read the response body here
-                return {"status": resp.code, "headers": resp.headers, "body": body}
+                    charset = resp.headers.get_content_charset() or "utf-8"
+                    body: str = resp.read().decode(charset)  # read the response body here
+                    return {"status": resp.code, "headers": resp.headers, "body": body}
             raise SlackRequestError(f"Invalid URL detected: {url}")
         except HTTPError as e:
             # As adding new values to HTTPError#headers can be ignored, building a new dict object here
