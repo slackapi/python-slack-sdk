@@ -2759,6 +2759,78 @@ class LegacyWebClient(LegacyBaseClient):
         kwargs.update({"refresh_token": refresh_token})
         return self.api_call("tooling.tokens.rotate", params=kwargs)
 
+    def assistant_search_context(
+        self,
+        *,
+        query: str,
+        action_token: Optional[str] = None,
+        channel_types: Optional[Union[str, Sequence[str]]] = None,
+        content_types: Optional[Union[str, Sequence[str]]] = None,
+        include_bots: Optional[bool] = None,
+        include_deleted_users: Optional[bool] = None,
+        before: Optional[int] = None,
+        after: Optional[int] = None,
+        include_context_messages: Optional[bool] = None,
+        context_channel_id: Optional[str] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        sort: Optional[str] = None,
+        sort_dir: Optional[str] = None,
+        include_message_blocks: Optional[bool] = None,
+        highlight: Optional[bool] = None,
+        term_clauses: Optional[Sequence[str]] = None,
+        modifiers: Optional[str] = None,
+        include_archived_channels: Optional[bool] = None,
+        disable_semantic_search: Optional[bool] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Searches messages, files, channels and users across your Slack organization.
+
+        https://docs.slack.dev/reference/methods/assistant.search.context
+        """
+        kwargs.update(
+            {
+                "query": query,
+                "action_token": action_token,
+                "include_bots": include_bots,
+                "include_deleted_users": include_deleted_users,
+                "before": before,
+                "after": after,
+                "include_context_messages": include_context_messages,
+                "context_channel_id": context_channel_id,
+                "cursor": cursor,
+                "limit": limit,
+                "sort": sort,
+                "sort_dir": sort_dir,
+                "include_message_blocks": include_message_blocks,
+                "highlight": highlight,
+                "modifiers": modifiers,
+                "include_archived_channels": include_archived_channels,
+                "disable_semantic_search": disable_semantic_search,
+            }
+        )
+        if isinstance(channel_types, (list, tuple)):
+            kwargs.update({"channel_types": ",".join(channel_types)})
+        else:
+            kwargs.update({"channel_types": channel_types})
+        if isinstance(content_types, (list, tuple)):
+            kwargs.update({"content_types": ",".join(content_types)})
+        else:
+            kwargs.update({"content_types": content_types})
+        if term_clauses is not None:
+            kwargs.update({"term_clauses": json.dumps(term_clauses)})
+        return self.api_call("assistant.search.context", params=kwargs)
+
+    def assistant_search_info(
+        self,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Returns search capabilities on a given team.
+
+        https://docs.slack.dev/reference/methods/assistant.search.info
+        """
+        return self.api_call("assistant.search.info", params=kwargs)
+
     def assistant_threads_setStatus(
         self,
         *,
@@ -5963,6 +6035,176 @@ class LegacyWebClient(LegacyBaseClient):
         else:
             kwargs.update({"mcp_servers": mcp_servers})
         return self.api_call("slackbot.skills.update", params=kwargs)
+
+    def slackbot_skillSets_create(
+        self,
+        *,
+        display_name: str,
+        description: Optional[str] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Creates an empty, private Slackbot skill set and attempts to add it to the caller's library.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.create
+
+        Args:
+            display_name: Human-readable label, 1 to 255 characters. Not unique.
+            description: What the skill set is for. Max 2,000 characters.
+        """
+        kwargs.update({"display_name": display_name, "description": description})
+        return self.api_call("slackbot.skillSets.create", params=kwargs)
+
+    def slackbot_skillSets_delete(
+        self,
+        *,
+        skill_set_id: str,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Deletes a Slackbot skill set. The skills in it, and their library entries, are kept.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.delete
+
+        Args:
+            skill_set_id: Skill set to delete.
+        """
+        kwargs.update({"skill_set_id": skill_set_id})
+        return self.api_call("slackbot.skillSets.delete", params=kwargs)
+
+    def slackbot_skillSets_info(
+        self,
+        *,
+        skill_set_id: str,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Returns one Slackbot skill set and the skills in it, in display order.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.info
+
+        Args:
+            skill_set_id: Skill set to fetch.
+        """
+        kwargs.update({"skill_set_id": skill_set_id})
+        return self.api_call("slackbot.skillSets.info", params=kwargs)
+
+    def slackbot_skillSets_items_add(
+        self,
+        *,
+        skill_set_id: str,
+        skill_ids: Union[str, Sequence[str]],
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Adds skills to a Slackbot skill set.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.items.add
+
+        Args:
+            skill_set_id: Skill set to add the skills to.
+            skill_ids: One to 20 canvas skill IDs. Each distinct ID is processed once, in the order it first appears.
+              Successful items are not rolled back if other items fail.
+        """
+        kwargs.update({"skill_set_id": skill_set_id})
+        if isinstance(skill_ids, (list, tuple)):
+            kwargs.update({"skill_ids": ",".join(skill_ids)})
+        else:
+            kwargs.update({"skill_ids": skill_ids})
+        return self.api_call("slackbot.skillSets.items.add", params=kwargs)
+
+    def slackbot_skillSets_items_remove(
+        self,
+        *,
+        skill_set_id: str,
+        skill_ids: Union[str, Sequence[str]],
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Removes skills from a Slackbot skill set.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.items.remove
+
+        Args:
+            skill_set_id: Skill set to remove the skills from.
+            skill_ids: One to 20 skill IDs. Each distinct ID is processed once. Successful items are not rolled back if
+              other items fail.
+        """
+        kwargs.update({"skill_set_id": skill_set_id})
+        if isinstance(skill_ids, (list, tuple)):
+            kwargs.update({"skill_ids": ",".join(skill_ids)})
+        else:
+            kwargs.update({"skill_ids": skill_ids})
+        return self.api_call("slackbot.skillSets.items.remove", params=kwargs)
+
+    def slackbot_skillSets_library_add(
+        self,
+        *,
+        skill_set_id: str,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Adds a Slackbot skill set to the caller's library.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.library.add
+
+        Args:
+            skill_set_id: Skill set to add to the caller's library.
+        """
+        kwargs.update({"skill_set_id": skill_set_id})
+        return self.api_call("slackbot.skillSets.library.add", params=kwargs)
+
+    def slackbot_skillSets_library_remove(
+        self,
+        *,
+        skill_set_id: str,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Removes a Slackbot skill set from the caller's library.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.library.remove
+
+        Args:
+            skill_set_id: Skill set to remove from the caller's library.
+        """
+        kwargs.update({"skill_set_id": skill_set_id})
+        return self.api_call("slackbot.skillSets.library.remove", params=kwargs)
+
+    def slackbot_skillSets_list(
+        self,
+        *,
+        filter: Optional[str] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Lists Slackbot skill sets from the caller's point of view. The skills in each set are not included.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.list
+
+        Args:
+            filter: `library`: skill sets in the caller's library. `owned`: skill sets the caller created. `editable`:
+              skill sets the caller can edit. `accessible`: skill sets the caller can view.
+            cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor` attribute
+              returned by a previous request's `response_metadata`. Must be used with the same `filter`.
+            limit: The maximum number of skill sets to return. Fewer may be returned even when more remain.
+        """
+        kwargs.update({"filter": filter, "cursor": cursor, "limit": limit})
+        return self.api_call("slackbot.skillSets.list", params=kwargs)
+
+    def slackbot_skillSets_update(
+        self,
+        *,
+        skill_set_id: str,
+        display_name: Optional[str] = None,
+        description: Optional[str] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Changes a Slackbot skill set's display name or description.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.update
+
+        Args:
+            skill_set_id: Skill set to change.
+            display_name: Human-readable label, 1 to 255 characters. Not unique.
+            description: What the skill set is for. Max 2,000 characters. Send an empty string to clear.
+        """
+        kwargs.update({"skill_set_id": skill_set_id, "display_name": display_name, "description": description})
+        return self.api_call("slackbot.skillSets.update", params=kwargs)
 
     def slackLists_access_delete(
         self,

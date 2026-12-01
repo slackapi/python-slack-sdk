@@ -1,3 +1,5 @@
+import logging
+import tempfile
 import unittest
 
 from slack_sdk.oauth.installation_store import Installation
@@ -330,3 +332,74 @@ class TestSQLite3(unittest.TestCase):
         self.assertIsNone(installation)
         installation = store.find_installation(enterprise_id=None, team_id="T111")
         self.assertIsNone(installation)
+
+    def test_find_returns_latest_save_within_the_same_second(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        store = SQLite3InstallationStore(database=f"{directory.name}/test.db", client_id="111.222")
+
+        for suffix in ["old", "new"]:
+            store.save(
+                Installation(
+                    app_id="A333",
+                    enterprise_id="E333",
+                    team_id="T333",
+                    user_id="U333",
+                    bot_id="B333",
+                    bot_token=f"xoxb-{suffix}",
+                    bot_scopes=["chat:write"],
+                    bot_user_id="U444",
+                    user_token=f"xoxp-{suffix}",
+                )
+            )
+        store.save(
+            Installation(
+                app_id="A333",
+                enterprise_id="E333",
+                team_id="T333",
+                user_id="U555",
+                user_token="xoxp-user-only",
+            )
+        )
+        with store.connect() as conn:
+            for table in ["slack_installations", "slack_bots"]:
+                conn.execute(f"update {table} set installed_at = '2026-11-19 10:00:00'")
+                conn.execute(f"drop index {table}_idx")
+
+        bot = store.find_bot(enterprise_id="E333", team_id="T333")
+        self.assertEqual(bot.bot_token, "xoxb-new")
+
+        installation = store.find_installation(enterprise_id="E333", team_id="T333")
+        self.assertEqual(installation.user_token, "xoxp-user-only")
+        self.assertEqual(installation.bot_token, "xoxb-new")
+
+        installation = store.find_installation(enterprise_id="E333", team_id="T333", user_id="U333")
+        self.assertEqual(installation.user_token, "xoxp-new")
+        self.assertEqual(installation.bot_token, "xoxb-new")
+
+    def test_lookup_failure_logs_a_warning_without_traceback_by_default(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        logger = logging.getLogger(f"{__name__}.lookup_failure.store")
+        store = SQLite3InstallationStore(database=f"{directory.name}/test.db", client_id="111.222", logger=logger)
+        with store.connect() as conn:
+            conn.execute("drop table slack_bots")
+
+        with self.assertLogs(f"{__name__}.lookup_failure", level=logging.WARNING) as logs:
+            self.assertIsNone(store.find_bot(enterprise_id="E111", team_id="T111"))
+
+        self.assertEqual([(record.levelno, record.exc_info) for record in logs.records], [(logging.WARNING, None)])
+
+    def test_lookup_failure_logs_the_traceback_when_debug_is_enabled(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        logger = logging.getLogger(f"{__name__}.lookup_failure_debug.store")
+        store = SQLite3InstallationStore(database=f"{directory.name}/test.db", client_id="111.222", logger=logger)
+        with store.connect() as conn:
+            conn.execute("drop table slack_bots")
+
+        with self.assertLogs(f"{__name__}.lookup_failure_debug", level=logging.DEBUG) as logs:
+            self.assertIsNone(store.find_bot(enterprise_id="E111", team_id="T111"))
+
+        self.assertEqual([record.levelno for record in logs.records], [logging.ERROR])
+        self.assertIsNotNone(logs.records[0].exc_info)
