@@ -1,5 +1,6 @@
 import logging
 import sqlite3
+from contextlib import closing
 from logging import Logger
 from sqlite3 import Connection
 from typing import Optional
@@ -33,7 +34,7 @@ class SQLite3InstallationStore(InstallationStore, AsyncInstallationStore):
 
     def init(self):
         try:
-            with sqlite3.connect(database=self.database) as conn:
+            with closing(sqlite3.connect(database=self.database)) as conn:
                 cur = conn.execute("select count(1) from slack_installations;")
                 row_num = cur.fetchone()[0]
                 self.logger.debug(f"{row_num} installations are stored in {self.database}")
@@ -47,7 +48,7 @@ class SQLite3InstallationStore(InstallationStore, AsyncInstallationStore):
         return sqlite3.connect(database=self.database)
 
     def create_tables(self):
-        with sqlite3.connect(database=self.database) as conn:
+        with closing(sqlite3.connect(database=self.database)) as conn:
             conn.execute("""
             create table slack_installations (
                 id integer primary key autoincrement,
@@ -124,7 +125,7 @@ class SQLite3InstallationStore(InstallationStore, AsyncInstallationStore):
         return self.save_bot(bot)
 
     def save(self, installation: Installation):
-        with self.connect() as conn:
+        with closing(self.connect()) as conn:
             conn.execute(
                 """
                 insert into slack_installations (
@@ -220,7 +221,7 @@ class SQLite3InstallationStore(InstallationStore, AsyncInstallationStore):
             self.logger.debug("Skipped saving a new row because of the absence of bot token in it")
             return
 
-        with self.connect() as conn:
+        with closing(self.connect()) as conn:
             conn.execute(
                 """
                 insert into slack_bots (
@@ -297,7 +298,7 @@ class SQLite3InstallationStore(InstallationStore, AsyncInstallationStore):
             team_id = ""
 
         try:
-            with self.connect() as conn:
+            with closing(self.connect()) as conn:
                 cur = conn.execute(
                     """
                     select
@@ -384,7 +385,7 @@ class SQLite3InstallationStore(InstallationStore, AsyncInstallationStore):
             team_id = ""
 
         try:
-            with self.connect() as conn:
+            with closing(self.connect()) as conn:
                 row = None
                 columns = """
                     app_id,
@@ -541,7 +542,7 @@ class SQLite3InstallationStore(InstallationStore, AsyncInstallationStore):
 
     def delete_bot(self, *, enterprise_id: Optional[str], team_id: Optional[str]) -> None:
         try:
-            with self.connect() as conn:
+            with closing(self.connect()) as conn:
                 conn.execute(
                     """
                     delete
@@ -581,7 +582,7 @@ class SQLite3InstallationStore(InstallationStore, AsyncInstallationStore):
         user_id: Optional[str] = None,
     ) -> None:
         try:
-            with self.connect() as conn:
+            with closing(self.connect()) as conn:
                 if user_id is None:
                     conn.execute(
                         """
