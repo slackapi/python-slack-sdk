@@ -126,7 +126,7 @@ If you want to test the package locally you can.
      ```
    - This will create a `.whl` file in the `./dist` folder
 2. Use the built package
-   - Example `/dist/slack_sdk-1.2.3-py3-none-any.whl` was created
+   - Example `./dist/slack_sdk-1.2.3-py3-none-any.whl` was created
    - From anywhere on your machine you can install this package to a project with
      ```sh
      pip install <project path>/dist/slack_sdk-1.2.3-py3-none-any.whl
