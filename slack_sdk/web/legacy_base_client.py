@@ -13,9 +13,10 @@ import mimetypes
 import urllib
 import uuid
 import warnings
+from contextlib import ExitStack
 from http.client import HTTPResponse
 from ssl import SSLContext
-from typing import BinaryIO, Dict, List, Any
+from typing import Dict, Any
 from typing import Optional, Union
 from urllib.error import HTTPError
 from urllib.parse import urlencode
@@ -315,8 +316,7 @@ class LegacyBaseClient:
         Returns:
             API response
         """
-        files_to_close: List[BinaryIO] = []
-        try:
+        with ExitStack() as stack:
             # True/False -> "1"/"0"
             query_params = convert_bool_to_0_or_1(query_params)
             body_params = convert_bool_to_0_or_1(body_params)
@@ -346,8 +346,7 @@ class LegacyBaseClient:
 
                 for k, v in files.items():
                     if isinstance(v, str):
-                        f: BinaryIO = open(v.encode("utf-8", "ignore"), "rb")
-                        files_to_close.append(f)
+                        f = stack.enter_context(open(v.encode("utf-8", "ignore"), "rb"))
                         request_data.update({k: f})
                     elif isinstance(v, (bytearray, bytes)):
                         request_data.update({k: io.BytesIO(v)})
@@ -396,10 +395,6 @@ class LegacyBaseClient:
                 status_code=response["status"],
                 use_sync_aiohttp=False,
             ).validate()
-        finally:
-            for f in files_to_close:
-                if not f.closed:
-                    f.close()
 
     def _perform_urllib_http_request(self, *, url: str, args: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
         """Performs an HTTP request and parses the response.
