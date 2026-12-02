@@ -177,6 +177,20 @@ class TestBuiltin(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertIsNone(conn.sock)
 
+    def test_run_until_completion_returns_once_disconnected(self):
+        conn = Connection(url="wss://example.com", logger=self.logger)
+        conn.sock = MagicMock()
+        conn.sock.recv.side_effect = socket.timeout
+        state = ConnectionState()
+        runner = Thread(target=conn.run_until_completion, args=(state,), daemon=True)
+        runner.start()
+
+        conn.disconnect()
+        runner.join(timeout=2)
+
+        self.assertFalse(runner.is_alive())
+        self.assertTrue(state.terminated)
+
     # ----------------------------------
     # FrameHeader
 
