@@ -6,7 +6,7 @@ import struct
 import time
 import unittest
 from unittest.mock import MagicMock, patch, sentinel
-from threading import Thread
+from threading import Event, Thread
 
 from slack_sdk import WebClient
 from slack_sdk.socket_mode import SocketModeClient
@@ -86,6 +86,37 @@ class TestBuiltin(unittest.TestCase):
         )
         client.connect_to_new_endpoint()
         self.assertFalse(client.is_connected())
+
+    def test_close_during_reconnect_leaves_no_live_session(self):
+        client = SocketModeClient(app_token="xapp-A111-222-xyz", web_client=self.web_client)
+        reconnecting, release = Event(), Event()
+
+        def slow_issue_new_wss_url():
+            reconnecting.set()
+            release.wait()
+            return "wss://example.com/"
+
+        def fake_connect(connection):
+            connection.sock = MagicMock()
+            connection.sock.recv.side_effect = socket.timeout
+
+        reconnect = Thread(target=client.connect_to_new_endpoint, daemon=True)
+        try:
+            with patch.object(client, "issue_new_wss_url", side_effect=slow_issue_new_wss_url):
+                with patch.object(Connection, "connect", fake_connect):
+                    reconnect.start()
+                    self.assertTrue(reconnecting.wait(timeout=2))
+                    client.close()
+                    release.set()
+                    reconnect.join(timeout=2)
+
+            self.assertFalse(reconnect.is_alive())
+            self.assertFalse(client.is_connected())
+            self.assertFalse(client.current_app_monitor.is_alive())
+        finally:
+            release.set()
+            client.disconnect()
+            client.current_app_monitor.shutdown()
 
     def test_enqueue_message(self):
         client = SocketModeClient(

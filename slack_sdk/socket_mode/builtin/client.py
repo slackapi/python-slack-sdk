@@ -185,6 +185,9 @@ class SocketModeClient(BaseSocketModeClient):
         self.current_session = current_session
         self.current_session_state = ConnectionState()
         self.auto_reconnect_enabled = self.default_auto_reconnect_enabled
+        if self.closed:
+            self._retire_current_session()
+            return
 
         if not self.current_app_monitor_started:
             self.current_app_monitor_started = True
@@ -223,9 +226,7 @@ class SocketModeClient(BaseSocketModeClient):
 
     def close(self) -> None:
         self.closed = True
-        self.auto_reconnect_enabled = False
-        self.current_session_state.terminated = True
-        self.disconnect()
+        self._retire_current_session()
         if self.current_session_runner.is_alive():
             self.current_session_runner.shutdown()
         if self.current_app_monitor.is_alive():
@@ -233,6 +234,11 @@ class SocketModeClient(BaseSocketModeClient):
         if self.message_processor.is_alive():
             self.message_processor.shutdown()
         self.message_workers.shutdown()
+
+    def _retire_current_session(self) -> None:
+        self.auto_reconnect_enabled = False
+        self.current_session_state.terminated = True
+        self.disconnect()
 
     def _on_message(self, message: str):
         if self.logger.isEnabledFor(logging.DEBUG):
