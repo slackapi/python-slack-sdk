@@ -2,7 +2,9 @@ import asyncio
 import copy
 import os
 import sys
-from typing import Any
+from contextlib import contextmanager
+from typing import Any, Iterator, List
+from unittest.mock import patch
 
 
 def async_test(coro):
@@ -43,3 +45,17 @@ def create_copy(original: Any) -> Any:
         return copy.copy(original)
     else:
         return copy.deepcopy(original)
+
+
+@contextmanager
+def record_return_values(module: Any, name: str) -> Iterator[List[Any]]:
+    real = getattr(module, name)
+    values: List[Any] = []
+
+    def record(*args, **kwargs):
+        value = real(*args, **kwargs)
+        values.append(value)
+        return value
+
+    with patch.object(module, name, side_effect=record):
+        yield values
