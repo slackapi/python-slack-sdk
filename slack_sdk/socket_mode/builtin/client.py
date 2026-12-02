@@ -267,7 +267,6 @@ class SocketModeClient(BaseSocketModeClient):
             session_id = self.session_id()
             try:
                 self.logger.info(f"Starting to receive messages from a new connection (session id: {session_id})")
-                self.current_session_state.terminated = False
                 self.current_session.run_until_completion(self.current_session_state)
                 self.logger.info(f"Stopped receiving messages from a connection (session id: {session_id})")
             except Exception as e:
