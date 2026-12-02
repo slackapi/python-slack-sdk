@@ -1,11 +1,32 @@
+import logging
 import unittest
+from unittest.mock import MagicMock
 
 from slack_sdk.rtm_v2 import RTMClient
 from slack_sdk import errors as e
+from slack_sdk.socket_mode.builtin.connection import Connection, ConnectionState
 from tests.rtm.mock_web_api_server import (
     setup_mock_web_api_server,
     cleanup_mock_web_api_server,
 )
+
+
+class ReconnectingOnStateReadClient(RTMClient):
+    reconnect_on_state_read = False
+
+    @property
+    def current_session_state(self):
+        if self.reconnect_on_state_read:
+            self.reconnect_on_state_read = False
+            self._state.terminated = True
+            self.current_session.disconnect()
+            self.current_session = MagicMock()
+            self._state = ConnectionState()
+        return self._state
+
+    @current_session_state.setter
+    def current_session_state(self, state):
+        self._state = state
 
 
 class TestRTMClient(unittest.TestCase):
@@ -87,6 +108,24 @@ class TestRTMClient(unittest.TestCase):
         expected_error = "The RTM client is not connected to the Slack servers"
         error = str(context.exception)
         self.assertIn(expected_error, error)
+
+    def test_run_current_session_survives_a_reconnect_before_the_state_read(self):
+        client = ReconnectingOnStateReadClient(
+            token="xoxp-1234",
+            base_url="http://localhost:8888",
+            auto_reconnect_enabled=False,
+        )
+        try:
+            client.current_session_runner.shutdown()
+            client.current_session = Connection(url="wss://example.com", logger=logging.getLogger(__name__))
+            client.current_session.sock = MagicMock()
+            client.reconnect_on_state_read = True
+
+            client._run_current_session()
+
+            self.assertFalse(client.current_session_state.terminated)
+        finally:
+            client.close()
 
     def test_start_raises_an_error_if_rtm_ws_url_is_not_returned(self):
         with self.assertRaises(e.SlackApiError) as context:

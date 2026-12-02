@@ -24,6 +24,24 @@ from .mock_web_api_handler import MockHandler
 from tests.mock_web_api_server import setup_mock_web_api_server, cleanup_mock_web_api_server
 
 
+class ReconnectingOnStateReadClient(SocketModeClient):
+    reconnect_on_state_read = False
+
+    @property
+    def current_session_state(self):
+        if self.reconnect_on_state_read:
+            self.reconnect_on_state_read = False
+            self._state.terminated = True
+            self.current_session.disconnect()
+            self.current_session = MagicMock()
+            self._state = ConnectionState()
+        return self._state
+
+    @current_session_state.setter
+    def current_session_state(self, state):
+        self._state = state
+
+
 class TestBuiltin(unittest.TestCase):
     logger = logging.getLogger(__name__)
 
@@ -108,6 +126,20 @@ class TestBuiltin(unittest.TestCase):
             web_client=self.web_client,
         )
         self.assertEqual(client.web_client.ssl, sentinel.ssl_context)
+
+    def test_run_current_session_survives_a_reconnect_before_the_state_read(self):
+        client = ReconnectingOnStateReadClient(app_token="xapp-A111-222-xyz")
+        try:
+            client.current_session_runner.shutdown()
+            client.current_session = Connection(url="wss://example.com", logger=self.logger)
+            client.current_session.sock = MagicMock()
+            client.reconnect_on_state_read = True
+
+            client._run_current_session()
+
+            self.assertFalse(client.current_session_state.terminated)
+        finally:
+            client.close()
 
     # ----------------------------------
     # Connection

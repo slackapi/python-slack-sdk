@@ -363,11 +363,13 @@ class RTMClient:
             listener(code, reason)
 
     def _run_current_session(self):
-        if self.current_session is not None and self.current_session.is_active():
-            session_id = self.session_id()
+        state = self.current_session_state
+        session = self.current_session
+        if session is not None and session.is_active():
+            session_id = session.session_id
             try:
                 self.logger.info(f"Starting to receive messages from a new connection (session id: {session_id})")
-                self.current_session.run_until_completion(self.current_session_state)
+                session.run_until_completion(state)
                 self.logger.info(f"Stopped receiving messages from a connection (session id: {session_id})")
             except Exception as e:
                 self.logger.exception(f"Failed to start or stop the current session (session id: {session_id}, error: {e})")
