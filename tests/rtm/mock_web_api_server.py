@@ -1,6 +1,5 @@
 import json
 import logging
-import threading
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler
 from unittest import TestCase
@@ -28,16 +27,17 @@ class MockHandler(SimpleHTTPRequestHandler):
         self.send_header("connection", "close")
         self.end_headers()
 
-    rtm_start_success = {
-        "ok": True,
-        "url": "ws://localhost:8765",
-        "self": {"id": "U01234ABC", "name": "robotoverlord"},
-        "team": {
-            "domain": "exampledomain",
-            "id": "T123450FP",
-            "name": "ExampleName",
-        },
-    }
+    def rtm_start_success(self):
+        return {
+            "ok": True,
+            "url": getattr(self.server, "rtm_url", "ws://127.0.0.1:1"),
+            "self": {"id": "U01234ABC", "name": "robotoverlord"},
+            "team": {
+                "domain": "exampledomain",
+                "id": "T123450FP",
+                "name": "ExampleName",
+            },
+        }
 
     rtm_start_failure = {
         "ok": False,
@@ -52,7 +52,7 @@ class MockHandler(SimpleHTTPRequestHandler):
 
         self.send_response(HTTPStatus.OK)
         self.set_common_headers()
-        body = self.rtm_start_success if self.is_valid_token() else self.rtm_start_failure
+        body = self.rtm_start_success() if self.is_valid_token() else self.rtm_start_failure
         self.wfile.write(json.dumps(body).encode("utf-8"))
         self.wfile.close()
 
@@ -64,13 +64,8 @@ class MockHandler(SimpleHTTPRequestHandler):
 
 
 def setup_mock_web_api_server(test: TestCase):
-    test.server_started = threading.Event()
     test.thread = MockServerThread(test=test, handler=MockHandler)
     test.thread.start()
-    if not test.server_started.wait(timeout=5):
-        raise RuntimeError(
-            f"Mock web API server failed to start on port {test.thread.port} within 5s (port already in use?)"
-        )
 
 
 def cleanup_mock_web_api_server(test: TestCase):

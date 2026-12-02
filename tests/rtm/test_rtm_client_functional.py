@@ -1,5 +1,6 @@
 import asyncio
 import collections
+import socket
 import unittest
 
 from aiohttp import web, WSCloseCode
@@ -26,13 +27,13 @@ class TestRTMClientFunctional(unittest.TestCase):
 
         self.client = slack.RTMClient(
             token="xoxb-valid",
-            base_url="http://localhost:8765",
+            base_url=self.server_url,
             auto_reconnect=False,
             run_async=False,
         )
         self.client._web_client = slack.WebClient(
             token="xoxb-valid",
-            base_url="http://localhost:8888",
+            base_url=self.server_url,
             run_async=False,
         )
 
@@ -60,7 +61,10 @@ class TestRTMClientFunctional(unittest.TestCase):
         app.on_shutdown.append(self.on_shutdown)
         runner = web.AppRunner(app)
         await runner.setup()
-        self.site = web.TCPSite(runner, "localhost", 8765)
+        sock = socket.socket()
+        sock.bind(("127.0.0.1", 0))
+        self.thread.server.rtm_url = f"ws://127.0.0.1:{sock.getsockname()[1]}"
+        self.site = web.SockSite(runner, sock)
         await self.site.start()
 
     async def websocket_handler(self, request):
@@ -251,12 +255,12 @@ class TestRTMClientFunctional(unittest.TestCase):
     async def test_run_async_valid(self):
         client = slack.RTMClient(
             token="xoxb-valid",
-            base_url="http://localhost:8765",
+            base_url=self.server_url,
             run_async=True,
         )
         client._web_client = slack.WebClient(
             token="xoxb-valid",
-            base_url="http://localhost:8888",
+            base_url=self.server_url,
             run_async=True,
         )
         self.called = False
@@ -273,12 +277,12 @@ class TestRTMClientFunctional(unittest.TestCase):
     async def test_run_async_invalid(self):
         client = slack.RTMClient(
             token="xoxb-valid",
-            base_url="http://localhost:8765",
+            base_url=self.server_url,
             run_async=True,
         )
         client._web_client = slack.WebClient(
             token="xoxb-valid",
-            base_url="http://localhost:8888",
+            base_url=self.server_url,
             run_async=True,
         )
         self.called = False

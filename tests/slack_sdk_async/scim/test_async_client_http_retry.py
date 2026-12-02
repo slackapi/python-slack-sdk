@@ -26,7 +26,7 @@ class TestSCIMClient_HttpRetries(unittest.TestCase):
     async def test_retries(self):
         retry_handler = MyRetryHandler(max_retry_count=2)
         client = AsyncSCIMClient(
-            base_url="http://localhost:8888/",
+            base_url=f"{self.server_url}/",
             token="xoxp-remote_disconnected",
             retry_handlers=[retry_handler],
         )
@@ -42,7 +42,7 @@ class TestSCIMClient_HttpRetries(unittest.TestCase):
     @async_test
     async def test_ratelimited(self):
         client = AsyncSCIMClient(
-            base_url="http://localhost:8888/",
+            base_url=f"{self.server_url}/",
             token="xoxp-ratelimited",
             retry_handlers=[AsyncRateLimitErrorRetryHandler()],
         )
@@ -54,7 +54,7 @@ class TestSCIMClient_HttpRetries(unittest.TestCase):
     @async_test
     async def test_server_error(self):
         client = AsyncSCIMClient(
-            base_url="http://localhost:8888/",
+            base_url=f"{self.server_url}/",
             token="xoxp-server_error",
             retry_handlers=[AsyncServerErrorRetryHandler(max_retry_count=1)],
         )
@@ -67,7 +67,7 @@ class TestSCIMClient_HttpRetries(unittest.TestCase):
     async def test_server_error_passes_the_status_error_to_handlers(self):
         retry_handler = ErrorRecordingRetryHandler()
         client = AsyncSCIMClient(
-            base_url="http://localhost:8888/",
+            base_url=f"{self.server_url}/",
             token="xoxp-server_error",
             retry_handlers=[retry_handler],
         )
@@ -81,7 +81,7 @@ class TestSCIMClient_HttpRetries(unittest.TestCase):
     async def test_ratelimited_returns_the_last_response_when_retries_run_out(self):
         retry_handler = RateLimitedRetryHandler(max_retry_count=100)
         client = AsyncSCIMClient(
-            base_url="http://localhost:8888/",
+            base_url=f"{self.server_url}/",
             token="xoxp-ratelimited",
             retry_handlers=[retry_handler],
         )
@@ -94,7 +94,7 @@ class TestSCIMClient_HttpRetries(unittest.TestCase):
     @async_test
     async def test_ratelimited_retries_a_malformed_body_without_parsing_it(self):
         client = AsyncSCIMClient(
-            base_url="http://localhost:8888/",
+            base_url=f"{self.server_url}/",
             token="xoxp-ratelimited_malformed",
             retry_handlers=[RateLimitedRetryHandler(max_retry_count=2)],
         )

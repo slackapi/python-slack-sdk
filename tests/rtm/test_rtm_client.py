@@ -13,7 +13,7 @@ from tests.rtm.mock_web_api_server import (
 class TestRTMClient(unittest.TestCase):
     def setUp(self):
         setup_mock_web_api_server(self)
-        self.client = slack.RTMClient(token="xoxp-1234", base_url="http://localhost:8888", auto_reconnect=False)
+        self.client = slack.RTMClient(token="xoxp-1234", base_url=self.server_url, auto_reconnect=False)
 
     def tearDown(self):
         cleanup_mock_web_api_server(self)

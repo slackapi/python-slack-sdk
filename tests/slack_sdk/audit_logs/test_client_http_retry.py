@@ -18,7 +18,7 @@ class TestAuditLogsClient_HttpRetries(unittest.TestCase):
         retry_handler = MyRetryHandler(max_retry_count=2)
         client = AuditLogsClient(
             token="xoxp-remote_disconnected",
-            base_url="http://localhost:8888/",
+            base_url=f"{self.server_url}/",
             retry_handlers=[retry_handler],
         )
         try:
@@ -32,7 +32,7 @@ class TestAuditLogsClient_HttpRetries(unittest.TestCase):
     def test_ratelimited(self):
         client = AuditLogsClient(
             token="xoxp-ratelimited",
-            base_url="http://localhost:8888/",
+            base_url=f"{self.server_url}/",
         )
         client.retry_handlers.append(RateLimitErrorRetryHandler())
 

@@ -16,13 +16,13 @@ class TestWebClient_Issue_829(unittest.TestCase):
 
     @async_test
     async def test_html_response_body_issue_829_async(self):
-        client = AsyncWebClient(base_url="http://localhost:8888")
+        client = AsyncWebClient(base_url=self.server_url)
         try:
             await client.users_list(token="xoxb-error_html_response")
             self.fail("SlackApiError expected here")
         except err.SlackApiError as e:
             self.assertEqual(
-                "The request to the Slack API failed. (url: http://localhost:8888/users.list, status: 503)\n"
+                f"The request to the Slack API failed. (url: {self.server_url}/users.list, status: 503)\n"
                 "The server responded with: {}",
                 str(e),
             )

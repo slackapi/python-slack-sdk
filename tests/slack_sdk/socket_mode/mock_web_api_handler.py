@@ -81,7 +81,7 @@ class MockHandler(SimpleHTTPRequestHandler):
                 if self.path == "/apps.connections.open":
                     body = {
                         "ok": True,
-                        "url": "ws://0.0.0.0:3001/link",
+                        "url": getattr(self.server, "socket_mode_url", "ws://127.0.0.1:1/link"),
                     }
                 if self.path == "/api.test" and request_body:
                     body = {"ok": True, "args": request_body}

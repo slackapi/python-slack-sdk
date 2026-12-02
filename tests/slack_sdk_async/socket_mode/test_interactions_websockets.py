@@ -31,9 +31,10 @@ class TestInteractionsWebsockets(unittest.TestCase):
         setup_mock_web_api_server_async(self, MockHandler)
         self.web_client = AsyncWebClient(
             token="xoxb-api_test",
-            base_url="http://localhost:8888",
+            base_url=self.server_url,
         )
-        start_socket_mode_server(self, 3001)
+        start_socket_mode_server(self)
+        self.thread.server.socket_mode_url = self.socket_mode_url
 
     def tearDown(self):
         try:
@@ -72,7 +73,7 @@ class TestInteractionsWebsockets(unittest.TestCase):
         client.socket_mode_request_listeners.append(socket_mode_listener)
 
         try:
-            client.wss_uri = "ws://0.0.0.0:3001/link"
+            client.wss_uri = self.socket_mode_url
             await client.connect()
             await asyncio.sleep(1)  # wait for the message receiver
 
@@ -108,7 +109,7 @@ class TestInteractionsWebsockets(unittest.TestCase):
         )
 
         try:
-            client.wss_uri = "ws://0.0.0.0:3001/link"
+            client.wss_uri = self.socket_mode_url
             await client.connect()
             await asyncio.sleep(1)  # wait for the message receiver
             await client.send_message("foo")

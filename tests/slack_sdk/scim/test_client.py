@@ -16,7 +16,7 @@ class TestSCIMClient(unittest.TestCase):
         cleanup_mock_web_api_server(self)
 
     def test_users(self):
-        client = SCIMClient(base_url="http://localhost:8888/", token="xoxp-valid")
+        client = SCIMClient(base_url=f"{self.server_url}/", token="xoxp-valid")
         client.search_users(start_index=0, count=1)
         client.read_user("U111")
 
@@ -45,7 +45,7 @@ class TestSCIMClient(unittest.TestCase):
             pass
 
     def test_groups(self):
-        client = SCIMClient(base_url="http://localhost:8888/", token="xoxp-valid")
+        client = SCIMClient(base_url=f"{self.server_url}/", token="xoxp-valid")
         client.search_groups(start_index=0, count=1)
         client.read_group("S111")
 

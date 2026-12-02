@@ -1,3 +1,4 @@
+import os
 import sqlite3
 import tempfile
 import unittest
@@ -8,21 +9,20 @@ from tests.helpers import record_return_values
 
 class TestSQLite3(unittest.TestCase):
     def setUp(self):
-        pass
-
-    def tearDown(self):
-        pass
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.database = os.path.join(directory.name, "test.db")
 
     def test_instance(self):
         store = SQLite3OAuthStateStore(
-            database="logs/test.db",
+            database=self.database,
             expiration_seconds=10,
         )
         self.assertIsNotNone(store)
 
     def test_issue_and_consume(self):
         store = SQLite3OAuthStateStore(
-            database="logs/test.db",
+            database=self.database,
             expiration_seconds=10,
         )
         state = store.issue()

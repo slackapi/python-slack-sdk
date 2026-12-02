@@ -7,14 +7,14 @@ from tests.mock_web_api_server import setup_mock_web_api_server, cleanup_mock_we
 
 class TestWebClient_HttpRetry(unittest.TestCase):
     def setUp(self):
-        setup_mock_web_api_server(self, MockHandler, port=8889)
+        setup_mock_web_api_server(self, MockHandler)
 
     def tearDown(self):
         cleanup_mock_web_api_server(self)
 
     def test_remote_disconnected(self):
         client = WebClient(
-            base_url="http://localhost:8889",
+            base_url=self.server_url,
             token="xoxb-remote_disconnected",
             team_id="T111",
         )

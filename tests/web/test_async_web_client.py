@@ -14,7 +14,7 @@ class TestAsyncWebClient(unittest.TestCase):
         setup_mock_web_api_server_async(self, MockHandler)
         self.client = AsyncWebClient(
             token="xoxp-1234",
-            base_url="http://localhost:8888",
+            base_url=self.server_url,
         )
 
     def tearDown(self):
@@ -129,7 +129,7 @@ class TestAsyncWebClient(unittest.TestCase):
             self.fail("SlackApiError expected here")
         except err.SlackApiError as e:
             self.assertEqual(
-                "The request to the Slack API failed. (url: http://localhost:8888/users.list, status: 404)\n"
+                f"The request to the Slack API failed. (url: {self.server_url}/users.list, status: 404)\n"
                 "The server responded with: {}",
                 str(e),
             )
@@ -138,7 +138,7 @@ class TestAsyncWebClient(unittest.TestCase):
     async def test_user_agent_customization_issue_769_async(self):
         client = AsyncWebClient(
             token="xoxb-user-agent this_is test",
-            base_url="http://localhost:8888",
+            base_url=self.server_url,
             user_agent_prefix="this_is",
             user_agent_suffix="test",
         )

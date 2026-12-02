@@ -17,12 +17,12 @@ class TestWebClient(unittest.TestCase):
         setup_mock_web_api_server_async(self, MockHandler)
         self.client = WebClient(
             token="xoxp-1234",
-            base_url="http://localhost:8888",
+            base_url=self.server_url,
         )
         self.async_client = WebClient(
             token="xoxp-1234",
             run_async=True,
-            base_url="http://localhost:8888",
+            base_url=self.server_url,
         )
 
     def tearDown(self):
@@ -92,7 +92,7 @@ class TestWebClient(unittest.TestCase):
     def test_response_can_be_paginated_multiple_times_use_sync_aiohttp(self):
         self.client = WebClient(
             token="xoxp-1234",
-            base_url="http://localhost:8888",
+            base_url=self.server_url,
             run_async=False,
             use_sync_aiohttp=True,
         )
@@ -198,7 +198,7 @@ class TestWebClient(unittest.TestCase):
         self.assertTrue(len(users) == 4)
 
     def test_token_param(self):
-        client = WebClient(base_url="http://localhost:8888")
+        client = WebClient(base_url=self.server_url)
         with self.assertRaises(err.SlackApiError):
             client.users_list()
         resp = client.users_list(token="xoxb-users_list_pagination")
@@ -208,7 +208,7 @@ class TestWebClient(unittest.TestCase):
 
     @async_test
     async def test_token_param_async(self):
-        client = WebClient(base_url="http://localhost:8888", run_async=True)
+        client = WebClient(base_url=self.server_url, run_async=True)
         with self.assertRaises(err.SlackApiError):
             await client.users_list()
         resp = await client.users_list(token="xoxb-users_list_pagination")
@@ -217,13 +217,13 @@ class TestWebClient(unittest.TestCase):
             await client.users_list()
 
     def test_timeout_issue_712(self):
-        client = WebClient(base_url="http://localhost:8888", timeout=1)
+        client = WebClient(base_url=self.server_url, timeout=1)
         with self.assertRaises(socket.timeout):
             client.users_list(token="xoxb-timeout")
 
     @async_test
     async def test_timeout_issue_712_async(self):
-        client = WebClient(base_url="http://localhost:8888", timeout=1, run_async=True)
+        client = WebClient(base_url=self.server_url, timeout=1, run_async=True)
         with self.assertRaises(asyncio.TimeoutError):
             await client.users_list(token="xoxb-timeout")
 
@@ -239,7 +239,7 @@ class TestWebClient(unittest.TestCase):
     #
     #     async def issue_645():
     #         client = WebClient(
-    #             base_url="http://localhost:8888", timeout=1, run_async=True
+    #             base_url=self.server_url, timeout=1, run_async=True
     #         )
     #         try:
     #             await client.users_list(token="xoxb-timeout")
@@ -254,7 +254,7 @@ class TestWebClient(unittest.TestCase):
     #     self.assertFalse(session_unclosed, "Unclosed client session")
 
     def test_html_response_body_issue_718(self):
-        client = WebClient(base_url="http://localhost:8888")
+        client = WebClient(base_url=self.server_url)
         try:
             client.users_list(token="xoxb-html_response")
             self.fail("SlackApiError expected here")
@@ -266,7 +266,7 @@ class TestWebClient(unittest.TestCase):
 
     @async_test
     async def test_html_response_body_issue_718_async(self):
-        client = WebClient(base_url="http://localhost:8888", run_async=True)
+        client = WebClient(base_url=self.server_url, run_async=True)
         try:
             await client.users_list(token="xoxb-html_response")
             self.fail("SlackApiError expected here")
@@ -278,7 +278,7 @@ class TestWebClient(unittest.TestCase):
 
     def test_user_agent_customization_issue_769(self):
         client = WebClient(
-            base_url="http://localhost:8888",
+            base_url=self.server_url,
             token="xoxb-user-agent this_is test",
             user_agent_prefix="this_is",
             user_agent_suffix="test",
@@ -290,7 +290,7 @@ class TestWebClient(unittest.TestCase):
     async def test_user_agent_customization_issue_769_async(self):
         client = WebClient(
             run_async=True,
-            base_url="http://localhost:8888",
+            base_url=self.server_url,
             token="xoxb-user-agent this_is test",
             user_agent_prefix="this_is",
             user_agent_suffix="test",
@@ -315,7 +315,7 @@ class TestWebClient(unittest.TestCase):
         self.assertTrue(resp.req_args["data"]["file"].closed)
 
     def test_default_team_id(self):
-        client = WebClient(base_url="http://localhost:8888", team_id="T_DEFAULT")
+        client = WebClient(base_url=self.server_url, team_id="T_DEFAULT")
         resp = client.users_list(token="xoxb-users_list_pagination")
         self.assertIsNone(resp["error"])
 

@@ -15,23 +15,16 @@ class MockServerThread(threading.Thread):
         test: TestCase,
         handler: Type[SimpleHTTPRequestHandler],
         queue: Optional[Union[Queue, asyncio.Queue]] = None,
-        port: int = 8888,
     ):
         threading.Thread.__init__(self, daemon=True)
-        self.handler = handler
-        self.test = test
-        self.queue = queue
-        self.port = port
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        if queue is not None:
+            self.server.queue = queue
+        self.port = self.server.server_address[1]
+        test.port = self.port
+        test.server_url = f"http://127.0.0.1:{self.port}"
 
     def run(self):
-        self.server = ThreadingHTTPServer(("localhost", self.port), self.handler)
-        if self.queue is not None:
-            self.server.queue = self.queue
-        self.test.server_url = f"http://localhost:{self.port}"
-        self.test.host, self.test.port = self.server.socket.getsockname()
-        self.test.server_started.set()  # threading.Event()
-
-        self.test = None
         try:
             self.server.serve_forever(0.05)
         finally:

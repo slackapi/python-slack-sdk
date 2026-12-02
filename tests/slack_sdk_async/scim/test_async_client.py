@@ -19,7 +19,7 @@ class TestSCIMClient(unittest.TestCase):
 
     @async_test
     async def test_users(self):
-        client = AsyncSCIMClient(base_url="http://localhost:8888/", token="xoxp-valid")
+        client = AsyncSCIMClient(base_url=f"{self.server_url}/", token="xoxp-valid")
         await client.search_users(start_index=0, count=1)
         await client.read_user("U111")
 
@@ -49,7 +49,7 @@ class TestSCIMClient(unittest.TestCase):
 
     @async_test
     async def test_groups(self):
-        client = AsyncSCIMClient(base_url="http://localhost:8888/", token="xoxp-valid")
+        client = AsyncSCIMClient(base_url=f"{self.server_url}/", token="xoxp-valid")
         await client.search_groups(start_index=0, count=1)
         await client.read_group("S111")
 

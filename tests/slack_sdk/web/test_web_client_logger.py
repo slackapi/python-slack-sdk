@@ -19,12 +19,12 @@ class TestWebClientLogger(unittest.TestCase):
         cleanup_mock_web_api_server(self)
 
     def test_logger_property_returns_default_logger(self):
-        client = WebClient(base_url="http://localhost:8888", token="xoxb-api_test")
+        client = WebClient(base_url=self.server_url, token="xoxb-api_test")
         self.assertEqual(client.logger.name, base_client.__name__)
 
     def test_logger_property_returns_custom_logger(self):
         client = WebClient(
-            base_url="http://localhost:8888",
+            base_url=self.server_url,
             token="xoxb-api_test",
             logger=self.test_logger,
         )
@@ -32,7 +32,7 @@ class TestWebClientLogger(unittest.TestCase):
 
     def test_logger_property_has_no_setter(self):
         client = WebClient(
-            base_url="http://localhost:8888",
+            base_url=self.server_url,
             token="xoxb-api_test",
         )
         with self.assertRaises(AttributeError):
@@ -40,7 +40,7 @@ class TestWebClientLogger(unittest.TestCase):
 
     def test_ensure_web_client_with_logger_is_copyable(self):
         client = WebClient(
-            base_url="http://localhost:8888",
+            base_url=self.server_url,
             token="xoxb-api_test",
             logger=self.test_logger,
         )

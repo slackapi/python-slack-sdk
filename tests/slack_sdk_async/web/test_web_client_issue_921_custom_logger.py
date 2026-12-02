@@ -18,7 +18,7 @@ class TestWebClient_Issue_921_CustomLogger(unittest.TestCase):
     async def test_if_it_uses_custom_logger(self):
         logger = CustomLogger("test-logger")
         client = AsyncWebClient(
-            base_url="http://localhost:8888",
+            base_url=self.server_url,
             token="xoxb-api_test",
             logger=logger,
         )

@@ -14,7 +14,7 @@ class TestWebClient_Issue_1049(unittest.TestCase):
 
     def test_the_pattern(self):
         client = WebClient(
-            base_url="http://localhost:8888",
+            base_url=self.server_url,
             token="xoxb-admin_convo_pagination",
         )
         pages = []

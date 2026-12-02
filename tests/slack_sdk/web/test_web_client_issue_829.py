@@ -14,7 +14,7 @@ class TestWebClient_Issue_829(unittest.TestCase):
         cleanup_mock_web_api_server(self)
 
     def test_html_response_body_issue_829(self):
-        client = WebClient(base_url="http://localhost:8888")
+        client = WebClient(base_url=self.server_url)
         try:
             client.users_list(token="xoxb-error_html_response")
             self.fail("SlackApiError expected here")
