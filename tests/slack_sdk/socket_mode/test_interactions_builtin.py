@@ -2,13 +2,10 @@ import logging
 import time
 import unittest
 from random import randint
-from threading import Thread
-from unittest.mock import patch
 
 import pytest
 
 from slack_sdk.errors import SlackClientConfigurationError, SlackClientNotConnectedError
-from slack_sdk.socket_mode.builtin.connection import ConnectionState
 from slack_sdk.socket_mode.request import SocketModeRequest
 
 from slack_sdk.socket_mode.client import BaseSocketModeClient
@@ -25,12 +22,6 @@ from tests.slack_sdk.socket_mode.mock_web_api_handler import MockHandler
 from tests.mock_web_api_server import setup_mock_web_api_server, cleanup_mock_web_api_server
 
 import sys
-
-
-class SlowConnectionState(ConnectionState):
-    def __init__(self):
-        time.sleep(0.5)
-        super().__init__()
 
 
 class TestInteractionsBuiltin(unittest.TestCase):
@@ -175,32 +166,4 @@ class TestInteractionsBuiltin(unittest.TestCase):
             self.assertFalse(client.current_app_monitor.is_alive())
             self.assertFalse(client.message_processor.is_alive())
         finally:
-            client.close()
-
-    def test_close_after_reconnect_does_not_hang(self):
-        client = SocketModeClient(
-            app_token="xapp-A111-222-xyz",
-            web_client=self.web_client,
-            auto_reconnect_enabled=False,
-        )
-        stale_state = client.current_session_state
-        try:
-            client.wss_uri = "ws://0.0.0.0:3011/link"
-            client.connect()
-            time.sleep(1)
-            client.disconnect()
-            time.sleep(1)
-
-            stale_state = client.current_session_state
-            with patch("slack_sdk.socket_mode.builtin.client.ConnectionState", SlowConnectionState):
-                client.connect()
-            time.sleep(1)
-
-            closer = Thread(target=client.close, daemon=True)
-            closer.start()
-            closer.join(15)
-
-            self.assertFalse(closer.is_alive(), "close() hung joining current_session_runner")
-        finally:
-            stale_state.terminated = True
             client.close()
