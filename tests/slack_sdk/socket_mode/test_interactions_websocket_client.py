@@ -28,9 +28,10 @@ class TestInteractionsWebSocketClient(unittest.TestCase):
         setup_mock_web_api_server(self, MockHandler)
         self.web_client = WebClient(
             token="xoxb-api_test",
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
         )
-        start_socket_mode_server(self, 3012)
+        start_socket_mode_server(self)
+        self.thread.server.socket_mode_url = f"{self.sm_thread.server_url}/link"
 
     def tearDown(self):
         cleanup_mock_web_api_server(self)
@@ -60,7 +61,7 @@ class TestInteractionsWebSocketClient(unittest.TestCase):
         client.socket_mode_request_listeners.append(socket_mode_request_handler)
 
         try:
-            client.wss_uri = "ws://0.0.0.0:3012/link"
+            client.wss_uri = f"{self.sm_thread.server_url}/link"
             client.connect()
             time.sleep(1)  # wait for the message receiver
             self.assertTrue(client.is_connected())
@@ -96,7 +97,7 @@ class TestInteractionsWebSocketClient(unittest.TestCase):
                 auto_reconnect_enabled=False,
                 trace_enabled=True,
             )
-            client.wss_uri = "ws://0.0.0.0:3012/link"
+            client.wss_uri = f"{self.sm_thread.server_url}/link"
             client.connect()
             time.sleep(1)  # wait for the connection
             client.send_message("foo")

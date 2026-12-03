@@ -31,7 +31,7 @@ class TestBuiltin(unittest.TestCase):
         setup_mock_web_api_server(self, MockHandler)
         self.web_client = WebClient(
             token="xoxb-api_test",
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
         )
 
     def tearDown(self):
@@ -75,7 +75,7 @@ class TestBuiltin(unittest.TestCase):
         url = client.issue_new_wss_url()
         self.assertTrue(url.startswith("ws://"))
 
-        legacy_client = LegacyWebClient(token="xoxb-api_test", base_url="http://localhost:8888")
+        legacy_client = LegacyWebClient(token="xoxb-api_test", base_url=self.thread.server_url)
         response = legacy_client.apps_connections_open(app_token="xapp-A111-222-xyz")
         self.assertIsNotNone(response["url"])
 
@@ -230,8 +230,8 @@ class TestBuiltin(unittest.TestCase):
     def test_parse_connect_response(self):
         sock = socket.socket()
         try:
-            sock.connect(("localhost", 8888))
-            sock.send("""CONNECT localhost:8888 HTTP/1.0\r\n\r\n""".encode("utf-8"))
+            sock.connect(("127.0.0.1", self.thread.port))
+            sock.send(f"CONNECT 127.0.0.1:{self.thread.port} HTTP/1.0\r\n\r\n".encode("utf-8"))
             status, text = _parse_connect_response(sock)
             self.assertEqual(status, 200)
             self.assertEqual(text, "HTTP/1.1 200 Connection established")

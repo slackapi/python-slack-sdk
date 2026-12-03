@@ -15,7 +15,7 @@ class TestAsyncWebClient(unittest.TestCase):
         setup_mock_web_api_server_async(self, MockHandler)
         self.client = AsyncWebClient(
             token="xoxp-1234",
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
         )
 
     def tearDown(self):
@@ -127,7 +127,7 @@ class TestAsyncWebClient(unittest.TestCase):
     async def test_timeout_issue_712_async(self):
         client = AsyncWebClient(
             token="xoxp-1234",
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
             timeout=1,
         )
         with self.assertRaises(Exception):
@@ -140,7 +140,7 @@ class TestAsyncWebClient(unittest.TestCase):
             self.fail("SlackApiError expected here")
         except err.SlackApiError as e:
             self.assertEqual(
-                "The request to the Slack API failed. (url: http://localhost:8888/users.list, status: 404)\n"
+                f"The request to the Slack API failed. (url: {self.thread.server_url}/users.list, status: 404)\n"
                 "The server responded with: {}",
                 str(e),
             )
@@ -148,7 +148,7 @@ class TestAsyncWebClient(unittest.TestCase):
     @async_test
     async def test_user_agent_customization_issue_769_async(self):
         client = AsyncWebClient(
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
             token="xoxb-user-agent this_is test",
             user_agent_prefix="this_is",
             user_agent_suffix="test",
@@ -158,7 +158,7 @@ class TestAsyncWebClient(unittest.TestCase):
 
     @async_test
     async def test_default_team_id(self):
-        client = AsyncWebClient(base_url="http://localhost:8888", team_id="T_DEFAULT")
+        client = AsyncWebClient(base_url=self.thread.server_url, team_id="T_DEFAULT")
         resp = await client.users_list(token="xoxb-users_list_pagination")
         self.assertIsNone(resp["error"])
 
