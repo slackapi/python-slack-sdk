@@ -5610,13 +5610,10 @@ class AsyncWebClient(AsyncBaseClient):
                 "assertion": assertion,
             }
         )
-        if client_secret is None:
-            kwargs.update({"client_id": client_id})
-            return await self.api_call("oauth.v2.user.access", data=kwargs)
         return await self.api_call(
             "oauth.v2.user.access",
             data=kwargs,
-            auth={"client_id": client_id, "client_secret": client_secret},
+            auth={"client_id": client_id, "client_secret": client_secret or ""},
         )
 
     async def openid_connect_token(
