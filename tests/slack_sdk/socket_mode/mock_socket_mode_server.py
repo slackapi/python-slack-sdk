@@ -39,7 +39,7 @@ class MockSocketModeServerThread(threading.Thread):
         self.sock.bind(("127.0.0.1", 0))
         self.sock.listen()
         self.port = self.sock.getsockname()[1]
-        self.server_url = f"ws://127.0.0.1:{self.port}/link"
+        self.server_url = f"ws://127.0.0.1:{self.port}"
         self.logger = logging.getLogger(__name__)
         self.state: Dict[str, Any] = {}
         self.reset_server_state()

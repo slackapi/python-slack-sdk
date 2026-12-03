@@ -34,7 +34,7 @@ class TestInteractionsAiohttp(unittest.TestCase):
             base_url=self.thread.server_url,
         )
         start_socket_mode_server(self)
-        self.thread.server.socket_mode_url = self.sm_thread.server_url
+        self.thread.server.socket_mode_url = f"{self.sm_thread.server_url}/link"
 
     def tearDown(self):
         cleanup_mock_web_api_server_async(self)
@@ -68,7 +68,7 @@ class TestInteractionsAiohttp(unittest.TestCase):
         client.socket_mode_request_listeners.append(socket_mode_listener)
 
         try:
-            client.wss_uri = self.sm_thread.server_url
+            client.wss_uri = f"{self.sm_thread.server_url}/link"
             await client.connect()
             await asyncio.sleep(1)  # wait for the message receiver
 
@@ -128,7 +128,7 @@ class TestInteractionsAiohttp(unittest.TestCase):
         client.socket_mode_request_listeners.append(socket_mode_listener)
 
         try:
-            client.wss_uri = self.sm_thread.server_url
+            client.wss_uri = f"{self.sm_thread.server_url}/link"
             await client.connect()
             await asyncio.sleep(1)  # wait for the message receiver
 
@@ -186,7 +186,7 @@ class TestInteractionsAiohttp(unittest.TestCase):
         )
 
         try:
-            client.wss_uri = self.sm_thread.server_url
+            client.wss_uri = f"{self.sm_thread.server_url}/link"
             await client.connect()
             await asyncio.sleep(1)  # wait for the message receiver
             await client.send_message("foo")
