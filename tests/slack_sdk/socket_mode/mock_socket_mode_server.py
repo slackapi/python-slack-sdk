@@ -32,24 +32,39 @@ socket_mode_hello_message = """{"type":"hello","num_connections":2,"debug_info":
 socket_mode_disconnect_message = """{"type":"disconnect","reason":"too_many_websockets","num_connections":2,"debug_info":{"host":"applink-111-xxx"},"connection_info":{"app_id":"A111"}}"""
 
 
-def start_thread_socket_mode_server(self, sock: socket.socket):
-    logger = logging.getLogger(__name__)
-    state: Dict[str, Any] = {}
+class MockSocketModeServerThread(threading.Thread):
+    def __init__(self):
+        threading.Thread.__init__(self, daemon=True)
+        self.sock = socket.socket()
+        self.sock.bind(("127.0.0.1", 0))
+        self.sock.listen()
+        self.port = self.sock.getsockname()[1]
+        self.server_url = f"ws://127.0.0.1:{self.port}/link"
+        self.logger = logging.getLogger(__name__)
+        self.state: Dict[str, Any] = {}
+        self.reset_server_state()
+        self.loop = asyncio.new_event_loop()
+        app = web.Application()
+        app.add_routes(
+            [
+                web.get("/link", self.link),
+                web.get("/disconnect", self.disconnect),
+            ]
+        )
+        self.runner = web.AppRunner(app)
 
-    def reset_server_state():
-        state.update(
+    def reset_server_state(self):
+        self.state.update(
             hello_sent=False,
             disconnect=False,
             envelopes_to_consume=list(socket_mode_envelopes),
         )
 
-    self.reset_server_state = reset_server_state
-
-    async def disconnect(request: web.Request):
-        state["disconnect"] = True
+    async def disconnect(self, request: web.Request):
+        self.state["disconnect"] = True
         return web.Response(status=200)
 
-    async def link(request):
+    async def link(self, request: web.Request):
         connected = True
         ws = web.WebSocketResponse()
         await ws.prepare(request)
@@ -62,76 +77,54 @@ def start_thread_socket_mode_server(self, sock: socket.socket):
                 continue
 
             message = msg.data
-            logger.debug(f"Server received a message: {message}")
+            self.logger.debug(f"Server received a message: {message}")
 
-            if not state["hello_sent"]:
-                state["hello_sent"] = True
+            if not self.state["hello_sent"]:
+                self.state["hello_sent"] = True
                 await ws.send_str(socket_mode_hello_message)
 
-            if state["disconnect"]:
-                state["hello_sent"] = False
-                state["disconnect"] = False
+            if self.state["disconnect"]:
+                self.state["hello_sent"] = False
+                self.state["disconnect"] = False
                 connected = False
                 await ws.send_str(socket_mode_disconnect_message)
-                logger.debug("Disconnect message sent")
+                self.logger.debug("Disconnect message sent")
 
-            if state["envelopes_to_consume"] and connected:
-                e = state["envelopes_to_consume"].pop(0)
-                logger.debug(f"Send an envelope: {e}")
+            if self.state["envelopes_to_consume"] and connected:
+                e = self.state["envelopes_to_consume"].pop(0)
+                self.logger.debug(f"Send an envelope: {e}")
                 await ws.send_str(e)
 
             await ws.send_str(message)
 
         return ws
 
-    app = web.Application()
-    app.add_routes(
-        [
-            web.get("/link", link),
-            web.get("/disconnect", disconnect),
-        ]
-    )
-    runner = web.AppRunner(app)
-    self.loop = loop = asyncio.new_event_loop()
+    def run(self):
+        asyncio.set_event_loop(self.loop)
+        self.loop.run_until_complete(self.runner.setup())
+        self.loop.run_until_complete(web.SockSite(self.runner, self.sock).start())
+        self.loop.run_forever()
+        self.loop.run_until_complete(self.runner.cleanup())
+        self.loop.close()
 
-    def run_server():
-        reset_server_state()
+    def stop(self):
+        # An event loop runs in a thread and executes all callbacks and Tasks in
+        # its thread. While a Task is running in the event loop, no other Tasks
+        # can run in the same thread. When a Task executes an await expression, the
+        # running Task gets suspended, and the event loop executes the next Task.
+        # To schedule a callback from another OS thread, the loop.call_soon_threadsafe() method should be used.
+        # https://docs.python.org/3/library/asyncio-dev.html#asyncio-multithreading
+        self.loop.call_soon_threadsafe(self.loop.stop)
+        self.join(timeout=5)
 
-        asyncio.set_event_loop(loop)
-        loop.run_until_complete(runner.setup())
-        site = web.SockSite(runner, sock)
-        loop.run_until_complete(site.start())
-
-        # run until it's stopped from the main thread
-        loop.run_forever()
-
-        loop.run_until_complete(runner.cleanup())
-        loop.close()
-
-    return run_server
+    def request_disconnect(self):
+        urlopen(f"http://127.0.0.1:{self.port}/disconnect")
 
 
-def start_socket_mode_server(test):
-    sock = socket.socket()
-    sock.bind(("127.0.0.1", 0))
-    sock.listen()
-    test.sm_port = sock.getsockname()[1]
-    test.socket_mode_url = f"ws://127.0.0.1:{test.sm_port}/link"
-    test.sm_thread = threading.Thread(target=start_thread_socket_mode_server(test, sock))
-    test.sm_thread.daemon = True
+def start_socket_mode_server(test: TestCase):
+    test.sm_thread = MockSocketModeServerThread()
     test.sm_thread.start()
 
 
 def stop_socket_mode_server(test: TestCase):
-    # An event loop runs in a thread and executes all callbacks and Tasks in
-    # its thread. While a Task is running in the event loop, no other Tasks
-    # can run in the same thread. When a Task executes an await expression, the
-    # running Task gets suspended, and the event loop executes the next Task.
-    # To schedule a callback from another OS thread, the loop.call_soon_threadsafe() method should be used.
-    # https://docs.python.org/3/library/asyncio-dev.html#asyncio-multithreading
-    test.loop.call_soon_threadsafe(test.loop.stop)
-    test.sm_thread.join(timeout=5)
-
-
-def request_socket_mode_server_disconnect(test):
-    urlopen(f"http://127.0.0.1:{test.sm_port}/disconnect")
+    test.sm_thread.stop()

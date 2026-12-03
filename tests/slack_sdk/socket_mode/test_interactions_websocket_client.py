@@ -31,7 +31,7 @@ class TestInteractionsWebSocketClient(unittest.TestCase):
             base_url=self.thread.server_url,
         )
         start_socket_mode_server(self)
-        self.thread.server.socket_mode_url = self.socket_mode_url
+        self.thread.server.socket_mode_url = self.sm_thread.server_url
 
     def tearDown(self):
         cleanup_mock_web_api_server(self)
@@ -61,7 +61,7 @@ class TestInteractionsWebSocketClient(unittest.TestCase):
         client.socket_mode_request_listeners.append(socket_mode_request_handler)
 
         try:
-            client.wss_uri = self.socket_mode_url
+            client.wss_uri = self.sm_thread.server_url
             client.connect()
             time.sleep(1)  # wait for the message receiver
             self.assertTrue(client.is_connected())
@@ -97,7 +97,7 @@ class TestInteractionsWebSocketClient(unittest.TestCase):
                 auto_reconnect_enabled=False,
                 trace_enabled=True,
             )
-            client.wss_uri = self.socket_mode_url
+            client.wss_uri = self.sm_thread.server_url
             client.connect()
             time.sleep(1)  # wait for the connection
             client.send_message("foo")

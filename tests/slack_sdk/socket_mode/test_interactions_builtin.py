@@ -34,7 +34,7 @@ class TestInteractionsBuiltin(unittest.TestCase):
             base_url=self.thread.server_url,
         )
         start_socket_mode_server(self)
-        self.thread.server.socket_mode_url = self.socket_mode_url
+        self.thread.server.socket_mode_url = self.sm_thread.server_url
 
     def tearDown(self):
         cleanup_mock_web_api_server(self)
@@ -60,7 +60,7 @@ class TestInteractionsBuiltin(unittest.TestCase):
         try:
             buffer_size_list = [1024, 9000, 35, 49] + list([randint(16, 128) for _ in range(10)])
             for buffer_size in buffer_size_list:
-                self.reset_server_state()
+                self.sm_thread.reset_server_state()
 
                 received_messages = []
                 received_socket_mode_requests = []
@@ -86,7 +86,7 @@ class TestInteractionsBuiltin(unittest.TestCase):
                 )
                 try:
                     client.socket_mode_request_listeners.append(socket_mode_request_handler)
-                    client.wss_uri = self.socket_mode_url
+                    client.wss_uri = self.sm_thread.server_url
                     client.connect()
                     self.assertTrue(client.is_connected())
                     time.sleep(2)  # wait for the message receiver
@@ -124,14 +124,14 @@ class TestInteractionsBuiltin(unittest.TestCase):
 
     def test_send_message_while_disconnection(self):
         try:
-            self.reset_server_state()
+            self.sm_thread.reset_server_state()
             client = SocketModeClient(
                 app_token="xapp-A111-222-xyz",
                 web_client=self.web_client,
                 auto_reconnect_enabled=False,
                 trace_enabled=True,
             )
-            client.wss_uri = self.socket_mode_url
+            client.wss_uri = self.sm_thread.server_url
             client.connect()
             time.sleep(1)  # wait for the connection
             client.send_message("foo")
@@ -156,7 +156,7 @@ class TestInteractionsBuiltin(unittest.TestCase):
             trace_enabled=True,
         )
         try:
-            client.wss_uri = self.socket_mode_url
+            client.wss_uri = self.sm_thread.server_url
             client.connect()
             self.assertTrue(client.is_connected())
             time.sleep(1)
