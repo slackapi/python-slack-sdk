@@ -1362,11 +1362,6 @@ class RichTextBlockTests(unittest.TestCase):
         self.assertIsNotNone(block_dict["elements"][3].get("elements"))
 
 
-# ----------------------------------------------
-# ActionCellObject
-# ----------------------------------------------
-
-
 class ActionCellObjectTests(unittest.TestCase):
     def test_document(self):
         input = {
@@ -1403,6 +1398,10 @@ class ActionCellObjectTests(unittest.TestCase):
             "fallback": {"type": "raw_text", "text": "Open"},
         }
         self.assertDictEqual(expected, obj.to_dict())
+
+    def test_element_validation(self):
+        with self.assertRaises(SlackObjectFormationError):
+            ActionCellObject(element=None).to_dict()
 
 
 # ----------------------------------------------
@@ -2247,3 +2246,14 @@ class DataTableBlockTests(unittest.TestCase):
             DataTableBlock(
                 caption="", rows=[[RawTextObject(text="Task")], [RawTextObject(text="Review the plan")]]
             ).to_dict()
+
+    def test_rows_validation(self):
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=[]).to_dict()
+
+    def test_page_size_validation(self):
+        rows = [[RawTextObject(text="Task")], [RawTextObject(text="Review the plan")]]
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=rows, page_size=0).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=rows, page_size=101).to_dict()
