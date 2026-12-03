@@ -19,15 +19,15 @@ class TestWebClient(unittest.TestCase):
     # You can enable this test to verify if the warning can be printed as expected
     @pytest.mark.skip()
     def test_workflow_step_completed_deprecation(self):
-        client = WebClient(base_url="http://localhost:8888")
+        client = WebClient(base_url=self.thread.server_url)
         client.workflows_stepCompleted(token="xoxb-api_test", workflow_step_execute_id="W1234")
 
     @pytest.mark.skip()
     def test_workflow_step_failed_deprecation(self):
-        client = WebClient(base_url="http://localhost:8888")
+        client = WebClient(base_url=self.thread.server_url)
         client.workflows_stepFailed(token="xoxb-api_test", workflow_step_execute_id="W1234", error={})
 
     @pytest.mark.skip()
     def test_workflow_update_step_deprecation(self):
-        client = WebClient(base_url="http://localhost:8888")
+        client = WebClient(base_url=self.thread.server_url)
         client.workflows_updateStep(token="xoxb-api_test", workflow_step_edit_id="W1234", inputs={}, outputs={})

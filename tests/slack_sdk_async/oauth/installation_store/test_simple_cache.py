@@ -29,9 +29,14 @@ def build_installation(
 
 
 class TestCacheable(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.database = os.path.join(directory.name, "cacheable.db")
+
     @async_test
     async def test_save_and_find(self):
-        sqlite3_store = SQLite3InstallationStore(database="logs/cacheable.db", client_id="111.222")
+        sqlite3_store = SQLite3InstallationStore(database=self.database, client_id="111.222")
         sqlite3_store.init()
         store = AsyncCacheableInstallationStore(sqlite3_store)
 
@@ -50,7 +55,7 @@ class TestCacheable(unittest.TestCase):
         bot = await store.async_find_bot(enterprise_id="E111", team_id="T111")
         self.assertIsNotNone(bot)
 
-        os.remove("logs/cacheable.db")
+        os.remove(self.database)
 
         bot = await sqlite3_store.async_find_bot(enterprise_id="E111", team_id="T111")
         self.assertIsNone(bot)
@@ -59,7 +64,7 @@ class TestCacheable(unittest.TestCase):
 
     @async_test
     async def test_save_and_find_token_rotation(self):
-        sqlite3_store = SQLite3InstallationStore(database="logs/cacheable.db", client_id="111.222")
+        sqlite3_store = SQLite3InstallationStore(database=self.database, client_id="111.222")
         sqlite3_store.init()
         store = AsyncCacheableInstallationStore(sqlite3_store)
 
@@ -99,7 +104,7 @@ class TestCacheable(unittest.TestCase):
         self.assertIsNotNone(bot)
         self.assertEqual(bot.bot_refresh_token, "xoxe-1-refreshed")
 
-        os.remove("logs/cacheable.db")
+        os.remove(self.database)
 
         bot = await sqlite3_store.async_find_bot(enterprise_id="E111", team_id="T111")
         self.assertIsNone(bot)
