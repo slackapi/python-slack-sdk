@@ -8,7 +8,7 @@ from tests.mock_web_api_server import setup_mock_web_api_server, cleanup_mock_we
 class TestWebClientFunctional(unittest.TestCase):
     def setUp(self):
         setup_mock_web_api_server(self, MockHandler)
-        self.client = slack.WebClient(token="xoxb-api_test", base_url=self.server_url)
+        self.client = slack.WebClient(token="xoxb-api_test", base_url=self.thread.server_url)
 
     def tearDown(self):
         cleanup_mock_web_api_server(self)

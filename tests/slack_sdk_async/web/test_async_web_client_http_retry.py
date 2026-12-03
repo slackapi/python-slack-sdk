@@ -25,7 +25,7 @@ class TestAsyncWebClient_HttpRetries(unittest.TestCase):
     async def test_remote_disconnected(self):
         retry_handler = MyRetryHandler(max_retry_count=2)
         client = AsyncWebClient(
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
             token="xoxb-remote_disconnected",
             team_id="T111",
             retry_handlers=[retry_handler],
@@ -41,7 +41,7 @@ class TestAsyncWebClient_HttpRetries(unittest.TestCase):
     @async_test
     async def test_ratelimited_no_retry(self):
         client = AsyncWebClient(
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
             token="xoxb-ratelimited",
             team_id="T111",
         )
@@ -55,7 +55,7 @@ class TestAsyncWebClient_HttpRetries(unittest.TestCase):
     @async_test
     async def test_ratelimited(self):
         client = AsyncWebClient(
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
             token="xoxb-ratelimited_only_once",
             team_id="T111",
         )
@@ -66,7 +66,7 @@ class TestAsyncWebClient_HttpRetries(unittest.TestCase):
     @async_test
     async def test_fatal_error_no_retry(self):
         client = AsyncWebClient(
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
             token="xoxb-fatal_error",
             team_id="T111",
         )
@@ -79,7 +79,7 @@ class TestAsyncWebClient_HttpRetries(unittest.TestCase):
     @async_test
     async def test_fatal_error(self):
         client = AsyncWebClient(
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
             token="xoxb-fatal_error_only_once",
             team_id="T111",
         )
@@ -92,7 +92,7 @@ class TestAsyncWebClient_HttpRetries(unittest.TestCase):
         retry_handler = MyRetryHandler(max_retry_count=2)
         client = AsyncWebClient(
             token="xoxp-remote_disconnected",
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
             retry_handlers=[retry_handler],
         )
         try:
@@ -106,7 +106,7 @@ class TestAsyncWebClient_HttpRetries(unittest.TestCase):
     @async_test
     async def test_server_error(self):
         client = AsyncWebClient(
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
             token="xoxb-server_error_only_once",
             team_id="T111",
         )
@@ -119,7 +119,7 @@ class TestAsyncWebClient_HttpRetries(unittest.TestCase):
         MockHandler.state["server_error_count"] = 0
         retry_handler = ErrorRecordingRetryHandler()
         client = AsyncWebClient(
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
             token="xoxb-server_error_only_once",
             team_id="T111",
             retry_handlers=[retry_handler],
@@ -136,7 +136,7 @@ class TestAsyncWebClient_HttpRetries(unittest.TestCase):
         parent.setLevel(logging.INFO)
         self.addCleanup(parent.setLevel, logging.NOTSET)
         logger = logging.getLogger(f"{__name__}.debug_guard.client")
-        client = AsyncWebClient(base_url=self.server_url, token="xoxb-api_test", team_id="T111", logger=logger)
+        client = AsyncWebClient(base_url=self.thread.server_url, token="xoxb-api_test", team_id="T111", logger=logger)
 
         with patch.object(logger, "debug") as debug:
             await client.auth_test()
@@ -147,7 +147,7 @@ class TestAsyncWebClient_HttpRetries(unittest.TestCase):
     async def test_ratelimited_retry_is_logged_at_info(self):
         parent = logging.getLogger(f"{__name__}.retry_info")
         client = AsyncWebClient(
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
             token="xoxb-ratelimited",
             team_id="T111",
             logger=logging.getLogger(f"{parent.name}.client"),
@@ -162,7 +162,7 @@ class TestAsyncWebClient_HttpRetries(unittest.TestCase):
             logs.output,
             [
                 f"INFO:{parent.name}:sentinel",
-                f"INFO:{parent.name}.client:Going to retry the same request: POST {self.server_url}/auth.test",
+                f"INFO:{parent.name}.client:Going to retry the same request: POST {self.thread.server_url}/auth.test",
             ],
         )
 
@@ -170,7 +170,7 @@ class TestAsyncWebClient_HttpRetries(unittest.TestCase):
     async def test_ratelimited_returns_the_last_response_when_retries_run_out(self):
         retry_handler = RateLimitedRetryHandler(max_retry_count=100)
         client = AsyncWebClient(
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
             token="xoxb-ratelimited",
             team_id="T111",
             retry_handlers=[retry_handler],

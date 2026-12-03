@@ -17,7 +17,7 @@ class TestWebhook(unittest.TestCase):
         cleanup_mock_web_api_server(self)
 
     def test_send(self):
-        client = WebhookClient(self.server_url)
+        client = WebhookClient(self.thread.server_url)
 
         resp: WebhookResponse = client.send(text="hello!")
         self.assertEqual(200, resp.status_code)
@@ -27,7 +27,7 @@ class TestWebhook(unittest.TestCase):
         self.assertEqual("ok", resp.body)
 
     def test_send_with_url_unfurl_opts_issue_1045(self):
-        client = WebhookClient(self.server_url)
+        client = WebhookClient(self.thread.server_url)
         resp: WebhookResponse = client.send(
             text="<https://imgs.xkcd.com/comics/1991_and_2021_2x.png|XKCD>",
             unfurl_links=False,
@@ -37,7 +37,7 @@ class TestWebhook(unittest.TestCase):
         self.assertEqual("ok", resp.body)
 
     def test_send_blocks(self):
-        client = WebhookClient(self.server_url)
+        client = WebhookClient(self.thread.server_url)
 
         resp = client.send(
             text="hello!",
@@ -88,7 +88,7 @@ class TestWebhook(unittest.TestCase):
         self.assertEqual("ok", resp.body)
 
     def test_send_attachments(self):
-        client = WebhookClient(self.server_url)
+        client = WebhookClient(self.thread.server_url)
 
         resp = client.send(
             text="hello!",
@@ -152,30 +152,30 @@ class TestWebhook(unittest.TestCase):
         self.assertEqual("ok", resp.body)
 
     def test_send_dict(self):
-        client = WebhookClient(self.server_url)
+        client = WebhookClient(self.thread.server_url)
         resp: WebhookResponse = client.send_dict({"text": "hello!"})
         self.assertEqual(200, resp.status_code)
         self.assertEqual("ok", resp.body)
 
     def test_timeout_issue_712(self):
-        client = WebhookClient(url=f"{self.server_url}/timeout", timeout=1)
+        client = WebhookClient(url=f"{self.thread.server_url}/timeout", timeout=1)
         with self.assertRaises(socket.timeout):
             client.send_dict({"text": "hello!"})
 
     def test_error_response(self):
-        client = WebhookClient(url=f"{self.server_url}/error")
+        client = WebhookClient(url=f"{self.thread.server_url}/error")
         resp: WebhookResponse = client.send_dict({"text": "hello!"})
         self.assertEqual(500, resp.status_code)
         self.assertTrue(resp.body.startswith("<!DOCTYPE html>"))
 
     def test_proxy_issue_714(self):
-        client = WebhookClient(url=self.server_url, proxy="http://invalid-host:9999")
+        client = WebhookClient(url=self.thread.server_url, proxy="http://invalid-host:9999")
         with self.assertRaises(urllib.error.URLError):
             client.send_dict({"text": "hello!"})
 
     def test_user_agent_customization_issue_769(self):
         client = WebhookClient(
-            url=f"{self.server_url}/user-agent-this_is-test",
+            url=f"{self.thread.server_url}/user-agent-this_is-test",
             user_agent_prefix="this_is",
             user_agent_suffix="test",
         )

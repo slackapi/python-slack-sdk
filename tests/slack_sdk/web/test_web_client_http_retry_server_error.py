@@ -42,7 +42,7 @@ class TestWebClient_HttpRetry_ServerError(unittest.TestCase):
     def test_html_response_body_issue_829(self):
         retry_handlers = [MyServerErrorRetryHandler(max_retry_count=2)]
         client = WebClient(
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
             retry_handlers=retry_handlers,
         )
         try:
@@ -65,7 +65,7 @@ class TestWebClient_HttpRetry_ServerError(unittest.TestCase):
     def test_server_error_using_built_in_handler(self):
         retry_handlers = [ServerErrorRetryHandler()]
         client = WebClient(
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
             retry_handlers=retry_handlers,
         )
         client.users_list(token="xoxb-server_error_only_once")

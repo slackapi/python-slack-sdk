@@ -11,7 +11,7 @@ from tests.mock_web_api_server.mock_server_thread import MockServerThread
 
 def setup_mock_web_api_server(test: TestCase, handler: Type[SimpleHTTPRequestHandler]):
     test.received_requests = ReceivedRequests(Queue())
-    test.thread = MockServerThread(queue=test.received_requests.queue, test=test, handler=handler)
+    test.thread = MockServerThread(queue=test.received_requests.queue, handler=handler)
     test.thread.start()
 
 
@@ -50,7 +50,7 @@ def assert_auth_test_count(test: TestCase, expected_count: int):
 
 def setup_mock_web_api_server_async(test: TestCase, handler: Type[SimpleHTTPRequestHandler]):
     test.received_requests = ReceivedRequests(asyncio.Queue())
-    test.thread = MockServerThread(queue=test.received_requests.queue, test=test, handler=handler)
+    test.thread = MockServerThread(queue=test.received_requests.queue, handler=handler)
     test.thread.start()
 
 

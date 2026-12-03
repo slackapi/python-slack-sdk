@@ -77,7 +77,7 @@ class TestAsyncChatStream(unittest.TestCase):
         setup_mock_web_api_server(self, ChatStreamMockHandler)
         self.client = AsyncWebClient(
             token="xoxb-chat_stream_test",
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
         )
 
     def tearDown(self):

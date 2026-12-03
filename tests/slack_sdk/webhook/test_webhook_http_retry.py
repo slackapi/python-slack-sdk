@@ -17,7 +17,7 @@ class TestWebhook_HttpRetries(unittest.TestCase):
     def test_send(self):
         retry_handler = MyRetryHandler(max_retry_count=2)
         client = WebhookClient(
-            f"{self.server_url}/remote_disconnected",
+            f"{self.thread.server_url}/remote_disconnected",
             retry_handlers=[retry_handler],
         )
         try:
@@ -29,7 +29,7 @@ class TestWebhook_HttpRetries(unittest.TestCase):
         self.assertEqual(2, retry_handler.call_count)
 
     def test_ratelimited(self):
-        client = WebhookClient(f"{self.server_url}/ratelimited")
+        client = WebhookClient(f"{self.thread.server_url}/ratelimited")
         client.retry_handlers.append(RateLimitErrorRetryHandler())
         response = client.send(text="hello!")
         # Just running retries; no assertions for call count so far

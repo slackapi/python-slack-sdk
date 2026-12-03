@@ -18,7 +18,7 @@ class TestAsyncWebhook(unittest.TestCase):
 
     @async_test
     async def test_send(self):
-        client = AsyncWebhookClient(self.server_url)
+        client = AsyncWebhookClient(self.thread.server_url)
 
         resp: WebhookResponse = await client.send(text="hello!")
         self.assertEqual(200, resp.status_code)
@@ -29,7 +29,7 @@ class TestAsyncWebhook(unittest.TestCase):
 
     @async_test
     async def test_send_blocks(self):
-        client = AsyncWebhookClient(self.server_url)
+        client = AsyncWebhookClient(self.thread.server_url)
 
         resp = await client.send(
             text="hello!",
@@ -81,7 +81,7 @@ class TestAsyncWebhook(unittest.TestCase):
 
     @async_test
     async def test_send_attachments(self):
-        client = AsyncWebhookClient(self.server_url)
+        client = AsyncWebhookClient(self.thread.server_url)
 
         resp = await client.send(
             text="hello!",
@@ -146,27 +146,27 @@ class TestAsyncWebhook(unittest.TestCase):
 
     @async_test
     async def test_send_dict(self):
-        client = AsyncWebhookClient(self.server_url)
+        client = AsyncWebhookClient(self.thread.server_url)
         resp: WebhookResponse = await client.send_dict({"text": "hello!"})
         self.assertEqual(200, resp.status_code)
         self.assertEqual("ok", resp.body)
 
     @async_test
     async def test_timeout_issue_712(self):
-        client = AsyncWebhookClient(url=f"{self.server_url}/timeout", timeout=1)
+        client = AsyncWebhookClient(url=f"{self.thread.server_url}/timeout", timeout=1)
         with self.assertRaises(Exception):
             await client.send_dict({"text": "hello!"})
 
     @async_test
     async def test_proxy_issue_714(self):
-        client = AsyncWebhookClient(url=self.server_url, proxy="http://invalid-host:9999")
+        client = AsyncWebhookClient(url=self.thread.server_url, proxy="http://invalid-host:9999")
         with self.assertRaises(Exception):
             await client.send_dict({"text": "hello!"})
 
     @async_test
     async def test_user_agent_customization_issue_769(self):
         client = AsyncWebhookClient(
-            url=f"{self.server_url}/user-agent-this_is-test",
+            url=f"{self.thread.server_url}/user-agent-this_is-test",
             user_agent_prefix="this_is",
             user_agent_suffix="test",
         )
@@ -175,7 +175,7 @@ class TestAsyncWebhook(unittest.TestCase):
 
     @async_test
     async def test_issue_919_response_url_flag_options(self):
-        client = AsyncWebhookClient(self.server_url)
+        client = AsyncWebhookClient(self.thread.server_url)
         resp = await client.send(
             text="hello!",
             response_type="ephemeral",
@@ -201,7 +201,7 @@ class TestAsyncWebhook(unittest.TestCase):
     @async_test
     async def test_if_it_uses_custom_logger_issue_921(self):
         logger = CustomLogger("test-logger")
-        client = AsyncWebhookClient(url=self.server_url, logger=logger)
+        client = AsyncWebhookClient(url=self.thread.server_url, logger=logger)
         await client.send_dict({"text": "hi!"})
         self.assertTrue(logger.called)
 

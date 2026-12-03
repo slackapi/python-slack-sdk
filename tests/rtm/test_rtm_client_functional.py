@@ -27,13 +27,13 @@ class TestRTMClientFunctional(unittest.TestCase):
 
         self.client = slack.RTMClient(
             token="xoxb-valid",
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
             auto_reconnect=False,
             run_async=False,
         )
         self.client._web_client = slack.WebClient(
             token="xoxb-valid",
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
             run_async=False,
         )
 
@@ -255,12 +255,12 @@ class TestRTMClientFunctional(unittest.TestCase):
     async def test_run_async_valid(self):
         client = slack.RTMClient(
             token="xoxb-valid",
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
             run_async=True,
         )
         client._web_client = slack.WebClient(
             token="xoxb-valid",
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
             run_async=True,
         )
         self.called = False
@@ -277,12 +277,12 @@ class TestRTMClientFunctional(unittest.TestCase):
     async def test_run_async_invalid(self):
         client = slack.RTMClient(
             token="xoxb-valid",
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
             run_async=True,
         )
         client._web_client = slack.WebClient(
             token="xoxb-valid",
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
             run_async=True,
         )
         self.called = False

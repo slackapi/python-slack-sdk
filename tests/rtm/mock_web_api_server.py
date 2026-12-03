@@ -64,7 +64,7 @@ class MockHandler(SimpleHTTPRequestHandler):
 
 
 def setup_mock_web_api_server(test: TestCase):
-    test.thread = MockServerThread(test=test, handler=MockHandler)
+    test.thread = MockServerThread(handler=MockHandler)
     test.thread.start()
 
 

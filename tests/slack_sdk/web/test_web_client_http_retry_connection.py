@@ -14,7 +14,7 @@ class TestWebClient_HttpRetry(unittest.TestCase):
 
     def test_remote_disconnected(self):
         client = WebClient(
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
             token="xoxb-remote_disconnected",
             team_id="T111",
         )

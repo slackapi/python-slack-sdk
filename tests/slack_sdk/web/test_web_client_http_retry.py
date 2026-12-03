@@ -21,7 +21,7 @@ class TestWebClient_HttpRetry(unittest.TestCase):
     def test_remote_disconnected(self):
         retry_handler = MyRetryHandler(max_retry_count=2)
         client = WebClient(
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
             token="xoxb-remote_disconnected",
             team_id="T111",
             retry_handlers=[retry_handler],
@@ -36,7 +36,7 @@ class TestWebClient_HttpRetry(unittest.TestCase):
 
     def test_ratelimited_no_retry(self):
         client = WebClient(
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
             token="xoxb-ratelimited",
             team_id="T111",
         )
@@ -49,7 +49,7 @@ class TestWebClient_HttpRetry(unittest.TestCase):
 
     def test_ratelimited(self):
         client = WebClient(
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
             token="xoxb-ratelimited_only_once",
             team_id="T111",
         )
@@ -59,7 +59,7 @@ class TestWebClient_HttpRetry(unittest.TestCase):
 
     def test_fatal_error_no_retry(self):
         client = WebClient(
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
             token="xoxb-fatal_error",
             team_id="T111",
         )
@@ -73,7 +73,7 @@ class TestWebClient_HttpRetry(unittest.TestCase):
 
     def test_fatal_error(self):
         client = WebClient(
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
             token="xoxb-fatal_error_only_once",
             team_id="T111",
         )
@@ -83,7 +83,7 @@ class TestWebClient_HttpRetry(unittest.TestCase):
 
     def ratelimited_client(self, logger: logging.Logger) -> WebClient:
         return WebClient(
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
             token="xoxb-ratelimited",
             team_id="T111",
             logger=logger,
@@ -112,7 +112,7 @@ class TestWebClient_HttpRetry(unittest.TestCase):
             logs.output,
             [
                 f"INFO:{parent.name}:sentinel",
-                f"INFO:{parent.name}.client:Going to retry the same request: POST {self.server_url}/auth.test",
+                f"INFO:{parent.name}.client:Going to retry the same request: POST {self.thread.server_url}/auth.test",
             ],
         )
 
@@ -121,7 +121,7 @@ class TestWebClient_HttpRetry(unittest.TestCase):
         parent.setLevel(logging.INFO)
         self.addCleanup(parent.setLevel, logging.NOTSET)
         logger = logging.getLogger(f"{__name__}.debug_guard.client")
-        client = WebClient(base_url=self.server_url, token="xoxb-api_test", team_id="T111", logger=logger)
+        client = WebClient(base_url=self.thread.server_url, token="xoxb-api_test", team_id="T111", logger=logger)
 
         with patch.object(logger, "debug") as debug:
             client.auth_test()

@@ -9,7 +9,7 @@ from tests.mock_web_api_server import setup_mock_web_api_server, cleanup_mock_we
 class TestAuditLogsClient(unittest.TestCase):
     def setUp(self):
         setup_mock_web_api_server(self, MockHandler)
-        self.client = AuditLogsClient(token="xoxp-", base_url=f"{self.server_url}/")
+        self.client = AuditLogsClient(token="xoxp-", base_url=f"{self.thread.server_url}/")
 
     def tearDown(self):
         cleanup_mock_web_api_server(self)

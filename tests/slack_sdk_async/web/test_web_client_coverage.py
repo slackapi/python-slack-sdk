@@ -24,9 +24,9 @@ class TestWebClientCoverage(unittest.TestCase):
 
     def setUp(self):
         setup_mock_web_api_server_async(self, MockHandler)
-        self.client = WebClient(token="xoxb-coverage", base_url=self.server_url)
-        self.legacy_client = LegacyWebClient(token="xoxb-coverage", base_url=self.server_url)
-        self.async_client = AsyncWebClient(token="xoxb-coverage", base_url=self.server_url)
+        self.client = WebClient(token="xoxb-coverage", base_url=self.thread.server_url)
+        self.legacy_client = LegacyWebClient(token="xoxb-coverage", base_url=self.thread.server_url)
+        self.async_client = AsyncWebClient(token="xoxb-coverage", base_url=self.thread.server_url)
 
         self.api_methods_to_call = []
         for api_method in self.all_api_methods:

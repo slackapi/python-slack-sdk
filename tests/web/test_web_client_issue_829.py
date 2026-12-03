@@ -12,19 +12,19 @@ class TestWebClient_Issue_829(unittest.TestCase):
         setup_mock_web_api_server_async(self, MockHandler)
         self.client = WebClient(
             token="xoxp-1234",
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
         )
         self.async_client = WebClient(
             token="xoxp-1234",
             run_async=True,
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
         )
 
     def tearDown(self):
         cleanup_mock_web_api_server_async(self)
 
     def test_html_response_body_issue_829(self):
-        client = WebClient(base_url=self.server_url)
+        client = WebClient(base_url=self.thread.server_url)
         try:
             client.users_list(token="xoxb-error_html_response")
             self.fail("SlackApiError expected here")
@@ -36,7 +36,7 @@ class TestWebClient_Issue_829(unittest.TestCase):
 
     @async_test
     async def test_html_response_body_issue_829_async(self):
-        client = WebClient(base_url=self.server_url, run_async=True)
+        client = WebClient(base_url=self.thread.server_url, run_async=True)
         try:
             await client.users_list(token="xoxb-error_html_response")
             self.fail("SlackApiError expected here")

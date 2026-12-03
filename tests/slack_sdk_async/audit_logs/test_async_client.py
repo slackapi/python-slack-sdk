@@ -10,7 +10,7 @@ from tests.mock_web_api_server import setup_mock_web_api_server_async, cleanup_m
 class TestAsyncAuditLogsClient(unittest.TestCase):
     def setUp(self):
         setup_mock_web_api_server_async(self, MockHandler)
-        self.client = AsyncAuditLogsClient(token="xoxp-", base_url=f"{self.server_url}/")
+        self.client = AsyncAuditLogsClient(token="xoxp-", base_url=f"{self.thread.server_url}/")
 
     def tearDown(self):
         cleanup_mock_web_api_server_async(self)

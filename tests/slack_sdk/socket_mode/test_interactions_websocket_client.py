@@ -28,7 +28,7 @@ class TestInteractionsWebSocketClient(unittest.TestCase):
         setup_mock_web_api_server(self, MockHandler)
         self.web_client = WebClient(
             token="xoxb-api_test",
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
         )
         start_socket_mode_server(self)
         self.thread.server.socket_mode_url = self.socket_mode_url

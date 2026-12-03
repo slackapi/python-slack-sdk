@@ -16,7 +16,7 @@ class TestAiohttp(unittest.TestCase):
         setup_mock_web_api_server_async(self, MockHandler)
         self.web_client = AsyncWebClient(
             token="xoxb-api_test",
-            base_url=self.server_url,
+            base_url=self.thread.server_url,
         )
 
     def tearDown(self):
