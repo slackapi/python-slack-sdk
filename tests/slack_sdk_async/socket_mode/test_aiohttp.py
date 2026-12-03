@@ -17,7 +17,7 @@ class TestAiohttp(unittest.TestCase):
         setup_mock_web_api_server_async(self, MockHandler)
         self.web_client = AsyncWebClient(
             token="xoxb-api_test",
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
         )
 
     def tearDown(self):
@@ -44,7 +44,7 @@ class TestAiohttp(unittest.TestCase):
             auto_reconnect_enabled=False,
             ping_interval=0.01,
         )
-        client.wss_uri = "ws://localhost:8888/link"
+        client.wss_uri = f"ws://127.0.0.1:{self.thread.port}/link"
         await client.close()
         await asyncio.wait_for(client.connect(), timeout=1.0)
         self.assertTrue(client.closed)
@@ -79,7 +79,7 @@ class TestAiohttp(unittest.TestCase):
             auto_reconnect_enabled=False,
             ping_interval=0.01,
         )
-        client.wss_uri = "ws://localhost:8888/link"
+        client.wss_uri = f"ws://127.0.0.1:{self.thread.port}/link"
         old_session = client.aiohttp_client_session
         await old_session.close()
         self.assertFalse(await client.is_connected())
@@ -108,7 +108,7 @@ class TestAiohttp(unittest.TestCase):
             web_client=self.web_client,
             auto_reconnect_enabled=False,
         )
-        client.wss_uri = "ws://localhost:8888/link"
+        client.wss_uri = f"ws://127.0.0.1:{self.thread.port}/link"
         old_session = client.aiohttp_client_session
 
         async def close_during_reconnect():

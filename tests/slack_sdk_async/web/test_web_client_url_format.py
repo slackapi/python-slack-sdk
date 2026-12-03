@@ -13,10 +13,10 @@ from tests.mock_web_api_server import (
 class TestAsyncWebClientUrlFormat(unittest.TestCase):
     def setUp(self):
         setup_mock_web_api_server_async(self, MockHandler)
-        self.client = AsyncWebClient(token="xoxb-api_test", base_url="http://localhost:8888")
-        self.client_base_url_slash = AsyncWebClient(token="xoxb-api_test", base_url="http://localhost:8888/")
-        self.client_api = AsyncWebClient(token="xoxb-api_test", base_url="http://localhost:8888/api")
-        self.client_api_slash = AsyncWebClient(token="xoxb-api_test", base_url="http://localhost:8888/api/")
+        self.client = AsyncWebClient(token="xoxb-api_test", base_url=self.thread.server_url)
+        self.client_base_url_slash = AsyncWebClient(token="xoxb-api_test", base_url=f"{self.thread.server_url}/")
+        self.client_api = AsyncWebClient(token="xoxb-api_test", base_url=f"{self.thread.server_url}/api")
+        self.client_api_slash = AsyncWebClient(token="xoxb-api_test", base_url=f"{self.thread.server_url}/api/")
 
     def tearDown(self):
         cleanup_mock_web_api_server_async(self)
