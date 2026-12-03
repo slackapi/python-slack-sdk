@@ -113,8 +113,14 @@ class TestAsyncWebClient(unittest.TestCase):
             client_id="111.222",
             client_secret="secret",
             code="codeeeeeeeeee",
+            code_verifier="secret12345",
+            redirect_uri="http://example.com",
         )
         self.assertIsNone(resp["error"])
+        self.assertEqual(
+            {"code": "codeeeeeeeeee", "code_verifier": "secret12345", "redirect_uri": "http://example.com"},
+            resp.req_args["data"],
+        )
         with self.assertRaises(err.SlackApiError):
             await self.client.oauth_v2_user_access(
                 client_id="999.999",

@@ -144,8 +144,35 @@ class TestWebClient(unittest.TestCase):
             {"code": "codeeeeeeeeee", "code_verifier": "secret12345", "redirect_uri": "http://example.com"},
             resp.req_args["params"],
         )
+        resp = self.client.oauth_v2_user_access(
+            client_id="111.222",
+            client_secret="secret",
+            grant_type="refresh_token",
+            refresh_token="xoxe-1-abcdefg",
+        )
+        self.assertEqual({"grant_type": "refresh_token", "refresh_token": "xoxe-1-abcdefg"}, resp.req_args["params"])
+        resp = self.client.oauth_v2_user_access(
+            client_id="111.222",
+            client_secret="secret",
+            grant_type="urn:ietf:params:oauth:grant-type:jwt-bearer",
+            assertion="eyJhbGciOiJSUzI1NiIsInR",
+        )
+        self.assertEqual(
+            {"grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer", "assertion": "eyJhbGciOiJSUzI1NiIsInR"},
+            resp.req_args["params"],
+        )
         with self.assertRaises(err.SlackApiError):
             self.client.oauth_v2_user_access(client_id="999.999", client_secret="secret", code="codeeeeeeeeee")
+
+    def test_oauth_v2_user_access_without_client_secret(self):
+        self.client.token = ""
+        resp = self.client.oauth_v2_user_access(client_id="111.222", code="codeeeeeeeeee", code_verifier="secret12345")
+        self.assertIsNone(resp["error"])
+        self.assertEqual(
+            {"code": "codeeeeeeeeee", "code_verifier": "secret12345", "client_id": "111.222"},
+            resp.req_args["params"],
+        )
+        self.assertNotIn("Authorization", resp.req_args["headers"])
 
     def test_issue_690_oauth_access(self):
         self.client.token = ""

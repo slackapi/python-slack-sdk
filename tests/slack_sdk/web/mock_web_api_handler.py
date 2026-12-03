@@ -78,6 +78,9 @@ class MockHandler(SimpleHTTPRequestHandler):
                 if self.headers["authorization"] == "Basic MTExLjIyMjpzZWNyZXQ=":
                     self.wfile.write("""{"ok":true}""".encode("utf-8"))
                     return
+                elif self.path == "/oauth.v2.user.access" and self.headers["authorization"] is None:
+                    self.wfile.write("""{"ok":true}""".encode("utf-8"))
+                    return
                 elif self.headers["authorization"] == "Basic MTExLjIyMjp0b2tlbl9yb3RhdGlvbl9zZWNyZXQ=":
                     self.wfile.write(json.dumps(self.token_refresh).encode("utf-8"))
                     return

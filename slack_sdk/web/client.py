@@ -5567,7 +5567,7 @@ class WebClient(BaseClient):
         self,
         *,
         client_id: str,
-        client_secret: str,
+        client_secret: Optional[str] = None,
         code: Optional[str] = None,
         code_verifier: Optional[str] = None,
         redirect_uri: Optional[str] = None,
@@ -5600,6 +5600,9 @@ class WebClient(BaseClient):
                 "assertion": assertion,
             }
         )
+        if client_secret is None:
+            kwargs.update({"client_id": client_id})
+            return self.api_call("oauth.v2.user.access", data=kwargs)
         return self.api_call(
             "oauth.v2.user.access",
             data=kwargs,
