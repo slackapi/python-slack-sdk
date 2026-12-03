@@ -90,11 +90,16 @@ class TestWebClient(unittest.TestCase):
         self.assertTrue(len(users) == 2)
 
     def test_response_can_be_paginated_multiple_times_use_sync_aiohttp(self):
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        self.addCleanup(asyncio.set_event_loop, None)
+        self.addCleanup(loop.close)
         self.client = WebClient(
             token="xoxp-1234",
             base_url=self.thread.server_url,
             run_async=False,
             use_sync_aiohttp=True,
+            loop=loop,
         )
         self.client.token = "xoxb-channels_list_pagination"
         # This test suite verifies the changes in #521 work as expected

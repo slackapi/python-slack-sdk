@@ -2,7 +2,7 @@ import unittest
 
 from slack_sdk.http_retry.builtin_async_handlers import AsyncRateLimitErrorRetryHandler, AsyncServerErrorRetryHandler
 from slack_sdk.webhook.async_client import AsyncWebhookClient
-from tests.slack_sdk_async.helpers import async_test
+from tests.helpers import async_test
 from tests.slack_sdk.webhook.mock_web_api_server import MockHandler
 from tests.mock_web_api_server import (
     assert_received_request_count_async,

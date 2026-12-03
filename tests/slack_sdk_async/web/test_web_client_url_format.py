@@ -1,7 +1,7 @@
 import unittest
 
 from slack_sdk.web.async_client import AsyncWebClient
-from tests.slack_sdk_async.helpers import async_test
+from tests.helpers import async_test
 from tests.slack_sdk.web.mock_web_api_handler import MockHandler
 from tests.mock_web_api_server import (
     setup_mock_web_api_server_async,

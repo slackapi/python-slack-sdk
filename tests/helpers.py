@@ -1,5 +1,6 @@
 import asyncio
 import copy
+import functools
 import os
 import sys
 from contextlib import contextmanager
@@ -8,12 +9,9 @@ from unittest.mock import patch
 
 
 def async_test(coro):
-    loop = asyncio.new_event_loop()
-    asyncio.set_event_loop(loop)
-
+    @functools.wraps(coro)
     def wrapper(*args, **kwargs):
-        future = coro(*args, **kwargs)
-        return asyncio.get_event_loop().run_until_complete(future)
+        return asyncio.run(coro(*args, **kwargs))
 
     return wrapper
 

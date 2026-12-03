@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import patch
 
 from slack_sdk.socket_mode.async_client import AsyncBaseSocketModeClient
-from tests.slack_sdk_async.helpers import async_test
+from tests.helpers import async_test
 
 
 class _FakeSocketModeClient(AsyncBaseSocketModeClient):

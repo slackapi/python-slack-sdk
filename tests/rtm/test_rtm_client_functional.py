@@ -7,7 +7,6 @@ from aiohttp import web, WSCloseCode
 
 import slack
 import slack.errors as e
-from tests.helpers import async_test
 from tests.rtm.mock_web_api_server import (
     setup_mock_web_api_server,
     cleanup_mock_web_api_server,
@@ -51,6 +50,8 @@ class TestRTMClientFunctional(unittest.TestCase):
             self.client._event_loop.run_until_complete(self.client.async_stop())
 
         slack.RTMClient._callbacks = collections.defaultdict(list)
+        self.loop.close()
+        asyncio.set_event_loop(None)
 
     # -------------------------------------------
 
@@ -251,8 +252,10 @@ class TestRTMClientFunctional(unittest.TestCase):
         self.client.start()
         self.assertTrue(self.called)
 
-    @async_test
-    async def test_run_async_valid(self):
+    def test_run_async_valid(self):
+        self.loop.run_until_complete(self.run_async_valid())
+
+    async def run_async_valid(self):
         client = slack.RTMClient(
             token="xoxb-valid",
             base_url=self.thread.server_url,
@@ -271,10 +274,13 @@ class TestRTMClientFunctional(unittest.TestCase):
 
         client.start()  # intentionally no await here
         await asyncio.sleep(3)
+        await client.async_stop()
         self.assertTrue(self.called)
 
-    @async_test
-    async def test_run_async_invalid(self):
+    def test_run_async_invalid(self):
+        self.loop.run_until_complete(self.run_async_invalid())
+
+    async def run_async_invalid(self):
         client = slack.RTMClient(
             token="xoxb-valid",
             base_url=self.thread.server_url,
@@ -293,4 +299,5 @@ class TestRTMClientFunctional(unittest.TestCase):
 
         client.start()  # intentionally no await here
         await asyncio.sleep(3)
+        await client.async_stop()
         self.assertFalse(self.called)
