@@ -26,6 +26,23 @@ class TestSQLite3(unittest.TestCase):
         store = SQLite3InstallationStore(database=self.database, client_id="111.222")
         store.init()
 
+    def test_init_on_existing_database(self):
+        installation = Installation(
+            app_id="A111",
+            enterprise_id="E111",
+            team_id="T111",
+            user_id="U111",
+            bot_id="B111",
+            bot_token="xoxb-111",
+            bot_scopes=["chat:write"],
+            bot_user_id="U222",
+        )
+        SQLite3InstallationStore(database=self.database, client_id="111.222").save(installation)
+
+        restarted = SQLite3InstallationStore(database=self.database, client_id="111.222")
+
+        self.assertIsNotNone(restarted.find_installation(enterprise_id="E111", team_id="T111"))
+
     def test_save_and_find(self):
         store = SQLite3InstallationStore(database=self.database, client_id="111.222")
         installation = Installation(

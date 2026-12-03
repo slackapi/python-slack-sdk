@@ -31,6 +31,13 @@ class TestSQLite3(unittest.TestCase):
         result = store.consume(state)
         self.assertFalse(result)
 
+    def test_consume_on_existing_database(self):
+        state = SQLite3OAuthStateStore(database=self.database, expiration_seconds=10).issue()
+
+        restarted = SQLite3OAuthStateStore(database=self.database, expiration_seconds=10)
+
+        self.assertTrue(restarted.consume(state))
+
     def test_closes_every_connection(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
