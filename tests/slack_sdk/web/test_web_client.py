@@ -132,8 +132,18 @@ class TestWebClient(unittest.TestCase):
 
     def test_oauth_v2_user_access(self):
         self.client.token = ""
-        resp = self.client.oauth_v2_user_access(client_id="111.222", client_secret="secret", code="codeeeeeeeeee")
+        resp = self.client.oauth_v2_user_access(
+            client_id="111.222",
+            client_secret="secret",
+            code="codeeeeeeeeee",
+            code_verifier="secret12345",
+            redirect_uri="http://example.com",
+        )
         self.assertIsNone(resp["error"])
+        self.assertEqual(
+            {"code": "codeeeeeeeeee", "code_verifier": "secret12345", "redirect_uri": "http://example.com"},
+            resp.req_args["params"],
+        )
         with self.assertRaises(err.SlackApiError):
             self.client.oauth_v2_user_access(client_id="999.999", client_secret="secret", code="codeeeeeeeeee")
 
