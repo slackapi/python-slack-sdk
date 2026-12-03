@@ -568,7 +568,7 @@ class DateTimePickerElement(InputInteractiveElement):
 
         self.initial_date_time = initial_date_time
 
-    @JsonValidator("initial_date_time attribute must be between 0 and 99999999 seconds")
+    @JsonValidator("initial_date_time attribute must be between 0 and 9999999999 seconds")
     def _validate_initial_date_time_valid(self) -> bool:
         return self.initial_date_time is None or (0 <= self.initial_date_time <= 9999999999)
 
