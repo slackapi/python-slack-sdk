@@ -2198,6 +2198,7 @@ class DataTableBlockTests(unittest.TestCase):
         }
         self.assertDictEqual(input, DataTableBlock(**input).to_dict())
         self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(DataTableBlock(**input).rows[1][2], ActionCellObject)
 
     def test_with_cell_object_helpers(self):
         block = DataTableBlock(
