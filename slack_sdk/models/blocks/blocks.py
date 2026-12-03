@@ -1359,7 +1359,7 @@ class DataTableBlock(Block):
 
     @JsonValidator("caption attribute must be specified")
     def _validate_caption(self):
-        return self.caption is not None
+        return bool(self.caption)
 
     @JsonValidator(f"page_size must be between {page_size_min} and {page_size_max}")
     def _validate_page_size(self):

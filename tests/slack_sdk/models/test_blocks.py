@@ -2250,3 +2250,9 @@ class DataTableBlockTests(unittest.TestCase):
             ],
         }
         self.assertDictEqual(expected, block.to_dict())
+
+    def test_caption_validation(self):
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(
+                caption="", rows=[[RawTextObject(text="Task")], [RawTextObject(text="Review the plan")]]
+            ).to_dict()
