@@ -165,11 +165,14 @@ class TestWebClient(unittest.TestCase):
             self.client.oauth_v2_user_access(client_id="999.999", client_secret="secret", code="codeeeeeeeeee")
 
     def test_oauth_v2_user_access_without_client_secret(self):
-        self.client.token = "xoxp-expired"
+        self.client.token = ""
         resp = self.client.oauth_v2_user_access(client_id="111.222", code="codeeeeeeeeee", code_verifier="secret12345")
         self.assertIsNone(resp["error"])
-        self.assertEqual({"code": "codeeeeeeeeee", "code_verifier": "secret12345"}, resp.req_args["params"])
-        self.assertEqual("Basic MTExLjIyMjo=", resp.req_args["headers"]["Authorization"])
+        self.assertEqual(
+            {"code": "codeeeeeeeeee", "code_verifier": "secret12345", "client_id": "111.222"},
+            resp.req_args["params"],
+        )
+        self.assertNotIn("Authorization", resp.req_args["headers"])
 
     def test_issue_690_oauth_access(self):
         self.client.token = ""

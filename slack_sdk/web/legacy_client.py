@@ -5535,10 +5535,13 @@ class LegacyWebClient(LegacyBaseClient):
                 "assertion": assertion,
             }
         )
+        if client_secret is None:
+            kwargs.update({"client_id": client_id})
+            return self.api_call("oauth.v2.user.access", data=kwargs)
         return self.api_call(
             "oauth.v2.user.access",
             data=kwargs,
-            auth={"client_id": client_id, "client_secret": client_secret or ""},
+            auth={"client_id": client_id, "client_secret": client_secret},
         )
 
     def openid_connect_token(
