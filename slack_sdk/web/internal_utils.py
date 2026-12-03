@@ -189,17 +189,7 @@ def _build_req_args(
 
 def _parse_web_class_objects(kwargs) -> None:
     def to_dict(obj: Union[Dict, Block, Attachment, Chunk, Metadata, EventAndEntityMetadata, EntityMetadata]):
-        if isinstance(obj, Block):
-            return obj.to_dict()
-        if isinstance(obj, Attachment):
-            return obj.to_dict()
-        if isinstance(obj, Chunk):
-            return obj.to_dict()
-        if isinstance(obj, Metadata):
-            return obj.to_dict()
-        if isinstance(obj, EventAndEntityMetadata):
-            return obj.to_dict()
-        if isinstance(obj, EntityMetadata):
+        if isinstance(obj, (Block, Attachment, Chunk, Metadata, EventAndEntityMetadata, EntityMetadata)):
             return obj.to_dict()
         return obj
 
@@ -220,11 +210,7 @@ def _parse_web_class_objects(kwargs) -> None:
         kwargs.update({"chunks": dict_chunks})
 
     metadata = kwargs.get("metadata", None)
-    if metadata is not None and (
-        isinstance(metadata, Metadata)
-        or isinstance(metadata, EntityMetadata)
-        or isinstance(metadata, EventAndEntityMetadata)
-    ):
+    if isinstance(metadata, (Metadata, EntityMetadata, EventAndEntityMetadata)):
         kwargs.update({"metadata": to_dict(metadata)})
 
 
@@ -415,7 +401,7 @@ def _upload_file_via_v2_url(
         else:
             raise SlackRequestError(f"Invalid proxy detected: {proxy} must be a str value")
 
-    if logger.level <= logging.DEBUG:
+    if logger.isEnabledFor(logging.DEBUG):
         logger.debug(f"Sending a request: POST {url}")
 
     resp: Optional[HTTPResponse] = None
@@ -425,14 +411,15 @@ def _upload_file_via_v2_url(
     else:
         resp = urlopen(req, context=ssl, timeout=timeout)
 
-    charset = resp.headers.get_content_charset() or "utf-8"
-    # read the response body here
-    body: str = resp.read().decode(charset)
-    if logger.level <= logging.DEBUG:
-        message = f"Received the following response - status: {resp.status}, headers: {dict(resp.headers)}, body: {body}"
-        logger.debug(message)
+    with resp:
+        charset = resp.headers.get_content_charset() or "utf-8"
+        # read the response body here
+        body: str = resp.read().decode(charset)
+        if logger.isEnabledFor(logging.DEBUG):
+            message = f"Received the following response - status: {resp.status}, headers: {dict(resp.headers)}, body: {body}"
+            logger.debug(message)
 
-    return {"status": resp.status, "headers": resp.headers, "body": body}
+        return {"status": resp.status, "headers": resp.headers, "body": body}
 
 
 def _validate_for_legacy_client(
