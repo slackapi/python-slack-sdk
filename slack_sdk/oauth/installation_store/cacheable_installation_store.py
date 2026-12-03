@@ -3,6 +3,7 @@ from typing import Optional, Dict
 
 from slack_sdk.oauth import InstallationStore
 from slack_sdk.oauth.installation_store import Bot, Installation
+from slack_sdk.oauth.installation_store.internals import _copy_model
 
 
 class CacheableInstallationStore(InstallationStore):
@@ -50,14 +51,14 @@ class CacheableInstallationStore(InstallationStore):
             team_id = ""
         key = f"{enterprise_id or ''}-{team_id or ''}"
         if key in self.cached_bots:
-            return self.cached_bots[key]
+            return _copy_model(self.cached_bots[key])
         bot = self.underlying.find_bot(
             enterprise_id=enterprise_id,
             team_id=team_id,
             is_enterprise_install=is_enterprise_install,
         )
         if bot:
-            self.cached_bots[key] = bot
+            self.cached_bots[key] = _copy_model(bot)
         return bot
 
     def find_installation(
@@ -72,7 +73,7 @@ class CacheableInstallationStore(InstallationStore):
             team_id = ""
         key = f"{enterprise_id or ''}-{team_id or ''}-{user_id or ''}"
         if key in self.cached_installations:
-            return self.cached_installations[key]
+            return _copy_model(self.cached_installations[key])
         installation = self.underlying.find_installation(
             enterprise_id=enterprise_id,
             team_id=team_id,
@@ -80,7 +81,7 @@ class CacheableInstallationStore(InstallationStore):
             is_enterprise_install=is_enterprise_install,
         )
         if installation:
-            self.cached_installations[key] = installation
+            self.cached_installations[key] = _copy_model(installation)
         return installation
 
     def delete_bot(

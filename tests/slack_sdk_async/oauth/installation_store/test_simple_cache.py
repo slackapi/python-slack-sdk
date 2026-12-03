@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+from typing import Optional
 
 from slack_sdk.oauth.installation_store import Installation
 from slack_sdk.oauth.installation_store.async_cacheable_installation_store import (
@@ -11,7 +12,9 @@ from slack_sdk.oauth.installation_store.sqlite3 import SQLite3InstallationStore
 from tests.helpers import async_test
 
 
-def build_installation(*, user_id: str, bot_token: str, team_id: str = "T111") -> Installation:
+def build_installation(
+    *, user_id: str, bot_token: str, team_id: str = "T111", user_token: Optional[str] = None
+) -> Installation:
     return Installation(
         app_id="A111",
         enterprise_id="E111",
@@ -21,6 +24,7 @@ def build_installation(*, user_id: str, bot_token: str, team_id: str = "T111") -
         bot_token=bot_token,
         bot_scopes=["chat:write"],
         bot_user_id="UB111",
+        user_token=user_token,
     )
 
 
@@ -139,3 +143,38 @@ class TestCacheable(unittest.TestCase):
         i = await store.async_find_installation(enterprise_id="E111", team_id="T111", user_id="U111")
         self.assertEqual(i.bot_token, "xoxb-refreshed")
         self.assertIn("E111-T1111-U111", store.cached_installations)
+
+    @async_test
+    async def test_find_installation_returns_a_copy(self):
+        base_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(base_dir.cleanup)
+        store = AsyncCacheableInstallationStore(FileInstallationStore(base_dir=base_dir.name, client_id="111.222"))
+        await store.async_save(build_installation(user_id="U111", bot_token="xoxb-initial", user_token="xoxp-initial"))
+
+        first = await store.async_find_installation(enterprise_id="E111", team_id="T111")
+        first.user_token = None
+        second = await store.async_find_installation(enterprise_id="E111", team_id="T111")
+        second.user_scopes = None
+        second.bot_scopes.append("channels:read")
+        second.set_custom_value("k", "changed")
+
+        third = await store.async_find_installation(enterprise_id="E111", team_id="T111")
+        self.assertEqual(third.user_token, "xoxp-initial")
+        self.assertEqual(third.bot_scopes, ["chat:write"])
+        self.assertEqual(third.custom_values, {})
+
+    @async_test
+    async def test_find_bot_returns_a_copy(self):
+        base_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(base_dir.cleanup)
+        store = AsyncCacheableInstallationStore(FileInstallationStore(base_dir=base_dir.name, client_id="111.222"))
+        await store.async_save(build_installation(user_id="U111", bot_token="xoxb-initial"))
+
+        first = await store.async_find_bot(enterprise_id="E111", team_id="T111")
+        first.bot_token = None
+        second = await store.async_find_bot(enterprise_id="E111", team_id="T111")
+        second.bot_scopes.append("channels:read")
+
+        third = await store.async_find_bot(enterprise_id="E111", team_id="T111")
+        self.assertEqual(third.bot_token, "xoxb-initial")
+        self.assertEqual(third.bot_scopes, ["chat:write"])

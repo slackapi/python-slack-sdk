@@ -55,9 +55,6 @@ version = { attr = "slack_sdk.version.__version__" }
 readme = { file = ["README.md"], content-type = "text/markdown" }
 optional-dependencies.optional = { file = ["requirements/optional.txt"] }
 
-[tool.distutils.bdist_wheel]
-universal = true
-
 [tool.ruff]
 line-length = 125
 
