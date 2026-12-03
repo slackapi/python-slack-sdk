@@ -1369,7 +1369,6 @@ class RichTextBlockTests(unittest.TestCase):
 
 class ActionCellObjectTests(unittest.TestCase):
     def test_document(self):
-        """Test action_cell from Slack documentation example"""
         input = {
             "type": "action_cell",
             "element": {
@@ -1389,7 +1388,6 @@ class ActionCellObjectTests(unittest.TestCase):
         self.assertDictEqual(input, ActionCellObject(**input).to_dict())
 
     def test_with_object_helpers(self):
-        """Test action_cell built from ButtonElement and RawTextObject helpers"""
         obj = ActionCellObject(
             element=ButtonElement(text="Mark done", action_id="mark_done", value="task_123"),
             fallback=RawTextObject(text="Open"),
@@ -1414,29 +1412,24 @@ class ActionCellObjectTests(unittest.TestCase):
 
 class RawNumberObjectTests(unittest.TestCase):
     def test_basic_creation(self):
-        """Test basic RawNumberObject creation"""
         obj = RawNumberObject(value=42, text="42")
         expected = {"type": "raw_number", "value": 42, "text": "42"}
         self.assertDictEqual(expected, obj.to_dict())
 
     def test_float_value(self):
-        """Test RawNumberObject accepts a float value"""
         obj = RawNumberObject(value=3.14, text="3.14")
         expected = {"type": "raw_number", "value": 3.14, "text": "3.14"}
         self.assertDictEqual(expected, obj.to_dict())
 
     def test_text_length_validation_min(self):
-        """Test that empty text fails validation"""
         with self.assertRaises(SlackObjectFormationError):
             RawNumberObject(value=0, text="").to_dict()
 
     def test_text_length_validation_at_min(self):
-        """Test that text with 1 character passes validation"""
         obj = RawNumberObject(value=1, text="1")
-        obj.to_dict()  # Should not raise
+        self.assertEqual(obj.to_dict()["text"], "1")
 
     def test_attributes(self):
-        """Test that RawNumberObject only has value, text, and type attributes"""
         obj = RawNumberObject(value=42, text="42")
         self.assertEqual(obj.attributes, {"value", "text", "type"})
 
@@ -2171,7 +2164,6 @@ class AuthProviderBlockTests(unittest.TestCase):
 
 class DataTableBlockTests(unittest.TestCase):
     def test_document(self):
-        """Test data table block from Slack documentation example"""
         input = {
             "type": "data_table",
             "caption": "Tasks",
@@ -2209,7 +2201,6 @@ class DataTableBlockTests(unittest.TestCase):
         self.assertDictEqual(input, Block.parse(input).to_dict())
 
     def test_with_cell_object_helpers(self):
-        """Test data table block built from cell object helpers"""
         block = DataTableBlock(
             caption="Tasks",
             rows=[
