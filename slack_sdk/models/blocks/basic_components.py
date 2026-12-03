@@ -201,7 +201,6 @@ class RawNumberObject(JsonObject):
 
     type = "raw_number"
     attributes = {"value", "text", "type"}
-    logger = logging.getLogger(__name__)
 
     def __init__(self, *, value: Union[int, float], text: str):
         """Defines an object containing a numeric value.
