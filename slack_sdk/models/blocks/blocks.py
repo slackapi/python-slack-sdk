@@ -1348,9 +1348,9 @@ class DataTableBlock(Block):
     @staticmethod
     def _parse_cell(
         cell: Union[ActionCellObject, RawTextObject, RawNumberObject, RichTextBlock, Dict[str, Any]],
-    ) -> Union[ActionCellObject, RawTextObject, RawNumberObject, RichTextBlock, Dict[str, Any], None]:
+    ) -> Union[ActionCellObject, RawTextObject, RawNumberObject, RichTextBlock, Dict[str, Any]]:
         if isinstance(cell, dict) and cell.get("type") == ActionCellObject.type:
-            return ActionCellObject.parse(cell)
+            return ActionCellObject(**cell)
         return cell
 
     @JsonValidator("rows attribute must be specified")

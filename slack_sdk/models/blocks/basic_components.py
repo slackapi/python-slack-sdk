@@ -159,18 +159,6 @@ class ActionCellObject(JsonObject):
 
     type = "action_cell"
     attributes = {"element", "fallback", "type"}
-    logger = logging.getLogger(__name__)
-
-    @classmethod
-    def parse(cls, cell: Union["ActionCellObject", Dict[str, Any]]) -> Optional["ActionCellObject"]:
-        if cell:
-            if isinstance(cell, ActionCellObject):
-                return cell
-            elif isinstance(cell, dict):
-                return ActionCellObject(**cell)
-            else:
-                cls.logger.warning(f"Unknown type ({type(cell)}) detected when parsing an ActionCellObject")
-        return None
 
     def __init__(
         self,
