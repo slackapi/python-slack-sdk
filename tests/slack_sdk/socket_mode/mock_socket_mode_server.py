@@ -44,6 +44,7 @@ class MockSocketModeServerThread(threading.Thread):
         self.state: Dict[str, Any] = {}
         self.reset_server_state()
         self.loop = asyncio.new_event_loop()
+        self.stopped = self.loop.create_future()
         app = web.Application()
         app.add_routes(
             [
@@ -101,21 +102,20 @@ class MockSocketModeServerThread(threading.Thread):
 
     def run(self):
         asyncio.set_event_loop(self.loop)
-        self.loop.run_until_complete(self.runner.setup())
-        self.loop.run_until_complete(web.SockSite(self.runner, self.sock).start())
-        self.loop.run_forever()
-        self.loop.run_until_complete(self.runner.cleanup())
+        self.loop.run_until_complete(self.serve())
         self.loop.close()
 
+    async def serve(self):
+        await self.runner.setup()
+        await web.SockSite(self.runner, self.sock).start()
+        await self.stopped
+        await self.runner.cleanup()
+
     def stop(self):
-        # An event loop runs in a thread and executes all callbacks and Tasks in
-        # its thread. While a Task is running in the event loop, no other Tasks
-        # can run in the same thread. When a Task executes an await expression, the
-        # running Task gets suspended, and the event loop executes the next Task.
-        # To schedule a callback from another OS thread, the loop.call_soon_threadsafe() method should be used.
-        # https://docs.python.org/3/library/asyncio-dev.html#asyncio-multithreading
-        self.loop.call_soon_threadsafe(self.loop.stop)
+        self.loop.call_soon_threadsafe(self.stopped.set_result, None)
         self.join(timeout=5)
+        if self.is_alive():
+            self.logger.warning(f"Mock Socket Mode server thread on port {self.port} did not stop within 5s")
 
     def request_disconnect(self):
         urlopen(f"http://127.0.0.1:{self.port}/disconnect")
