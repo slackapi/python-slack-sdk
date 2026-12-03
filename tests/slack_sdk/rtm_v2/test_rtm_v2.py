@@ -6,6 +6,7 @@ from tests.rtm.mock_web_api_server import (
     setup_mock_web_api_server,
     cleanup_mock_web_api_server,
 )
+from tests.slack_sdk.socket_mode.mock_socket_mode_server import start_socket_mode_server, stop_socket_mode_server
 
 
 class TestRTMClient(unittest.TestCase):
@@ -18,7 +19,35 @@ class TestRTMClient(unittest.TestCase):
         )
 
     def tearDown(self):
+        self.rtm.close()
         cleanup_mock_web_api_server(self)
+
+    def assert_background_threads_stopped(self):
+        for runner in (self.rtm.current_session_runner, self.rtm.current_app_monitor, self.rtm.message_processor):
+            self.assertFalse(runner.is_alive())
+
+    def test_close_before_connect_stops_background_threads(self):
+        self.rtm.close()
+
+        self.assert_background_threads_stopped()
+
+    def test_close_after_connect_stops_background_threads(self):
+        start_socket_mode_server(self)
+        self.addCleanup(stop_socket_mode_server, self)
+        self.rtm.bot_id = "B111"
+        self.rtm.wss_uri = f"{self.sm_thread.server_url}/link"
+        self.rtm.connect()
+        self.assertTrue(self.rtm.is_connected())
+
+        self.rtm.close()
+
+        self.assertFalse(self.rtm.is_connected())
+        self.assert_background_threads_stopped()
+
+    def test_close_from_a_listener_thread_does_not_raise(self):
+        self.rtm.message_workers.submit(self.rtm.close).result(timeout=5)
+
+        self.assert_background_threads_stopped()
 
     def test_run_on_returns_callback(self):
         def fn1(client, payload):

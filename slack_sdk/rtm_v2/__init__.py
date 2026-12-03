@@ -254,7 +254,8 @@ class RTMClient:
 
     def disconnect(self):
         """Disconnects the current session."""
-        self.current_session.disconnect()
+        if self.current_session is not None:
+            self.current_session.disconnect()
 
     def close(self) -> None:
         """Closes this instance and cleans up underlying resources.
@@ -262,8 +263,15 @@ class RTMClient:
         After calling this method, this instance is no longer usable.
         """
         self.closed = True
+        self.auto_reconnect_enabled = False
+        self.current_session_state.terminated = True
         self.disconnect()
-        self.current_session.close()
+        if self.current_session is not None:
+            self.current_session.close()
+        self.current_session_runner.shutdown()
+        self.current_app_monitor.shutdown()
+        self.message_processor.shutdown()
+        self.message_workers.shutdown(wait=False)
 
     def start(self) -> None:
         """Establishes an RTM connection and blocks the current thread."""
