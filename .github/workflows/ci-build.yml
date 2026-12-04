@@ -95,7 +95,7 @@ jobs:
           pip install -r requirements/optional.txt
       - name: Run tests
         run: |
-          PYTHONPATH=$PWD:$PYTHONPATH pytest --cov-report=xml --cov=slack_sdk/ --junitxml=reports/test_report.xml tests/
+          PYTHONPATH=$PWD:$PYTHONPATH pytest -n auto --cov-report=xml --cov=slack_sdk/ --junitxml=reports/test_report.xml tests/
       - name: Run tests for SQLAlchemy v1.4 (backward-compatibility)
         run: |
           # Install v1.4 for testing
