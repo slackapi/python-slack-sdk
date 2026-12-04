@@ -74,22 +74,19 @@ el.replaceWith(d);
     def logger(self) -&gt; Logger:
         return self.underlying.logger
 
-    async def async_save(self, installation: Installation):
-        # Invalidate cache data for update operations
-        key = f&#34;{installation.enterprise_id or &#39;&#39;}-{installation.team_id or &#39;&#39;}&#34;
-        if key in self.cached_bots:
-            self.cached_bots.pop(key)
-        key_prefix = f&#34;{installation.enterprise_id or &#39;&#39;}-{installation.team_id or &#39;&#39;}-&#34;
+    def _evict_team_cache(self, enterprise_id: Optional[str], team_id: Optional[str]) -&gt; None:
+        team_key = f&#34;{enterprise_id or &#39;&#39;}-{team_id or &#39;&#39;}&#34;
+        self.cached_bots.pop(team_key, None)
         for key in list(self.cached_installations.keys()):
-            if key.startswith(key_prefix):
+            if key.startswith(f&#34;{team_key}-&#34;):
                 self.cached_installations.pop(key)
+
+    async def async_save(self, installation: Installation):
+        self._evict_team_cache(installation.enterprise_id, installation.team_id)
         return await self.underlying.async_save(installation)
 
     async def async_save_bot(self, bot: Bot):
-        # Invalidate cache data for update operations
-        key = f&#34;{bot.enterprise_id or &#39;&#39;}-{bot.team_id or &#39;&#39;}&#34;
-        if key in self.cached_bots:
-            self.cached_bots.pop(key)
+        self._evict_team_cache(bot.enterprise_id, bot.team_id)
         return await self.underlying.async_save_bot(bot)
 
     async def async_find_bot(
@@ -103,14 +100,14 @@ el.replaceWith(d);
             team_id = &#34;&#34;
         key = f&#34;{enterprise_id or &#39;&#39;}-{team_id or &#39;&#39;}&#34;
         if key in self.cached_bots:
-            return self.cached_bots[key]
+            return _copy_model(self.cached_bots[key])
         bot = await self.underlying.async_find_bot(
             enterprise_id=enterprise_id,
             team_id=team_id,
             is_enterprise_install=is_enterprise_install,
         )
         if bot:
-            self.cached_bots[key] = bot
+            self.cached_bots[key] = _copy_model(bot)
         return bot
 
     async def async_find_installation(
@@ -125,7 +122,7 @@ el.replaceWith(d);
             team_id = &#34;&#34;
         key = f&#34;{enterprise_id or &#39;&#39;}-{team_id or &#39;&#39;}-{user_id or &#39;&#39;}&#34;
         if key in self.cached_installations:
-            return self.cached_installations[key]
+            return _copy_model(self.cached_installations[key])
         installation = await self.underlying.async_find_installation(
             enterprise_id=enterprise_id,
             team_id=team_id,
@@ -133,7 +130,7 @@ el.replaceWith(d);
             is_enterprise_install=is_enterprise_install,
         )
         if installation:
-            self.cached_installations[key] = installation
+            self.cached_installations[key] = _copy_model(installation)
         return installation
 
     async def async_delete_bot(

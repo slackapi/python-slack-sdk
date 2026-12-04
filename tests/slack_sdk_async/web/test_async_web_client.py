@@ -5,7 +5,7 @@ from unittest.mock import patch
 import slack_sdk.errors as err
 from slack_sdk.models.blocks import DividerBlock
 from slack_sdk.web.async_client import AsyncWebClient
-from tests.slack_sdk_async.helpers import async_test
+from tests.helpers import async_test
 from tests.slack_sdk.web.mock_web_api_handler import MockHandler
 from tests.mock_web_api_server import setup_mock_web_api_server_async, cleanup_mock_web_api_server_async
 
@@ -105,6 +105,39 @@ class TestAsyncWebClient(unittest.TestCase):
                 client_secret="secret",
                 code="codeeeeeeeeee",
             )
+
+    @async_test
+    async def test_oauth_v2_user_access_async(self):
+        self.client.token = ""
+        resp = await self.client.oauth_v2_user_access(
+            client_id="111.222",
+            client_secret="secret",
+            code="codeeeeeeeeee",
+            code_verifier="secret12345",
+            redirect_uri="http://example.com",
+        )
+        self.assertIsNone(resp["error"])
+        self.assertEqual(
+            {"code": "codeeeeeeeeee", "code_verifier": "secret12345", "redirect_uri": "http://example.com"},
+            resp.req_args["data"],
+        )
+        with self.assertRaises(err.SlackApiError):
+            await self.client.oauth_v2_user_access(
+                client_id="999.999",
+                client_secret="secret",
+                code="codeeeeeeeeee",
+            )
+
+    @async_test
+    async def test_oauth_v2_user_access_without_client_secret_async(self):
+        self.client.token = ""
+        resp = await self.client.oauth_v2_user_access(client_id="111.222", code="codeeeeeeeeee", code_verifier="secret12345")
+        self.assertIsNone(resp["error"])
+        self.assertEqual(
+            {"code": "codeeeeeeeeee", "code_verifier": "secret12345", "client_id": "111.222"},
+            resp.req_args["data"],
+        )
+        self.assertNotIn("Authorization", resp.req_args["headers"])
 
     @async_test
     async def test_issue_690_oauth_access_async(self):

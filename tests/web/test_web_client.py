@@ -90,11 +90,16 @@ class TestWebClient(unittest.TestCase):
         self.assertTrue(len(users) == 2)
 
     def test_response_can_be_paginated_multiple_times_use_sync_aiohttp(self):
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        self.addCleanup(asyncio.set_event_loop, None)
+        self.addCleanup(loop.close)
         self.client = WebClient(
             token="xoxp-1234",
             base_url=self.thread.server_url,
             run_async=False,
             use_sync_aiohttp=True,
+            loop=loop,
         )
         self.client.token = "xoxb-channels_list_pagination"
         # This test suite verifies the changes in #521 work as expected
@@ -158,6 +163,18 @@ class TestWebClient(unittest.TestCase):
         self.assertIsNone(resp["error"])
         with self.assertRaises(err.SlackApiError):
             self.client.oauth_v2_access(client_id="999.999", client_secret="secret", code="codeeeeeeeeee")
+
+    def test_oauth_v2_user_access(self):
+        self.client.token = ""
+        resp = self.client.oauth_v2_user_access(client_id="111.222", client_secret="secret", code="codeeeeeeeeee")
+        self.assertIsNone(resp["error"])
+        with self.assertRaises(err.SlackApiError):
+            self.client.oauth_v2_user_access(client_id="999.999", client_secret="secret", code="codeeeeeeeeee")
+
+    def test_oauth_v2_user_access_without_client_secret(self):
+        self.client.token = ""
+        resp = self.client.oauth_v2_user_access(client_id="111.222", code="codeeeeeeeeee", code_verifier="secret12345")
+        self.assertIsNone(resp["error"])
 
     @async_test
     async def test_issue_690_oauth_v2_access_async(self):
