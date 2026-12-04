@@ -1408,7 +1408,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 
         self.initial_date_time = initial_date_time
 
-    @JsonValidator(&#34;initial_date_time attribute must be between 0 and 99999999 seconds&#34;)
+    @JsonValidator(&#34;initial_date_time attribute must be between 0 and 9999999999 seconds&#34;)
     def _validate_initial_date_time_valid(self) -&gt; bool:
         return self.initial_date_time is None or (0 &lt;= self.initial_date_time &lt;= 9999999999)</code></pre>
 </details>
