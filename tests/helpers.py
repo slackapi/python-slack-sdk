@@ -5,15 +5,37 @@ import os
 import sys
 from contextlib import contextmanager
 from typing import Any, Iterator, List
+from unittest import TestCase
 from unittest.mock import patch
 
 
 def async_test(coro):
     @functools.wraps(coro)
-    def wrapper(*args, **kwargs):
-        return asyncio.run(coro(*args, **kwargs))
+    def wrapper(test, *args, **kwargs):
+        return _event_loop_for(test).run_until_complete(coro(test, *args, **kwargs))
 
     return wrapper
+
+
+def _event_loop_for(test: TestCase) -> asyncio.AbstractEventLoop:
+    if "_async_test_loop" not in vars(test):
+        test._async_test_loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(test._async_test_loop)
+        test.addCleanup(_close_event_loop, test._async_test_loop)
+    return test._async_test_loop
+
+
+def _close_event_loop(loop: asyncio.AbstractEventLoop) -> None:
+    try:
+        pending = asyncio.all_tasks(loop)
+        for task in pending:
+            task.cancel()
+        if pending:
+            loop.run_until_complete(asyncio.gather(*pending, return_exceptions=True))
+        loop.run_until_complete(loop.shutdown_asyncgens())
+    finally:
+        asyncio.set_event_loop(None)
+        loop.close()
 
 
 def remove_os_env_temporarily() -> dict:
