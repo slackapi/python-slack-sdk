@@ -61,6 +61,7 @@ class SocketModeClient(BaseSocketModeClient):
     receive_buffer_size: int  # bytes size
 
     connect_operation_lock: Lock
+    _close_lock: Lock
 
     on_message_listeners: List[Callable[[str], None]]
     on_error_listeners: List[Callable[[Exception], None]]
@@ -130,6 +131,7 @@ class SocketModeClient(BaseSocketModeClient):
 
         self.closed = False
         self.connect_operation_lock = Lock()
+        self._close_lock = Lock()
 
         self.message_processor = IntervalRunner(self.process_messages, 0.001).start()
         self.message_workers = ThreadPoolExecutor(max_workers=concurrency)
@@ -185,10 +187,14 @@ class SocketModeClient(BaseSocketModeClient):
         self.current_session = current_session
         self.current_session_state = ConnectionState()
         self.auto_reconnect_enabled = self.default_auto_reconnect_enabled
-
-        if not self.current_app_monitor_started:
-            self.current_app_monitor_started = True
-            self.current_app_monitor.start()
+        with self._close_lock:
+            closed = self.closed
+            if not closed and not self.current_app_monitor_started:
+                self.current_app_monitor_started = True
+                self.current_app_monitor.start()
+        if closed:
+            self._retire_current_session()
+            return
 
         self.logger.info(f"A new session has been established (session id: {self.session_id()})")
 
@@ -222,10 +228,9 @@ class SocketModeClient(BaseSocketModeClient):
                     raise e
 
     def close(self) -> None:
-        self.closed = True
-        self.auto_reconnect_enabled = False
-        self.current_session_state.terminated = True
-        self.disconnect()
+        with self._close_lock:
+            self.closed = True
+        self._retire_current_session()
         if self.current_session_runner.is_alive():
             self.current_session_runner.shutdown()
         if self.current_app_monitor.is_alive():
@@ -233,6 +238,11 @@ class SocketModeClient(BaseSocketModeClient):
         if self.message_processor.is_alive():
             self.message_processor.shutdown()
         self.message_workers.shutdown()
+
+    def _retire_current_session(self) -> None:
+        self.auto_reconnect_enabled = False
+        self.current_session_state.terminated = True
+        self.disconnect()
 
     def _on_message(self, message: str):
         if self.logger.isEnabledFor(logging.DEBUG):

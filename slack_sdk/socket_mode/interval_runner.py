@@ -29,5 +29,6 @@ class IntervalRunner:
     def shutdown(self):
         if self.is_alive():
             self.event.set()
-            self.thread.join()
+            if self.thread is not threading.current_thread():
+                self.thread.join()
         self.thread = None

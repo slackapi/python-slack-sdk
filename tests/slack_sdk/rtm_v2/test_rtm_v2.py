@@ -1,3 +1,4 @@
+import threading
 import unittest
 
 from slack_sdk.rtm_v2 import RTMClient
@@ -6,6 +7,7 @@ from tests.rtm.mock_web_api_server import (
     setup_mock_web_api_server,
     cleanup_mock_web_api_server,
 )
+from tests.slack_sdk.socket_mode.mock_socket_mode_server import start_socket_mode_server, stop_socket_mode_server
 
 
 class TestRTMClient(unittest.TestCase):
@@ -18,7 +20,69 @@ class TestRTMClient(unittest.TestCase):
         )
 
     def tearDown(self):
+        self.rtm.close()
         cleanup_mock_web_api_server(self)
+
+    def running_threads(self):
+        runners = (self.rtm.current_session_runner, self.rtm.current_app_monitor, self.rtm.message_processor)
+        return [runner.thread for runner in runners if runner.is_alive()]
+
+    def assert_stopped(self, threads):
+        for thread in threads:
+            thread.join(timeout=5)
+            self.assertFalse(thread.is_alive())
+
+    def connect_to_mock_server(self):
+        start_socket_mode_server(self)
+        self.addCleanup(stop_socket_mode_server, self)
+        self.rtm.bot_id = "B111"
+        self.rtm.wss_uri = f"{self.sm_thread.server_url}/link"
+        self.rtm.connect()
+
+    def test_close_before_connect_stops_background_threads(self):
+        threads = self.running_threads()
+
+        self.rtm.close()
+
+        self.assert_stopped(threads)
+
+    def test_close_after_connect_stops_background_threads(self):
+        self.connect_to_mock_server()
+        self.assertTrue(self.rtm.is_connected())
+        threads = self.running_threads()
+
+        self.rtm.close()
+
+        self.assertFalse(self.rtm.is_connected())
+        self.assert_stopped(threads)
+
+    def test_close_from_a_listener_thread_does_not_raise(self):
+        threads = self.running_threads()
+
+        self.rtm.message_workers.submit(self.rtm.close).result(timeout=5)
+
+        self.assert_stopped(threads)
+
+    def test_close_from_an_on_message_listener_does_not_raise(self):
+        errors = []
+        listener_done = threading.Event()
+
+        def close_on_message(message):
+            try:
+                self.rtm.close()
+            except Exception as e:
+                errors.append(e)
+            listener_done.set()
+
+        self.rtm.on_message_listeners.append(close_on_message)
+        self.connect_to_mock_server()
+        threads = self.running_threads()
+
+        self.rtm.send({"type": "ping"})
+
+        self.assertTrue(listener_done.wait(timeout=5))
+        self.assertEqual(errors, [])
+        self.assert_stopped(threads)
 
     def test_run_on_returns_callback(self):
         def fn1(client, payload):
