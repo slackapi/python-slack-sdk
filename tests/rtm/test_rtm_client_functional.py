@@ -272,9 +272,10 @@ class TestRTMClientFunctional(unittest.TestCase):
         async def handle_open_event(**payload):
             self.called = True
 
-        client.start()  # intentionally no await here
+        future = client.start()  # intentionally no await here
         await asyncio.sleep(3)
         await client.async_stop()
+        await asyncio.wait_for(future, 5)
         self.assertTrue(self.called)
 
     def test_run_async_invalid(self):
@@ -297,7 +298,9 @@ class TestRTMClientFunctional(unittest.TestCase):
         def handle_open_event(**payload):
             self.called = True
 
-        client.start()  # intentionally no await here
+        future = client.start()  # intentionally no await here
         await asyncio.sleep(3)
         await client.async_stop()
+        with self.assertRaises(e.SlackRequestError):
+            await asyncio.wait_for(future, 5)
         self.assertFalse(self.called)
