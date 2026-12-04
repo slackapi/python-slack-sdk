@@ -64,7 +64,7 @@ async def assert_received_request_count_async(test: TestCase, path: str, min_cou
     error = None
     while time.time() - start_time < timeout:
         try:
-            received_count = await test.received_requests.get_async(path, 0)
+            received_count = test.received_requests.get(path, 0)
             assert received_count == min_count, (
                 f"Expected {min_count} '{path}' {'requests' if min_count > 1 else 'request'}, but got {received_count}!"
             )
