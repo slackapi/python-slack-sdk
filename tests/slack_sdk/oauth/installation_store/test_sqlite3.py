@@ -1,4 +1,5 @@
 import logging
+import os
 import sqlite3
 import tempfile
 import unittest
@@ -10,24 +11,40 @@ from tests.helpers import async_test, record_return_values
 
 class TestSQLite3(unittest.TestCase):
     def setUp(self):
-        pass
-
-    def tearDown(self):
-        pass
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.database = os.path.join(directory.name, "test.db")
 
     def test_instance(self):
-        store = SQLite3InstallationStore(database="logs/test.db", client_id="111.222")
+        store = SQLite3InstallationStore(database=self.database, client_id="111.222")
         self.assertIsNotNone(store)
         conn = store.connect()
         self.assertIsNotNone(conn)
         conn.close()
 
     def test_init(self):
-        store = SQLite3InstallationStore(database="logs/test.db", client_id="111.222")
+        store = SQLite3InstallationStore(database=self.database, client_id="111.222")
         store.init()
 
+    def test_init_on_existing_database(self):
+        installation = Installation(
+            app_id="A111",
+            enterprise_id="E111",
+            team_id="T111",
+            user_id="U111",
+            bot_id="B111",
+            bot_token="xoxb-111",
+            bot_scopes=["chat:write"],
+            bot_user_id="U222",
+        )
+        SQLite3InstallationStore(database=self.database, client_id="111.222").save(installation)
+
+        restarted = SQLite3InstallationStore(database=self.database, client_id="111.222")
+
+        self.assertIsNotNone(restarted.find_installation(enterprise_id="E111", team_id="T111"))
+
     def test_save_and_find(self):
-        store = SQLite3InstallationStore(database="logs/test.db", client_id="111.222")
+        store = SQLite3InstallationStore(database=self.database, client_id="111.222")
         installation = Installation(
             app_id="A111",
             enterprise_id="E111",
@@ -87,7 +104,7 @@ class TestSQLite3(unittest.TestCase):
         self.assertIsNone(bot)
 
     def test_org_installation(self):
-        store = SQLite3InstallationStore(database="logs/test.db", client_id="111.222")
+        store = SQLite3InstallationStore(database=self.database, client_id="111.222")
         installation = Installation(
             app_id="AO111",
             enterprise_id="EO111",
@@ -164,7 +181,7 @@ class TestSQLite3(unittest.TestCase):
 
     @async_test
     async def test_async_delete(self):
-        store = SQLite3InstallationStore(database="logs/test.db", client_id="111.222")
+        store = SQLite3InstallationStore(database=self.database, client_id="111.222")
         installation = Installation(
             app_id="A111",
             enterprise_id="E111",
@@ -197,7 +214,7 @@ class TestSQLite3(unittest.TestCase):
         self.assertIsNone(bot)
 
     def test_save_and_find_token_rotation(self):
-        store = SQLite3InstallationStore(database="logs/test.db", client_id="111.222")
+        store = SQLite3InstallationStore(database=self.database, client_id="111.222")
 
         installation = Installation(
             app_id="A111",
@@ -280,7 +297,7 @@ class TestSQLite3(unittest.TestCase):
         self.assertIsNone(bot)
 
     def test_issue_1441_mixing_user_and_bot_installations(self):
-        store = SQLite3InstallationStore(database="logs/test.db", client_id="111.222")
+        store = SQLite3InstallationStore(database=self.database, client_id="111.222")
 
         bot_installation = Installation(
             app_id="A111",

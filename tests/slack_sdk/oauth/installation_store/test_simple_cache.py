@@ -28,8 +28,13 @@ def build_installation(
 
 
 class TestCacheable(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.database = os.path.join(directory.name, "cacheable.db")
+
     def test_save_and_find(self):
-        sqlite3_store = SQLite3InstallationStore(database="logs/cacheable.db", client_id="111.222")
+        sqlite3_store = SQLite3InstallationStore(database=self.database, client_id="111.222")
         sqlite3_store.init()
         store = CacheableInstallationStore(sqlite3_store)
 
@@ -48,7 +53,7 @@ class TestCacheable(unittest.TestCase):
         bot = store.find_bot(enterprise_id="E111", team_id="T111")
         self.assertIsNotNone(bot)
 
-        os.remove("logs/cacheable.db")
+        os.remove(self.database)
 
         bot = sqlite3_store.find_bot(enterprise_id="E111", team_id="T111")
         self.assertIsNone(bot)
@@ -56,7 +61,7 @@ class TestCacheable(unittest.TestCase):
         self.assertIsNotNone(bot)
 
         # delete and find
-        sqlite3_store = SQLite3InstallationStore(database="logs/cacheable.db", client_id="111.222")
+        sqlite3_store = SQLite3InstallationStore(database=self.database, client_id="111.222")
         sqlite3_store.init()
         store = CacheableInstallationStore(sqlite3_store)
 
@@ -64,14 +69,14 @@ class TestCacheable(unittest.TestCase):
         bot = store.find_bot(enterprise_id="E111", team_id="T111")
         self.assertIsNotNone(bot)
 
-        os.remove("logs/cacheable.db")
+        os.remove(self.database)
         bot = sqlite3_store.find_bot(enterprise_id="E111", team_id="T111")
         self.assertIsNone(bot)
         bot = store.find_bot(enterprise_id="E111", team_id="T111")
         self.assertIsNotNone(bot)
 
     def test_save_and_find_token_rotation(self):
-        sqlite3_store = SQLite3InstallationStore(database="logs/cacheable.db", client_id="111.222")
+        sqlite3_store = SQLite3InstallationStore(database=self.database, client_id="111.222")
         sqlite3_store.init()
         store = CacheableInstallationStore(sqlite3_store)
 

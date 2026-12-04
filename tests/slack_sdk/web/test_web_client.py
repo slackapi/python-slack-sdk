@@ -18,7 +18,7 @@ class TestWebClient(unittest.TestCase):
         setup_mock_web_api_server(self, MockHandler)
         self.client = WebClient(
             token="xoxb-api_test",
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
         )
 
     def tearDown(self):
@@ -130,6 +130,50 @@ class TestWebClient(unittest.TestCase):
         with self.assertRaises(err.SlackApiError):
             self.client.oauth_v2_access(client_id="999.999", client_secret="secret", code="codeeeeeeeeee")
 
+    def test_oauth_v2_user_access(self):
+        self.client.token = ""
+        resp = self.client.oauth_v2_user_access(
+            client_id="111.222",
+            client_secret="secret",
+            code="codeeeeeeeeee",
+            code_verifier="secret12345",
+            redirect_uri="http://example.com",
+        )
+        self.assertIsNone(resp["error"])
+        self.assertEqual(
+            {"code": "codeeeeeeeeee", "code_verifier": "secret12345", "redirect_uri": "http://example.com"},
+            resp.req_args["params"],
+        )
+        resp = self.client.oauth_v2_user_access(
+            client_id="111.222",
+            client_secret="secret",
+            grant_type="refresh_token",
+            refresh_token="xoxe-1-abcdefg",
+        )
+        self.assertEqual({"grant_type": "refresh_token", "refresh_token": "xoxe-1-abcdefg"}, resp.req_args["params"])
+        resp = self.client.oauth_v2_user_access(
+            client_id="111.222",
+            client_secret="secret",
+            grant_type="urn:ietf:params:oauth:grant-type:jwt-bearer",
+            assertion="eyJhbGciOiJSUzI1NiIsInR",
+        )
+        self.assertEqual(
+            {"grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer", "assertion": "eyJhbGciOiJSUzI1NiIsInR"},
+            resp.req_args["params"],
+        )
+        with self.assertRaises(err.SlackApiError):
+            self.client.oauth_v2_user_access(client_id="999.999", client_secret="secret", code="codeeeeeeeeee")
+
+    def test_oauth_v2_user_access_without_client_secret(self):
+        self.client.token = ""
+        resp = self.client.oauth_v2_user_access(client_id="111.222", code="codeeeeeeeeee", code_verifier="secret12345")
+        self.assertIsNone(resp["error"])
+        self.assertEqual(
+            {"code": "codeeeeeeeeee", "code_verifier": "secret12345", "client_id": "111.222"},
+            resp.req_args["params"],
+        )
+        self.assertNotIn("Authorization", resp.req_args["headers"])
+
     def test_issue_690_oauth_access(self):
         self.client.token = ""
         resp = self.client.oauth_access(client_id="111.222", client_secret="secret", code="codeeeeeeeeee")
@@ -145,7 +189,7 @@ class TestWebClient(unittest.TestCase):
         self.assertTrue(len(users) == 4)
 
     def test_token_param(self):
-        client = WebClient(base_url="http://localhost:8888")
+        client = WebClient(base_url=self.thread.server_url)
         with self.assertRaises(err.SlackApiError):
             client.users_list()
         resp = client.users_list(token="xoxb-users_list_pagination")
@@ -154,12 +198,12 @@ class TestWebClient(unittest.TestCase):
             client.users_list()
 
     def test_timeout_issue_712(self):
-        client = WebClient(base_url="http://localhost:8888", timeout=1)
+        client = WebClient(base_url=self.thread.server_url, timeout=1)
         with self.assertRaises(socket.timeout):
             client.users_list(token="xoxb-timeout")
 
     def test_html_response_body_issue_718(self):
-        client = WebClient(base_url="http://localhost:8888")
+        client = WebClient(base_url=self.thread.server_url)
         try:
             client.users_list(token="xoxb-html_response")
             self.fail("SlackApiError expected here")
@@ -171,7 +215,7 @@ class TestWebClient(unittest.TestCase):
 
     def test_user_agent_customization_issue_769(self):
         client = WebClient(
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
             token="xoxb-user-agent this_is test",
             user_agent_prefix="this_is",
             user_agent_suffix="test",
@@ -180,7 +224,7 @@ class TestWebClient(unittest.TestCase):
         self.assertTrue(resp["ok"])
 
     def test_default_team_id(self):
-        client = WebClient(base_url="http://localhost:8888", team_id="T_DEFAULT")
+        client = WebClient(base_url=self.thread.server_url, team_id="T_DEFAULT")
         resp = client.users_list(token="xoxb-users_list_pagination")
         self.assertIsNone(resp["error"])
 
@@ -247,11 +291,11 @@ class TestWebClient(unittest.TestCase):
 
     def test_base_url_appends_trailing_slash_issue_15141(self):
         client = self.client
-        self.assertEqual(client.base_url, "http://localhost:8888/")
+        self.assertEqual(client.base_url, f"{self.thread.server_url}/")
 
     def test_base_url_preserves_trailing_slash_issue_15141(self):
-        client = WebClient(base_url="http://localhost:8888/")
-        self.assertEqual(client.base_url, "http://localhost:8888/")
+        client = WebClient(base_url=f"{self.thread.server_url}/")
+        self.assertEqual(client.base_url, f"{self.thread.server_url}/")
 
     def test_bodyless_requests_send_form_urlencoded_content_type(self):
         response = {"status": 200, "headers": {}, "body": '{"ok": true}'}

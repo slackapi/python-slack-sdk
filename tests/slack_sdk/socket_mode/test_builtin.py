@@ -36,7 +36,7 @@ class TestBuiltin(unittest.TestCase):
         setup_mock_web_api_server(self, MockHandler)
         self.web_client = WebClient(
             token="xoxb-api_test",
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
         )
 
     def tearDown(self):
@@ -77,10 +77,11 @@ class TestBuiltin(unittest.TestCase):
             app_token="xapp-A111-222-xyz",
             web_client=self.web_client,
         )
+        self.addCleanup(client.close)
         url = client.issue_new_wss_url()
         self.assertTrue(url.startswith("ws://"))
 
-        legacy_client = LegacyWebClient(token="xoxb-api_test", base_url="http://localhost:8888")
+        legacy_client = LegacyWebClient(token="xoxb-api_test", base_url=self.thread.server_url)
         response = legacy_client.apps_connections_open(app_token="xapp-A111-222-xyz")
         self.assertIsNotNone(response["url"])
 
@@ -89,6 +90,7 @@ class TestBuiltin(unittest.TestCase):
             app_token="xapp-A111-222-xyz",
             web_client=self.web_client,
         )
+        self.addCleanup(client.close)
         client.connect_to_new_endpoint()
         self.assertFalse(client.is_connected())
 
@@ -149,6 +151,7 @@ class TestBuiltin(unittest.TestCase):
             web_client=self.web_client,
             on_message_listeners=[lambda message: None],
         )
+        self.addCleanup(client.close)
         client.enqueue_message("hello")
         client.process_message()
 
@@ -163,6 +166,7 @@ class TestBuiltin(unittest.TestCase):
             app_token="xapp-A111-222-xyz",
             web_client=self.web_client,
         )
+        self.addCleanup(client.close)
         self.assertEqual(client.web_client.ssl, sentinel.ssl_context)
 
     # ----------------------------------
@@ -181,6 +185,7 @@ class TestBuiltin(unittest.TestCase):
 
         time.sleep(0.5)
         state.terminated = True
+        t.join(timeout=5)
 
         self.assertIsNotNone(conn)
 
@@ -286,8 +291,8 @@ class TestBuiltin(unittest.TestCase):
     def test_parse_connect_response(self):
         sock = socket.socket()
         try:
-            sock.connect(("localhost", 8888))
-            sock.send("""CONNECT localhost:8888 HTTP/1.0\r\n\r\n""".encode("utf-8"))
+            sock.connect(("127.0.0.1", self.thread.port))
+            sock.send(f"CONNECT 127.0.0.1:{self.thread.port} HTTP/1.0\r\n\r\n".encode("utf-8"))
             status, text = _parse_connect_response(sock)
             self.assertEqual(status, 200)
             self.assertEqual(text, "HTTP/1.1 200 Connection established")

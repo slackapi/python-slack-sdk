@@ -265,13 +265,12 @@ el.replaceWith(d);
         Returns:
             API response
         &#34;&#34;&#34;
-        files_to_close: List[BinaryIO] = []
-        try:
+        with ExitStack() as stack:
             # True/False -&gt; &#34;1&#34;/&#34;0&#34;
             query_params = convert_bool_to_0_or_1(query_params)  # type: ignore[assignment]
             body_params = convert_bool_to_0_or_1(body_params)  # type: ignore[assignment]
 
-            if self._logger.level &lt;= logging.DEBUG:
+            if self._logger.isEnabledFor(logging.DEBUG):
 
                 def convert_params(values: dict) -&gt; dict:
                     if not values or not isinstance(values, dict):
@@ -296,8 +295,7 @@ el.replaceWith(d);
 
                 for k, v in files.items():  # type: ignore[assignment]
                     if isinstance(v, str):
-                        f: BinaryIO = open(v.encode(&#34;utf-8&#34;, &#34;ignore&#34;), &#34;rb&#34;)
-                        files_to_close.append(f)
+                        f = stack.enter_context(open(v.encode(&#34;utf-8&#34;, &#34;ignore&#34;), &#34;rb&#34;))
                         request_data.update({k: f})  # type: ignore[dict-item]
                     elif isinstance(v, (bytearray, bytes)):
                         request_data.update({k: io.BytesIO(v)})
@@ -348,10 +346,6 @@ el.replaceWith(d);
                 headers=dict(response[&#34;headers&#34;]),
                 status_code=response[&#34;status&#34;],
             ).validate()
-        finally:
-            for f in files_to_close:
-                if not f.closed:
-                    f.close()
 
     def _perform_urllib_http_request(self, *, url: str, args: Dict[str, Dict[str, Any]]) -&gt; Dict[str, Any]:
         &#34;&#34;&#34;Performs an HTTP request and parses the response.
@@ -445,13 +439,14 @@ el.replaceWith(d);
                     )
                     for handler in self.retry_handlers:
                         if handler.can_retry(state=retry_state, request=retry_request, response=retry_response):
-                            if self._logger.level &lt;= logging.DEBUG:
-                                self._logger.info(
+                            if self._logger.isEnabledFor(logging.DEBUG):
+                                self._logger.debug(
                                     f&#34;A retry handler found: {type(handler).__name__} for {req.method} {req.full_url}&#34;
                                 )
                             handler.prepare_for_next_attempt(
                                 state=retry_state, request=retry_request, response=retry_response
                             )
+                            self._logger.info(f&#34;Going to retry the same request: {req.method} {req.full_url}&#34;)
                             break
                 if retry_state.next_attempt_requested is False:
                     return resp
@@ -486,8 +481,8 @@ el.replaceWith(d);
                         response=retry_response,
                         error=e,
                     ):
-                        if self._logger.level &lt;= logging.DEBUG:
-                            self._logger.info(
+                        if self._logger.isEnabledFor(logging.DEBUG):
+                            self._logger.debug(
                                 f&#34;A retry handler found: {type(handler).__name__} for {req.method} {req.full_url} - {e}&#34;
                             )
                         handler.prepare_for_next_attempt(
@@ -496,6 +491,7 @@ el.replaceWith(d);
                             response=retry_response,
                             error=e,
                         )
+                        self._logger.info(f&#34;Going to retry the same request: {req.method} {req.full_url}&#34;)
                         break
 
                 if retry_state.next_attempt_requested is False:
@@ -514,8 +510,8 @@ el.replaceWith(d);
                         response=None,
                         error=err,
                     ):
-                        if self._logger.level &lt;= logging.DEBUG:
-                            self._logger.info(
+                        if self._logger.isEnabledFor(logging.DEBUG):
+                            self._logger.debug(
                                 f&#34;A retry handler found: {type(handler).__name__} for {req.method} {req.full_url} - {err}&#34;
                             )
                         handler.prepare_for_next_attempt(
@@ -558,28 +554,29 @@ el.replaceWith(d);
                 resp = opener.open(req, timeout=self.timeout)
             else:
                 resp = urlopen(req, context=self.ssl, timeout=self.timeout)
-            if resp.headers.get_content_type() == &#34;application/gzip&#34;:
-                # admin.analytics.getFile
-                body: bytes = resp.read()
-                if self._logger.level &lt;= logging.DEBUG:
+            with resp:
+                if resp.headers.get_content_type() == &#34;application/gzip&#34;:
+                    # admin.analytics.getFile
+                    body: bytes = resp.read()
+                    if self._logger.isEnabledFor(logging.DEBUG):
+                        self._logger.debug(
+                            &#34;Received the following response - &#34;
+                            f&#34;status: {resp.code}, &#34;
+                            f&#34;headers: {dict(resp.headers)}, &#34;
+                            f&#34;body: (binary)&#34;
+                        )
+                    return {&#34;status&#34;: resp.code, &#34;headers&#34;: resp.headers, &#34;body&#34;: body}
+
+                charset = resp.headers.get_content_charset() or &#34;utf-8&#34;
+                decoded_body: str = resp.read().decode(charset)  # read the response body here
+                if self._logger.isEnabledFor(logging.DEBUG):
                     self._logger.debug(
                         &#34;Received the following response - &#34;
                         f&#34;status: {resp.code}, &#34;
                         f&#34;headers: {dict(resp.headers)}, &#34;
-                        f&#34;body: (binary)&#34;
+                        f&#34;body: {decoded_body}&#34;
                     )
-                return {&#34;status&#34;: resp.code, &#34;headers&#34;: resp.headers, &#34;body&#34;: body}
-
-            charset = resp.headers.get_content_charset() or &#34;utf-8&#34;
-            decoded_body: str = resp.read().decode(charset)  # read the response body here
-            if self._logger.level &lt;= logging.DEBUG:
-                self._logger.debug(
-                    &#34;Received the following response - &#34;
-                    f&#34;status: {resp.code}, &#34;
-                    f&#34;headers: {dict(resp.headers)}, &#34;
-                    f&#34;body: {decoded_body}&#34;
-                )
-            return {&#34;status&#34;: resp.code, &#34;headers&#34;: resp.headers, &#34;body&#34;: decoded_body}
+                return {&#34;status&#34;: resp.code, &#34;headers&#34;: resp.headers, &#34;body&#34;: decoded_body}
         raise SlackRequestError(f&#34;Invalid URL detected: {url}&#34;)
 
     def _build_urllib_request_headers(

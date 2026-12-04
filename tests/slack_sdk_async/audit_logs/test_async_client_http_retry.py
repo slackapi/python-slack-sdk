@@ -27,7 +27,7 @@ class TestAsyncAuditLogsClient_HttpRetries(unittest.TestCase):
         retry_handler = MyRetryHandler(max_retry_count=2)
         client = AsyncAuditLogsClient(
             token="xoxp-remote_disconnected",
-            base_url="http://localhost:8888/",
+            base_url=f"{self.thread.server_url}/",
             retry_handlers=[retry_handler],
         )
         try:
@@ -42,7 +42,7 @@ class TestAsyncAuditLogsClient_HttpRetries(unittest.TestCase):
     async def test_ratelimited(self):
         client = AsyncAuditLogsClient(
             token="xoxp-ratelimited",
-            base_url="http://localhost:8888/",
+            base_url=f"{self.thread.server_url}/",
             retry_handlers=[AsyncRateLimitErrorRetryHandler()],
         )
 
@@ -54,7 +54,7 @@ class TestAsyncAuditLogsClient_HttpRetries(unittest.TestCase):
     async def test_server_error(self):
         client = AsyncAuditLogsClient(
             token="xoxp-",
-            base_url="http://localhost:8888/",
+            base_url=f"{self.thread.server_url}/",
             retry_handlers=[AsyncServerErrorRetryHandler(max_retry_count=1)],
         )
 
@@ -67,7 +67,7 @@ class TestAsyncAuditLogsClient_HttpRetries(unittest.TestCase):
         retry_handler = ErrorRecordingRetryHandler()
         client = AsyncAuditLogsClient(
             token="xoxp-",
-            base_url="http://localhost:8888/",
+            base_url=f"{self.thread.server_url}/",
             retry_handlers=[retry_handler],
         )
 
@@ -81,7 +81,7 @@ class TestAsyncAuditLogsClient_HttpRetries(unittest.TestCase):
         retry_handler = RateLimitedRetryHandler(max_retry_count=100)
         client = AsyncAuditLogsClient(
             token="xoxp-ratelimited",
-            base_url="http://localhost:8888/",
+            base_url=f"{self.thread.server_url}/",
             retry_handlers=[retry_handler],
         )
 
@@ -94,7 +94,7 @@ class TestAsyncAuditLogsClient_HttpRetries(unittest.TestCase):
     async def test_ratelimited_retries_a_malformed_body_without_parsing_it(self):
         client = AsyncAuditLogsClient(
             token="xoxp-ratelimited_malformed",
-            base_url="http://localhost:8888/",
+            base_url=f"{self.thread.server_url}/",
             retry_handlers=[RateLimitedRetryHandler(max_retry_count=2)],
         )
 
