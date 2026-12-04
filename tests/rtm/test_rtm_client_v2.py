@@ -18,6 +18,7 @@ class TestRTMClient(unittest.TestCase):
         )
 
     def tearDown(self):
+        self.rtm.close()
         cleanup_mock_web_api_server(self)
 
     def test_run_on_returns_callback(self):
