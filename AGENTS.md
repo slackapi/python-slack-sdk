@@ -33,6 +33,8 @@ These are the most important constraints in this project. Violating any of them 
 
 5. **Use project scripts, not raw tool commands.** Run `./scripts/run_tests.sh`, not `pytest` directly. The scripts handle codegen and formatting.
 
+6. **Never edit `docs/reference/` by hand.** pdoc generates it from the docstrings in `slack_sdk/`. Change the docstrings and regenerate with `./scripts/generate_api_docs.sh`.
+
 ## Architecture
 
 ### Package Structure
