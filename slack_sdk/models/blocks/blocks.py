@@ -777,6 +777,8 @@ class RichTextBlock(Block):
 
 class TableBlock(Block):
     type = "table"
+    rows_max = 100
+    cells_max = 20
 
     @property
     def attributes(self) -> Set[str]:  # type: ignore[override]
@@ -818,6 +820,14 @@ class TableBlock(Block):
     @JsonValidator("rows attribute must be specified")
     def _validate_rows(self):
         return self.rows is not None and len(self.rows) > 0
+
+    @JsonValidator(f"rows attribute cannot exceed {rows_max} rows")
+    def _validate_rows_length(self):
+        return self.rows is None or len(self.rows) <= self.rows_max
+
+    @JsonValidator(f"each row cannot exceed {cells_max} cells")
+    def _validate_cells_length(self):
+        return self.rows is None or all(len(row) <= self.cells_max for row in self.rows)
 
 
 class TaskCardBlock(Block):
@@ -1309,6 +1319,10 @@ class DataTableBlock(Block):
     type = "data_table"
     page_size_min = 1
     page_size_max = 100
+    rows_min = 2
+    rows_max = 201
+    columns_min = 1
+    columns_max = 20
 
     @property
     def attributes(self) -> Set[str]:  # type: ignore[override]
@@ -1364,3 +1378,30 @@ class DataTableBlock(Block):
     @JsonValidator(f"page_size must be between {page_size_min} and {page_size_max}")
     def _validate_page_size(self):
         return self.page_size is None or self.page_size_min <= self.page_size <= self.page_size_max
+
+    @JsonValidator(f"rows attribute must have between {rows_min} and {rows_max} rows, including the header row")
+    def _validate_rows_length(self):
+        return not self.rows or self.rows_min <= len(self.rows) <= self.rows_max
+
+    @JsonValidator(f"each row must have between {columns_min} and {columns_max} cells")
+    def _validate_columns_length(self):
+        return not self.rows or all(self.columns_min <= len(row) <= self.columns_max for row in self.rows)
+
+    @JsonValidator("every row must have the same number of cells")
+    def _validate_rows_same_length(self):
+        return not self.rows or len({len(row) for row in self.rows}) == 1
+
+    @JsonValidator("row_header_column_index must be the index of one of the columns")
+    def _validate_row_header_column_index(self):
+        if self.row_header_column_index is None or not self.rows:
+            return True
+        return 0 <= self.row_header_column_index < len(self.rows[0])
+
+    @JsonValidator("the header row cannot contain rich_text cells")
+    def _validate_header_cells(self):
+        if not self.rows:
+            return True
+        return not any(
+            isinstance(cell, RichTextBlock) or (isinstance(cell, dict) and cell.get("type") == RichTextBlock.type)
+            for cell in self.rows[0]
+        )
