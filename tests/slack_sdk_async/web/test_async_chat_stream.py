@@ -10,7 +10,7 @@ from slack_sdk.models.messages.chunk import MarkdownTextChunk, TaskUpdateChunk
 from slack_sdk.web.async_client import AsyncWebClient
 from tests.mock_web_api_server import cleanup_mock_web_api_server, setup_mock_web_api_server
 from tests.slack_sdk.web.mock_web_api_handler import MockHandler
-from tests.slack_sdk_async.helpers import async_test
+from tests.helpers import async_test
 
 
 class ChatStreamMockHandler(MockHandler):

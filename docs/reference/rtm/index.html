@@ -488,7 +488,7 @@ el.replaceWith(d);
                 }
             }
         &#34;&#34;&#34;
-        if self._logger.level &lt;= logging.DEBUG:
+        if self._logger.isEnabledFor(logging.DEBUG):
             self._logger.debug(&#34;Received an event: &#39;%s&#39; - %s&#34;, event, data)
         for callback in self._callbacks[event]:
             self._logger.debug(

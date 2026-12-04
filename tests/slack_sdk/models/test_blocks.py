@@ -3,6 +3,7 @@ from typing import List
 
 from slack_sdk.errors import SlackObjectFormationError
 from slack_sdk.models.blocks import (
+    ActionCellObject,
     ActionsBlock,
     AlertBlock,
     AuthProviderBlock,
@@ -14,6 +15,7 @@ from slack_sdk.models.blocks import (
     ContainerBlock,
     ContextActionsBlock,
     ContextBlock,
+    DataTableBlock,
     DividerBlock,
     FileBlock,
     HeaderBlock,
@@ -1360,6 +1362,48 @@ class RichTextBlockTests(unittest.TestCase):
         self.assertIsNotNone(block_dict["elements"][3].get("elements"))
 
 
+class ActionCellObjectTests(unittest.TestCase):
+    def test_document(self):
+        input = {
+            "type": "action_cell",
+            "element": {
+                "type": "button",
+                "text": {
+                    "type": "plain_text",
+                    "text": "Mark done",
+                },
+                "action_id": "mark_done",
+                "value": "task_123",
+            },
+            "fallback": {
+                "type": "raw_text",
+                "text": "Open",
+            },
+        }
+        self.assertDictEqual(input, ActionCellObject(**input).to_dict())
+
+    def test_with_object_helpers(self):
+        obj = ActionCellObject(
+            element=ButtonElement(text="Mark done", action_id="mark_done", value="task_123"),
+            fallback=RawTextObject(text="Open"),
+        )
+        expected = {
+            "type": "action_cell",
+            "element": {
+                "type": "button",
+                "text": {"type": "plain_text", "text": "Mark done", "emoji": True},
+                "action_id": "mark_done",
+                "value": "task_123",
+            },
+            "fallback": {"type": "raw_text", "text": "Open"},
+        }
+        self.assertDictEqual(expected, obj.to_dict())
+
+    def test_element_validation(self):
+        with self.assertRaises(SlackObjectFormationError):
+            ActionCellObject(element=None).to_dict()
+
+
 # ----------------------------------------------
 # RawNumberObject
 # ----------------------------------------------
@@ -1367,29 +1411,24 @@ class RichTextBlockTests(unittest.TestCase):
 
 class RawNumberObjectTests(unittest.TestCase):
     def test_basic_creation(self):
-        """Test basic RawNumberObject creation"""
         obj = RawNumberObject(value=42, text="42")
         expected = {"type": "raw_number", "value": 42, "text": "42"}
         self.assertDictEqual(expected, obj.to_dict())
 
     def test_float_value(self):
-        """Test RawNumberObject accepts a float value"""
         obj = RawNumberObject(value=3.14, text="3.14")
         expected = {"type": "raw_number", "value": 3.14, "text": "3.14"}
         self.assertDictEqual(expected, obj.to_dict())
 
     def test_text_length_validation_min(self):
-        """Test that empty text fails validation"""
         with self.assertRaises(SlackObjectFormationError):
             RawNumberObject(value=0, text="").to_dict()
 
     def test_text_length_validation_at_min(self):
-        """Test that text with 1 character passes validation"""
         obj = RawNumberObject(value=1, text="1")
-        obj.to_dict()  # Should not raise
+        self.assertEqual(obj.to_dict()["text"], "1")
 
     def test_attributes(self):
-        """Test that RawNumberObject only has value, text, and type attributes"""
         obj = RawNumberObject(value=42, text="42")
         self.assertEqual(obj.attributes, {"value", "text", "type"})
 
@@ -2120,3 +2159,102 @@ class AuthProviderBlockTests(unittest.TestCase):
                 is_connected=True,
                 accessory={"type": "button", "action_id": "connect", "text": {"type": "plain_text", "text": "Connect"}},
             ).validate_json()
+
+
+class DataTableBlockTests(unittest.TestCase):
+    def test_document(self):
+        input = {
+            "type": "data_table",
+            "caption": "Tasks",
+            "page_size": 25,
+            "row_header_column_index": 0,
+            "rows": [
+                [
+                    {"type": "raw_text", "text": "Task"},
+                    {"type": "raw_text", "text": "Points"},
+                    {"type": "raw_text", "text": "Action"},
+                ],
+                [
+                    {"type": "raw_text", "text": "Review the plan"},
+                    {"type": "raw_number", "value": 3, "text": "3"},
+                    {
+                        "type": "action_cell",
+                        "element": {
+                            "type": "button",
+                            "text": {
+                                "type": "plain_text",
+                                "text": "Mark done",
+                            },
+                            "action_id": "mark_done",
+                            "value": "task_123",
+                        },
+                        "fallback": {
+                            "type": "raw_text",
+                            "text": "Open",
+                        },
+                    },
+                ],
+            ],
+        }
+        self.assertDictEqual(input, DataTableBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(DataTableBlock(**input).rows[1][2], ActionCellObject)
+
+    def test_with_cell_object_helpers(self):
+        block = DataTableBlock(
+            caption="Tasks",
+            rows=[
+                [RawTextObject(text="Task"), RawTextObject(text="Points"), RawTextObject(text="Action")],
+                [
+                    RawTextObject(text="Review the plan"),
+                    RawNumberObject(value=3, text="3"),
+                    ActionCellObject(
+                        element=ButtonElement(text="Mark done", action_id="mark_done", value="task_123"),
+                        fallback=RawTextObject(text="Open"),
+                    ),
+                ],
+            ],
+        )
+        expected = {
+            "type": "data_table",
+            "caption": "Tasks",
+            "rows": [
+                [
+                    {"type": "raw_text", "text": "Task"},
+                    {"type": "raw_text", "text": "Points"},
+                    {"type": "raw_text", "text": "Action"},
+                ],
+                [
+                    {"type": "raw_text", "text": "Review the plan"},
+                    {"type": "raw_number", "value": 3, "text": "3"},
+                    {
+                        "type": "action_cell",
+                        "element": {
+                            "type": "button",
+                            "text": {"type": "plain_text", "text": "Mark done", "emoji": True},
+                            "action_id": "mark_done",
+                            "value": "task_123",
+                        },
+                        "fallback": {"type": "raw_text", "text": "Open"},
+                    },
+                ],
+            ],
+        }
+        self.assertDictEqual(expected, block.to_dict())
+
+    def test_caption_validation(self):
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(
+                caption="", rows=[[RawTextObject(text="Task")], [RawTextObject(text="Review the plan")]]
+            ).to_dict()
+
+    def test_rows_validation(self):
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=[]).to_dict()
+
+    def test_page_size_validation(self):
+        rows = [[RawTextObject(text="Task")], [RawTextObject(text="Review the plan")]]
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=rows, page_size=0).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=rows, page_size=101).to_dict()

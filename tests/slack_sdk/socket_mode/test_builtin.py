@@ -72,6 +72,7 @@ class TestBuiltin(unittest.TestCase):
             app_token="xapp-A111-222-xyz",
             web_client=self.web_client,
         )
+        self.addCleanup(client.close)
         url = client.issue_new_wss_url()
         self.assertTrue(url.startswith("ws://"))
 
@@ -84,6 +85,7 @@ class TestBuiltin(unittest.TestCase):
             app_token="xapp-A111-222-xyz",
             web_client=self.web_client,
         )
+        self.addCleanup(client.close)
         client.connect_to_new_endpoint()
         self.assertFalse(client.is_connected())
 
@@ -93,6 +95,7 @@ class TestBuiltin(unittest.TestCase):
             web_client=self.web_client,
             on_message_listeners=[lambda message: None],
         )
+        self.addCleanup(client.close)
         client.enqueue_message("hello")
         client.process_message()
 
@@ -107,6 +110,7 @@ class TestBuiltin(unittest.TestCase):
             app_token="xapp-A111-222-xyz",
             web_client=self.web_client,
         )
+        self.addCleanup(client.close)
         self.assertEqual(client.web_client.ssl, sentinel.ssl_context)
 
     # ----------------------------------
@@ -125,6 +129,7 @@ class TestBuiltin(unittest.TestCase):
 
         time.sleep(0.5)
         state.terminated = True
+        t.join(timeout=5)
 
         self.assertIsNotNone(conn)
 
