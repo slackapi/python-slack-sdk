@@ -8,7 +8,7 @@ from slack_sdk.socket_mode.websockets import SocketModeClient
 from slack_sdk.web.async_client import AsyncWebClient
 from tests.slack_sdk.socket_mode.mock_web_api_handler import MockHandler
 from tests.mock_web_api_server import setup_mock_web_api_server_async, cleanup_mock_web_api_server_async
-from tests.slack_sdk_async.helpers import async_test
+from tests.helpers import async_test
 
 
 class TestAiohttp(unittest.TestCase):

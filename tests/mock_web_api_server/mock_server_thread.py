@@ -1,9 +1,8 @@
-import asyncio
 import logging
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from queue import Queue
-from typing import Optional, Type, Union
+from typing import Optional, Type
 
 logger = logging.getLogger(__name__)
 
@@ -12,7 +11,7 @@ class MockServerThread(threading.Thread):
     def __init__(
         self,
         handler: Type[SimpleHTTPRequestHandler],
-        queue: Optional[Union[Queue, asyncio.Queue]] = None,
+        queue: Optional[Queue] = None,
     ):
         threading.Thread.__init__(self, daemon=True)
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), handler)

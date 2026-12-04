@@ -8,7 +8,7 @@ from slack_sdk.http_retry.builtin_async_handlers import AsyncConnectionErrorRetr
 from slack_sdk.http_retry.request import HttpRequest
 from slack_sdk.http_retry.response import HttpResponse
 from slack_sdk.http_retry.state import RetryState
-from tests.slack_sdk_async.helpers import async_test
+from tests.helpers import async_test
 
 
 class TestBuiltins(unittest.TestCase):
