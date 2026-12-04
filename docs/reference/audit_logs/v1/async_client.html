@@ -273,7 +273,7 @@ el.replaceWith(d);
             )
 
         last_error = None
-        resp: Optional[AuditLogsResponse] = None
+        build_response: Optional[Callable[[], AuditLogsResponse]] = None
         try:
             request_kwargs = {
                 &#34;headers&#34;: headers,
@@ -298,7 +298,7 @@ el.replaceWith(d);
                 retry_response: Optional[RetryHttpResponse] = None
                 response_body = &#34;&#34;
 
-                if self.logger.level &lt;= logging.DEBUG:
+                if self.logger.isEnabledFor(logging.DEBUG):
                     headers_for_logging = {
                         k: &#34;(redacted)&#34; if k.lower() == &#34;authorization&#34; else v for k, v in headers.items()
                     }
@@ -329,15 +329,18 @@ el.replaceWith(d);
                             message = f&#34;Failed to parse the response body: {str(e)}&#34;
                             raise SlackApiError(message, res)
 
-                        if res.status &gt;= 400:
+                        try:
+                            res.raise_for_status()
+                        except aiohttp.ClientResponseError as e:
                             for handler in self.retry_handlers:
                                 if await handler.can_retry_async(
                                     state=retry_state,
                                     request=retry_request,
                                     response=retry_response,
+                                    error=e,
                                 ):
-                                    if self.logger.level &lt;= logging.DEBUG:
-                                        self.logger.info(
+                                    if self.logger.isEnabledFor(logging.DEBUG):
+                                        self.logger.debug(
                                             f&#34;A retry handler found: {type(handler).__name__} &#34;
                                             f&#34;for {http_verb} {url} - status: {res.status}&#34;
                                         )
@@ -345,16 +348,20 @@ el.replaceWith(d);
                                         state=retry_state,
                                         request=retry_request,
                                         response=retry_response,
+                                        error=e,
                                     )
+                                    self.logger.info(f&#34;Going to retry the same request: {http_verb} {url}&#34;)
                                     break
 
+                        build_response = partial(
+                            AuditLogsResponse,
+                            url=url,
+                            status_code=res.status,
+                            raw_body=response_body,
+                            headers=res.headers,  # type: ignore[arg-type]
+                        )
                         if retry_state.next_attempt_requested is False:
-                            resp = AuditLogsResponse(
-                                url=url,
-                                status_code=res.status,
-                                raw_body=response_body,
-                                headers=res.headers,  # type: ignore[arg-type]
-                            )
+                            resp = build_response()
                             _debug_log_response(self.logger, resp)
                             return resp
 
@@ -367,8 +374,8 @@ el.replaceWith(d);
                             response=retry_response,
                             error=e,
                         ):
-                            if self.logger.level &lt;= logging.DEBUG:
-                                self.logger.info(
+                            if self.logger.isEnabledFor(logging.DEBUG):
+                                self.logger.debug(
                                     f&#34;A retry handler found: {type(handler).__name__} for {http_verb} {url} - {e}&#34;
                                 )
                             await handler.prepare_for_next_attempt_async(
@@ -377,20 +384,19 @@ el.replaceWith(d);
                                 response=retry_response,
                                 error=e,
                             )
+                            self.logger.info(f&#34;Going to retry the same request: {http_verb} {url}&#34;)
                             break
 
                     if retry_state.next_attempt_requested is False:
                         raise last_error
 
-            if resp is not None:
-                return resp
+            if build_response is not None:
+                return build_response()
             raise last_error  # type: ignore[misc]
 
         finally:
             if not use_running_session:
-                await session.close()  # type: ignore[union-attr]
-
-        return resp</code></pre>
+                await session.close()  # type: ignore[union-attr]</code></pre>
 </details>
 <div class="desc"><p>API client for Audit Logs API.</p>
 <p>See <a href="https://docs.slack.dev/admins/audit-logs-api/">https://docs.slack.dev/admins/audit-logs-api/</a> for more details</p>
