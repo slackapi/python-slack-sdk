@@ -2,7 +2,7 @@ import unittest
 
 from slack_sdk.http_retry.builtin_async_handlers import AsyncRateLimitErrorRetryHandler, AsyncServerErrorRetryHandler
 from slack_sdk.webhook.async_client import AsyncWebhookClient
-from tests.slack_sdk_async.helpers import async_test
+from tests.helpers import async_test
 from tests.slack_sdk.webhook.mock_web_api_server import MockHandler
 from tests.mock_web_api_server import (
     assert_received_request_count_async,
@@ -25,7 +25,7 @@ class TestAsyncWebhook_HttpRetries(unittest.TestCase):
     async def test_send(self):
         retry_handler = MyRetryHandler(max_retry_count=2)
         client = AsyncWebhookClient(
-            "http://localhost:8888/remote_disconnected",
+            f"{self.thread.server_url}/remote_disconnected",
             retry_handlers=[retry_handler],
         )
         try:
@@ -39,7 +39,7 @@ class TestAsyncWebhook_HttpRetries(unittest.TestCase):
     @async_test
     async def test_ratelimited(self):
         client = AsyncWebhookClient(
-            "http://localhost:8888/ratelimited",
+            f"{self.thread.server_url}/ratelimited",
             retry_handlers=[AsyncRateLimitErrorRetryHandler()],
         )
         response = await client.send(text="hello!")
@@ -49,7 +49,7 @@ class TestAsyncWebhook_HttpRetries(unittest.TestCase):
     @async_test
     async def test_server_error(self):
         client = AsyncWebhookClient(
-            "http://localhost:8888/error",
+            f"{self.thread.server_url}/error",
             retry_handlers=[AsyncServerErrorRetryHandler(max_retry_count=1)],
         )
 
@@ -61,7 +61,7 @@ class TestAsyncWebhook_HttpRetries(unittest.TestCase):
     async def test_server_error_passes_the_status_error_to_handlers(self):
         retry_handler = ErrorRecordingRetryHandler()
         client = AsyncWebhookClient(
-            "http://localhost:8888/error",
+            f"{self.thread.server_url}/error",
             retry_handlers=[retry_handler],
         )
 
@@ -74,7 +74,7 @@ class TestAsyncWebhook_HttpRetries(unittest.TestCase):
     async def test_ratelimited_returns_the_last_response_when_retries_run_out(self):
         retry_handler = RateLimitedRetryHandler(max_retry_count=100)
         client = AsyncWebhookClient(
-            "http://localhost:8888/ratelimited",
+            f"{self.thread.server_url}/ratelimited",
             retry_handlers=[retry_handler],
         )
 

@@ -13,7 +13,7 @@ class TestRTMClient(unittest.TestCase):
         setup_mock_web_api_server(self)
         self.rtm = RTMClient(
             token="xoxp-1234",
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
             auto_reconnect_enabled=False,
         )
 
