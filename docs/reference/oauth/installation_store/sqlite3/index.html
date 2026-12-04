@@ -76,7 +76,7 @@ el.replaceWith(d);
 
     def init(self):
         try:
-            with sqlite3.connect(database=self.database) as conn:
+            with closing(sqlite3.connect(database=self.database)) as conn:
                 cur = conn.execute(&#34;select count(1) from slack_installations;&#34;)
                 row_num = cur.fetchone()[0]
                 self.logger.debug(f&#34;{row_num} installations are stored in {self.database}&#34;)
@@ -90,7 +90,7 @@ el.replaceWith(d);
         return sqlite3.connect(database=self.database)
 
     def create_tables(self):
-        with sqlite3.connect(database=self.database) as conn:
+        with closing(sqlite3.connect(database=self.database)) as conn:
             conn.execute(&#34;&#34;&#34;
             create table slack_installations (
                 id integer primary key autoincrement,
@@ -167,7 +167,7 @@ el.replaceWith(d);
         return self.save_bot(bot)
 
     def save(self, installation: Installation):
-        with self.connect() as conn:
+        with closing(self.connect()) as conn:
             conn.execute(
                 &#34;&#34;&#34;
                 insert into slack_installations (
@@ -263,7 +263,7 @@ el.replaceWith(d);
             self.logger.debug(&#34;Skipped saving a new row because of the absence of bot token in it&#34;)
             return
 
-        with self.connect() as conn:
+        with closing(self.connect()) as conn:
             conn.execute(
                 &#34;&#34;&#34;
                 insert into slack_bots (
@@ -340,7 +340,7 @@ el.replaceWith(d);
             team_id = &#34;&#34;
 
         try:
-            with self.connect() as conn:
+            with closing(self.connect()) as conn:
                 cur = conn.execute(
                     &#34;&#34;&#34;
                     select
@@ -365,7 +365,7 @@ el.replaceWith(d);
                         enterprise_id = ?
                         and
                         team_id = ?
-                    order by installed_at desc
+                    order by installed_at desc, id desc
                     limit 1
                     &#34;&#34;&#34;,
                     [self.client_id, enterprise_id or &#34;&#34;, team_id or &#34;&#34;],
@@ -394,7 +394,7 @@ el.replaceWith(d);
 
         except Exception as e:
             message = f&#34;Failed to find bot installation data for enterprise: {enterprise_id}, team: {team_id}: {e}&#34;
-            if self.logger.level &lt;= logging.DEBUG:
+            if self.logger.isEnabledFor(logging.DEBUG):
                 self.logger.exception(message)
             else:
                 self.logger.warning(message)
@@ -427,7 +427,7 @@ el.replaceWith(d);
             team_id = &#34;&#34;
 
         try:
-            with self.connect() as conn:
+            with closing(self.connect()) as conn:
                 row = None
                 columns = &#34;&#34;&#34;
                     app_id,
@@ -468,7 +468,7 @@ el.replaceWith(d);
                             enterprise_id = ?
                             and
                             team_id = ?
-                        order by installed_at desc
+                        order by installed_at desc, id desc
                         limit 1
                         &#34;&#34;&#34;,
                         [self.client_id, enterprise_id or &#34;&#34;, team_id],
@@ -489,7 +489,7 @@ el.replaceWith(d);
                             team_id = ?
                             and
                             user_id = ?
-                        order by installed_at desc
+                        order by installed_at desc, id desc
                         limit 1
                         &#34;&#34;&#34;,
                         [self.client_id, enterprise_id or &#34;&#34;, team_id, user_id],
@@ -554,7 +554,7 @@ el.replaceWith(d);
                                 team_id = ?
                                 and
                                 bot_token is not null
-                            order by installed_at desc
+                            order by installed_at desc, id desc
                             limit 1
                             &#34;&#34;&#34;,
                             [self.client_id, enterprise_id or &#34;&#34;, team_id],
@@ -573,7 +573,7 @@ el.replaceWith(d);
 
         except Exception as e:
             message = f&#34;Failed to find an installation data for enterprise: {enterprise_id}, team: {team_id}: {e}&#34;
-            if self.logger.level &lt;= logging.DEBUG:
+            if self.logger.isEnabledFor(logging.DEBUG):
                 self.logger.exception(message)
             else:
                 self.logger.warning(message)
@@ -584,7 +584,7 @@ el.replaceWith(d);
 
     def delete_bot(self, *, enterprise_id: Optional[str], team_id: Optional[str]) -&gt; None:
         try:
-            with self.connect() as conn:
+            with closing(self.connect()) as conn:
                 conn.execute(
                     &#34;&#34;&#34;
                     delete
@@ -602,7 +602,7 @@ el.replaceWith(d);
                 conn.commit()
         except Exception as e:
             message = f&#34;Failed to delete bot installation data for enterprise: {enterprise_id}, team: {team_id}: {e}&#34;
-            if self.logger.level &lt;= logging.DEBUG:
+            if self.logger.isEnabledFor(logging.DEBUG):
                 self.logger.exception(message)
             else:
                 self.logger.warning(message)
@@ -624,7 +624,7 @@ el.replaceWith(d);
         user_id: Optional[str] = None,
     ) -&gt; None:
         try:
-            with self.connect() as conn:
+            with closing(self.connect()) as conn:
                 if user_id is None:
                     conn.execute(
                         &#34;&#34;&#34;
@@ -660,7 +660,7 @@ el.replaceWith(d);
                 conn.commit()
         except Exception as e:
             message = f&#34;Failed to delete installation data for enterprise: {enterprise_id}, team: {team_id}: {e}&#34;
-            if self.logger.level &lt;= logging.DEBUG:
+            if self.logger.isEnabledFor(logging.DEBUG):
                 self.logger.exception(message)
             else:
                 self.logger.warning(message)</code></pre>
@@ -732,7 +732,7 @@ def logger(self) -&gt; Logger:
 <span>Expand source code</span>
 </summary>
 <pre><code class="python">def create_tables(self):
-    with sqlite3.connect(database=self.database) as conn:
+    with closing(sqlite3.connect(database=self.database)) as conn:
         conn.execute(&#34;&#34;&#34;
         create table slack_installations (
             id integer primary key autoincrement,
@@ -814,7 +814,7 @@ def logger(self) -&gt; Logger:
 </summary>
 <pre><code class="python">def init(self):
     try:
-        with sqlite3.connect(database=self.database) as conn:
+        with closing(sqlite3.connect(database=self.database)) as conn:
             cur = conn.execute(&#34;select count(1) from slack_installations;&#34;)
             row_num = cur.fetchone()[0]
             self.logger.debug(f&#34;{row_num} installations are stored in {self.database}&#34;)
