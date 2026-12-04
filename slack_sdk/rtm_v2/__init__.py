@@ -270,6 +270,7 @@ class RTMClient:
             self.current_session.close()
         self.current_session_runner.shutdown()
         self.current_app_monitor.shutdown()
+        self.message_queue.put(None)
         self.message_processor.shutdown()
         self.message_workers.shutdown(wait=False)
 
