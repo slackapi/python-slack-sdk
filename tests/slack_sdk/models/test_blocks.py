@@ -1727,6 +1727,20 @@ class TableBlockTests(unittest.TestCase):
         }
         self.assertDictEqual(expected, block.to_dict())
 
+    def test_row_count_validation(self):
+        row = [{"type": "raw_text", "text": "Cell"}]
+        TableBlock(rows=[row] * 100).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            TableBlock(rows=[row] * 101).to_dict()
+
+    def test_cell_count_validation(self):
+        cell = {"type": "raw_text", "text": "Cell"}
+        TableBlock(rows=[[cell] * 20]).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            TableBlock(rows=[[cell] * 21]).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            TableBlock(rows=[[cell], [cell] * 21]).to_dict()
+
 
 class CardBlockTests(unittest.TestCase):
     def test_document(self):
@@ -2258,3 +2272,46 @@ class DataTableBlockTests(unittest.TestCase):
             DataTableBlock(caption="Tasks", rows=rows, page_size=0).to_dict()
         with self.assertRaises(SlackObjectFormationError):
             DataTableBlock(caption="Tasks", rows=rows, page_size=101).to_dict()
+
+    def test_row_count_validation(self):
+        row = [RawTextObject(text="Task")]
+        DataTableBlock(caption="Tasks", rows=[row] * 2).to_dict()
+        DataTableBlock(caption="Tasks", rows=[row] * 201).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=[row]).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=[row] * 202).to_dict()
+
+    def test_column_count_validation(self):
+        cell = RawTextObject(text="Task")
+        DataTableBlock(caption="Tasks", rows=[[cell] * 20] * 2).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=[[cell] * 21] * 2).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=[[], []]).to_dict()
+
+    def test_ragged_rows_validation(self):
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(
+                caption="Tasks",
+                rows=[[RawTextObject(text="a"), RawTextObject(text="b")], [RawTextObject(text="c")]],
+            ).to_dict()
+
+    def test_row_header_column_index_validation(self):
+        rows = [[RawTextObject(text="Task"), RawTextObject(text="Points")]] * 2
+        DataTableBlock(caption="Tasks", rows=rows, row_header_column_index=1).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=rows, row_header_column_index=2).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=rows, row_header_column_index=-1).to_dict()
+
+    def test_rich_text_header_cell_validation(self):
+        rich_text = {
+            "type": "rich_text",
+            "elements": [{"type": "rich_text_section", "elements": [{"type": "text", "text": "Task"}]}],
+        }
+        DataTableBlock(caption="Tasks", rows=[[RawTextObject(text="Task")], [rich_text]]).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=[[rich_text], [RawTextObject(text="a")]]).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=[[RichTextBlock(**rich_text)], [RawTextObject(text="a")]]).to_dict()
