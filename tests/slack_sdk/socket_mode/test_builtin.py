@@ -24,6 +24,11 @@ from .mock_web_api_handler import MockHandler
 from tests.mock_web_api_server import setup_mock_web_api_server, cleanup_mock_web_api_server
 
 
+def connect_without_network(connection):
+    connection.sock = MagicMock()
+    connection.sock.recv.side_effect = socket.timeout
+
+
 class TestBuiltin(unittest.TestCase):
     logger = logging.getLogger(__name__)
 
@@ -96,14 +101,10 @@ class TestBuiltin(unittest.TestCase):
             release.wait()
             return "wss://example.com/"
 
-        def fake_connect(connection):
-            connection.sock = MagicMock()
-            connection.sock.recv.side_effect = socket.timeout
-
         reconnect = Thread(target=client.connect_to_new_endpoint, daemon=True)
         try:
             with patch.object(client, "issue_new_wss_url", side_effect=slow_issue_new_wss_url):
-                with patch.object(Connection, "connect", fake_connect):
+                with patch.object(Connection, "connect", connect_without_network):
                     reconnect.start()
                     self.assertTrue(reconnecting.wait(timeout=2))
                     client.close()
@@ -115,6 +116,30 @@ class TestBuiltin(unittest.TestCase):
             self.assertFalse(client.current_app_monitor.is_alive())
         finally:
             release.set()
+            client.disconnect()
+            client.current_app_monitor.shutdown()
+
+    def test_close_before_monitor_starts_leaves_no_monitor(self):
+        client = SocketModeClient(app_token="xapp-A111-222-xyz", web_client=self.web_client)
+        client.wss_uri = "wss://example.com/"
+        start_monitor = client.current_app_monitor.start
+        closer = Thread(target=client.close, daemon=True)
+
+        def close_then_start_monitor():
+            closer.start()
+            closer.join(timeout=1)
+            return start_monitor()
+
+        try:
+            with patch.object(client.current_app_monitor, "start", side_effect=close_then_start_monitor):
+                with patch.object(Connection, "connect", connect_without_network):
+                    client.connect()
+            closer.join(timeout=5)
+
+            self.assertFalse(closer.is_alive())
+            self.assertFalse(client.is_connected())
+            self.assertFalse(client.current_app_monitor.is_alive())
+        finally:
             client.disconnect()
             client.current_app_monitor.shutdown()
 
