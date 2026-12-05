@@ -106,7 +106,7 @@ class SocketModeClient(BaseSocketModeClient):
         """
         self.app_token = app_token
         self.logger = logger or logging.getLogger(__name__)
-        self.web_client = web_client or WebClient()
+        self.web_client = web_client or WebClient(proxy=proxy)
         self.default_auto_reconnect_enabled = auto_reconnect_enabled
         self.auto_reconnect_enabled = self.default_auto_reconnect_enabled
         self.trace_enabled = trace_enabled
