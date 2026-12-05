@@ -441,3 +441,29 @@ def _print_files_upload_v2_suggestion():
         "which is mostly compatible and much stabler, instead."
     )
     warnings.warn(message)
+
+
+_REDACTED_PARAM_KEYS = frozenset({"authorization", "client_secret", "assertion", "code_verifier"})
+
+
+def _is_sensitive_key(key: Any) -> bool:
+    if not isinstance(key, str):
+        return False
+    lowered = key.lower()
+    return "token" in lowered or lowered in _REDACTED_PARAM_KEYS
+
+
+def _convert_params_for_logging(values: Any) -> Dict[str, Any]:
+    if not values or not isinstance(values, dict):
+        return {}
+    result: Dict[str, Any] = {}
+    for k, v in values.items():
+        if _is_sensitive_key(k):
+            result[k] = "(redacted)"
+        elif isinstance(v, bytes):
+            result[k] = "(bytes)"
+        elif isinstance(v, dict):
+            result[k] = _convert_params_for_logging(v)
+        else:
+            result[k] = v
+    return result
