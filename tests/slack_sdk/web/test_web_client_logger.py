@@ -47,3 +47,43 @@ class TestWebClientLogger(unittest.TestCase):
         client_copy = create_copy(client)
         self.assertEqual(client.logger, self.test_logger)
         self.assertEqual(client_copy.logger, self.test_logger)
+
+    def test_debug_logs_redact_sensitive_params_and_json_body(self):
+        debug_logger = logging.getLogger("test-debug-redact-sync")
+        debug_logger.setLevel(logging.DEBUG)
+        client = WebClient(
+            base_url=self.thread.server_url,
+            token="xoxb-api_test",
+            logger=debug_logger,
+        )
+        with self.assertLogs(debug_logger, level=logging.DEBUG) as cm:
+            client.api_call(
+                "api.test",
+                params={
+                    "client_id": "12345.67890",
+                    "client_secret": "super-secret-client-secret",
+                    "token": "xoxb-api_test",
+                },
+                json={
+                    "refresh_token": "xoxe-secret-refresh-token",
+                    "assertion": "eyJhbGciOiJSUzI1NiJ9.secret-jwt",
+                    "code_verifier": "secret-pkce-verifier",
+                    "nested": {"token": "xoxp-secret-nested-token"},
+                },
+            )
+
+        request_logs = [line for line in cm.output if "Sending a request" in line]
+        self.assertTrue(request_logs)
+        log_line = request_logs[0]
+        self.assertIn("12345.67890", log_line)
+        self.assertNotIn("super-secret-client-secret", log_line)
+        self.assertNotIn("xoxb-api_test", log_line)
+        self.assertNotIn("xoxp-secret-nested-token", log_line)
+        self.assertNotIn("xoxe-secret-refresh-token", log_line)
+        self.assertNotIn("eyJhbGciOiJSUzI1NiJ9.secret-jwt", log_line)
+        self.assertNotIn("secret-pkce-verifier", log_line)
+        self.assertIn("'client_secret': '(redacted)'", log_line)
+        self.assertIn("'token': '(redacted)'", log_line)
+        self.assertIn("'refresh_token': '(redacted)'", log_line)
+        self.assertIn("'assertion': '(redacted)'", log_line)
+        self.assertIn("'code_verifier': '(redacted)'", log_line)
