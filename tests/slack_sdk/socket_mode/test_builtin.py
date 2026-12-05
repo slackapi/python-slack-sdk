@@ -55,6 +55,13 @@ class TestBuiltin(unittest.TestCase):
         finally:
             client.close()
 
+    def test_default_web_client_uses_proxy(self):
+        client = SocketModeClient(app_token="xapp-A111-222-xyz", proxy="http://proxy.example.com:3128")
+        try:
+            self.assertEqual(client.web_client.proxy, "http://proxy.example.com:3128")
+        finally:
+            client.close()
+
     def test_debug_message_follows_the_effective_log_level(self):
         parent = logging.getLogger(f"{__name__}.debug_guard")
         logger = logging.getLogger(f"{__name__}.debug_guard.client")
