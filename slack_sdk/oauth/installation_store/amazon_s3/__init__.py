@@ -1,7 +1,7 @@
 import json
 import logging
 from logging import Logger
-from typing import Optional
+from typing import Iterator, Optional
 
 from botocore.client import BaseClient  # type: ignore[import-untyped]
 
@@ -248,6 +248,12 @@ class AmazonS3InstallationStore(InstallationStore, AsyncInstallationStore):
             self.logger.warning(message)
             return None
 
+    def _list_all_objects(self, *, prefix: str) -> Iterator[dict]:
+        # A single list_objects call returns at most 1,000 keys
+        paginator = self.s3_client.get_paginator("list_objects")
+        for page in paginator.paginate(Bucket=self.bucket_name, Prefix=prefix):
+            yield from page.get("Contents", [])
+
     async def async_delete_bot(self, *, enterprise_id: Optional[str], team_id: Optional[str]) -> None:
         return self.delete_bot(
             enterprise_id=enterprise_id,
@@ -259,11 +265,8 @@ class AmazonS3InstallationStore(InstallationStore, AsyncInstallationStore):
         e_id = enterprise_id or none
         t_id = team_id or none
         workspace_path = f"{self.client_id}/{e_id}-{t_id}"
-        objects = self.s3_client.list_objects(
-            Bucket=self.bucket_name,
-            Prefix=f"{workspace_path}/bot-",
-        )
-        for content in objects.get("Contents", []):
+        contents = self._list_all_objects(prefix=f"{workspace_path}/bot-")
+        for content in contents:
             key = content.get("Key")
             if key is not None:
                 self.logger.info(f"Going to delete bot installation ({key})")
@@ -300,12 +303,9 @@ class AmazonS3InstallationStore(InstallationStore, AsyncInstallationStore):
         e_id = enterprise_id or none
         t_id = team_id or none
         workspace_path = f"{self.client_id}/{e_id}-{t_id}"
-        objects = self.s3_client.list_objects(
-            Bucket=self.bucket_name,
-            Prefix=f"{workspace_path}/installer-{user_id or ''}",
-        )
+        contents = self._list_all_objects(prefix=f"{workspace_path}/installer-{user_id or ''}")
         deleted_keys = []
-        for content in objects.get("Contents", []):
+        for content in contents:
             key = content.get("Key")
             if key is not None:
                 self.logger.info(f"Going to delete installation ({key})")

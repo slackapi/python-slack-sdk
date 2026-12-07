@@ -301,3 +301,18 @@ class TestAmazonS3(unittest.TestCase):
         self.assertIsNone(installation)
         installation = store.find_installation(enterprise_id=None, team_id="T111")
         self.assertIsNone(installation)
+
+    def test_delete_more_than_one_page(self):
+        store = self.build_store()
+        store.save(Installation(app_id="A111", team_id="T111", user_id="U111", bot_token="xoxb-111"))
+        # list_objects returns at most 1000 keys per page, and these sort before "*-latest"
+        for i in range(1000):
+            for prefix in ("bot-", "installer-"):
+                store.s3_client.put_object(Bucket=self.bucket_name, Key=f"111.222/none-T111/{prefix}{i:04d}", Body="{}")
+
+        store.delete_bot(enterprise_id=None, team_id="T111")
+        self.assertIsNone(store.find_bot(enterprise_id=None, team_id="T111"))
+
+        store.delete_installation(enterprise_id=None, team_id="T111")
+        self.assertIsNone(store.find_installation(enterprise_id=None, team_id="T111"))
+        self.assertNotIn("Contents", store.s3_client.list_objects(Bucket=self.bucket_name))
