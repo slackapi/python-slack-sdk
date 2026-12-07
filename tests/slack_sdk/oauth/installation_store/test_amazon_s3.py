@@ -104,6 +104,8 @@ class TestAmazonS3(unittest.TestCase):
         installation = store.find_installation(enterprise_id=None, team_id="T111", user_id="U12")
         self.assertIsNotNone(installation)
         self.assertEqual(installation.user_token, "xoxp-12")
+        workspace_installation = store.find_installation(enterprise_id=None, team_id="T111")
+        self.assertEqual(workspace_installation.user_id, "U12")
 
     def test_org_installation(self):
         store = self.build_store()

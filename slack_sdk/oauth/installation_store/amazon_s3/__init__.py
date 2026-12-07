@@ -300,15 +300,15 @@ class AmazonS3InstallationStore(InstallationStore, AsyncInstallationStore):
         e_id = enterprise_id or none
         t_id = team_id or none
         workspace_path = f"{self.client_id}/{e_id}-{t_id}"
+        prefix = f"{workspace_path}/installer-{user_id}-" if user_id else f"{workspace_path}/installer-"
         objects = self.s3_client.list_objects(
             Bucket=self.bucket_name,
-            Prefix=f"{workspace_path}/installer-{user_id or ''}",
+            Prefix=prefix,
         )
         deleted_keys = []
         for content in objects.get("Contents", []):
             key = content.get("Key")
-            # Skip keys that only share the prefix, e.g. installer-U12-* when deleting U1
-            if key is not None and (user_id is None or key.startswith(f"{workspace_path}/installer-{user_id}-")):
+            if key is not None:
                 self.logger.info(f"Going to delete installation ({key})")
                 try:
                     self.s3_client.delete_object(
