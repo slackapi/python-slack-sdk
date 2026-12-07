@@ -36,6 +36,7 @@ from .internal_utils import (
     _get_url,
     _build_req_args,
     _build_unexpected_body_error_message,
+    _convert_params_for_logging,
     _upload_file_via_v2_url,
 )
 from .legacy_slack_response import LegacySlackResponse as SlackResponse
@@ -322,19 +323,14 @@ class LegacyBaseClient:
             body_params = convert_bool_to_0_or_1(body_params)
 
             if self._logger.isEnabledFor(logging.DEBUG):
-
-                def convert_params(values: dict) -> dict:
-                    if not values or not isinstance(values, dict):
-                        return {}
-                    return {k: ("(bytes)" if isinstance(v, bytes) else v) for k, v in values.items()}
-
                 headers = {k: "(redacted)" if k.lower() == "authorization" else v for k, v in additional_headers.items()}
+                logged_json_body = _convert_params_for_logging(json_body) if isinstance(json_body, dict) else json_body
                 self._logger.debug(
                     f"Sending a request - url: {url}, "
-                    f"query_params: {convert_params(query_params)}, "
-                    f"body_params: {convert_params(body_params)}, "
-                    f"files: {convert_params(files)}, "
-                    f"json_body: {json_body}, "
+                    f"query_params: {_convert_params_for_logging(query_params)}, "
+                    f"body_params: {_convert_params_for_logging(body_params)}, "
+                    f"files: {_convert_params_for_logging(files)}, "
+                    f"json_body: {logged_json_body}, "
                     f"headers: {headers}"
                 )
 

@@ -443,7 +443,7 @@ def _print_files_upload_v2_suggestion():
     warnings.warn(message)
 
 
-_REDACTED_PARAM_KEYS = frozenset({"authorization", "client_secret", "assertion", "code_verifier"})
+_REDACTED_PARAM_KEYS = frozenset({"authorization", "client_secret", "assertion", "code", "code_verifier"})
 
 
 def _is_sensitive_key(key: Any) -> bool:

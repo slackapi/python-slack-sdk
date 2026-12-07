@@ -64,6 +64,7 @@ class TestAsyncWebClientLogger(unittest.TestCase):
                 params={
                     "client_id": "12345.67890",
                     "client_secret": "super-secret-client-secret",
+                    "code": "secret-authorization-code",
                     "token": "xoxb-api_test",
                 },
                 json={
@@ -82,6 +83,7 @@ class TestAsyncWebClientLogger(unittest.TestCase):
         log_line = request_logs[0]
         self.assertIn("12345.67890", log_line)
         self.assertNotIn("super-secret-client-secret", log_line)
+        self.assertNotIn("secret-authorization-code", log_line)
         self.assertNotIn("xoxb-api_test", log_line)
         self.assertNotIn("xoxp-secret-nested-token", log_line)
         self.assertNotIn("xoxe-secret-refresh-token", log_line)
