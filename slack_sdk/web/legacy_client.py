@@ -3018,13 +3018,14 @@ class LegacyWebClient(LegacyBaseClient):
         self,
         *,
         channel_id: str,
+        include_folders: Optional[bool] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """List bookmark for the channel.
 
         https://docs.slack.dev/reference/methods/bookmarks.list
         """
-        kwargs.update({"channel_id": channel_id})
+        kwargs.update({"channel_id": channel_id, "include_folders": include_folders})
         return self.api_call("bookmarks.list", http_verb="POST", params=kwargs)
 
     def bookmarks_remove(
