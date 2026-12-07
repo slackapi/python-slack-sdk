@@ -112,6 +112,17 @@ class TestWebClient(unittest.TestCase):
         self.client.conversations_list(exclude_archived="true")  # ok
         self.client.conversations_list(exclude_archived=True)  # ok
 
+    def test_bookmarks_list_include_folders(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.bookmarks_list(channel_id="C123")
+        self.assertEqual({"channel_id": "C123"}, response.req_args["params"])
+        for include, encoded in [(True, "1"), (False, "0")]:
+            response = self.client.bookmarks_list(channel_id="C123", include_folders=include)
+            self.assertEqual(
+                {"channel_id": "C123", "include_folders": encoded},
+                response.req_args["params"],
+            )
+
     def test_team_info_slackbot_availability(self):
         self.client.token = "xoxb-coverage"
         response = self.client.team_info(team="T123")

@@ -3017,13 +3017,14 @@ class AsyncWebClient(AsyncBaseClient):
         self,
         *,
         channel_id: str,
+        include_folders: Optional[bool] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """List bookmark for the channel.
 
         https://docs.slack.dev/reference/methods/bookmarks.list
         """
-        kwargs.update({"channel_id": channel_id})
+        kwargs.update({"channel_id": channel_id, "include_folders": include_folders})
         return await self.api_call("bookmarks.list", http_verb="POST", params=kwargs)
 
     async def bookmarks_remove(
