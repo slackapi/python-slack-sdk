@@ -303,7 +303,8 @@ class AmazonS3InstallationStore(InstallationStore, AsyncInstallationStore):
         e_id = enterprise_id or none
         t_id = team_id or none
         workspace_path = f"{self.client_id}/{e_id}-{t_id}"
-        contents = self._list_all_objects(prefix=f"{workspace_path}/installer-{user_id or ''}")
+        prefix = f"{workspace_path}/installer-{user_id}-" if user_id else f"{workspace_path}/installer-"
+        contents = self._list_all_objects(prefix=prefix)
         deleted_keys = []
         for content in contents:
             key = content.get("Key")
