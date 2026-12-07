@@ -778,7 +778,7 @@ class RichTextBlock(Block):
 class TableBlock(Block):
     type = "table"
     rows_max = 100
-    cells_max = 20
+    columns_max = 20
 
     @property
     def attributes(self) -> Set[str]:  # type: ignore[override]
@@ -825,9 +825,9 @@ class TableBlock(Block):
     def _validate_rows_length(self):
         return self.rows is None or len(self.rows) <= self.rows_max
 
-    @JsonValidator(f"each row cannot exceed {cells_max} cells")
+    @JsonValidator(f"each row cannot exceed {columns_max} cells")
     def _validate_cells_length(self):
-        return self.rows is None or all(len(row) <= self.cells_max for row in self.rows)
+        return self.rows is None or all(len(row) <= self.columns_max for row in self.rows)
 
 
 class TaskCardBlock(Block):
