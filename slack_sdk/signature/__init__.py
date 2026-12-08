@@ -68,7 +68,7 @@ class SignatureVerifier:
 
         try:
             request_time = int(timestamp)
-        except ValueError:
+        except (TypeError, ValueError):
             return False
         if abs(self.clock.now() - request_time) > 60 * 5:
             return False
