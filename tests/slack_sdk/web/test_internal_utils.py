@@ -3,10 +3,14 @@ import unittest
 from io import BytesIO
 from pathlib import Path
 from typing import Dict
+from unittest.mock import patch
+
+from slack_sdk.errors import SlackRequestError
 
 from slack_sdk.models.attachments import Attachment
-from slack_sdk.models.blocks import Block, DividerBlock
+from slack_sdk.models.blocks import Block, DividerBlock, PlainTextObject
 from slack_sdk.models.messages.chunk import MarkdownTextChunk, PlanUpdateChunk, TaskUpdateChunk
+from slack_sdk.models.metadata import EntityMetadata, EventAndEntityMetadata, Metadata
 from slack_sdk.web.internal_utils import (
     _build_unexpected_body_error_message,
     _get_url,
@@ -112,6 +116,48 @@ class TestInternalUtils(unittest.TestCase):
         _parse_web_class_objects(kwargs)
         assert isinstance(kwargs["user_auth_blocks"][0], dict)
 
+    def entity_metadata(self) -> EntityMetadata:
+        return EntityMetadata(
+            entity_type="slack#/entities/task",
+            entity_payload={"attributes": {"title": {"text": "Task"}}},
+            external_ref={"id": "123"},
+            url="https://example.com/123",
+        )
+
+    def test_can_parse_metadata(self):
+        for metadata in [
+            Metadata(event_type="task_created", event_payload={"id": "123"}),
+            self.entity_metadata(),
+            EventAndEntityMetadata(entities=[self.entity_metadata()]),
+        ]:
+            kwargs = {"metadata": metadata}
+            _parse_web_class_objects(kwargs)
+            assert kwargs["metadata"] == metadata.to_dict()
+
+    def test_keeps_dict_metadata(self):
+        metadata = {"event_type": "task_created", "event_payload": {"id": "123"}}
+        kwargs = {"metadata": metadata}
+        _parse_web_class_objects(kwargs)
+        assert kwargs["metadata"] is metadata
+
+    def test_keeps_non_metadata_objects_in_metadata(self):
+        block = DividerBlock()
+        kwargs = {"metadata": block}
+        _parse_web_class_objects(kwargs)
+        assert kwargs["metadata"] is block
+
+    def test_keeps_unsupported_objects_in_blocks(self):
+        text = PlainTextObject(text="foo")
+        kwargs = {"blocks": [text]}
+        _parse_web_class_objects(kwargs)
+        assert kwargs["blocks"][0] is text
+
+    def test_can_parse_any_supported_object_in_blocks(self):
+        chunk = MarkdownTextChunk(text="fiz")
+        kwargs = {"blocks": [chunk]}
+        _parse_web_class_objects(kwargs)
+        assert kwargs["blocks"] == [chunk.to_dict()]
+
     def test_files_upload_v2_issue_1356(self):
         content_item = _to_v2_file_upload_item({"content": "test"})
         assert content_item.get("filename") == "Uploaded file"
@@ -146,6 +192,26 @@ class TestInternalUtils(unittest.TestCase):
         upload_item_path = _to_v2_file_upload_item({"file": Path(filepath)})
         assert upload_item_path == upload_item_str
         assert upload_item_str.get("filename") == "test_internal_utils.py"
+
+    def test_to_v2_file_upload_item_raises_when_file_path_exceeds_max_size(self):
+        with patch("slack_sdk.web.internal_utils.MAX_V2_FILE_SIZE", 10), patch("os.path.getsize", return_value=11):
+            with self.assertRaises(SlackRequestError) as ctx:
+                _to_v2_file_upload_item({"file": "tests/slack_sdk/web/test_internal_utils.py"})
+            self.assertIn("Maximum upload file size is 10 bytes", str(ctx.exception))
+            self.assertIn("file size: 11 bytes", str(ctx.exception))
+
+    def test_to_v2_file_upload_item_raises_when_content_exceeds_max_size(self):
+        with patch("slack_sdk.web.internal_utils.MAX_V2_FILE_SIZE", 10):
+            with self.assertRaises(SlackRequestError) as ctx:
+                _to_v2_file_upload_item({"content": "x" * 11, "filename": "test.txt"})
+            self.assertIn("Maximum upload file size is 10 bytes", str(ctx.exception))
+            self.assertIn("file size: 11 bytes", str(ctx.exception))
+            self.assertIn("test.txt", str(ctx.exception))
+
+    def test_to_v2_file_upload_item_accepts_content_at_max_size(self):
+        with patch("slack_sdk.web.internal_utils.MAX_V2_FILE_SIZE", 10):
+            item = _to_v2_file_upload_item({"content": "x" * 10, "filename": "test.txt"})
+            self.assertEqual(item["length"], 10)
 
     def test_next_cursor_is_present(self):
         assert _next_cursor_is_present({"next_cursor": "next-page"}) is True

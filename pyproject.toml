@@ -55,9 +55,6 @@ version = { attr = "slack_sdk.version.__version__" }
 readme = { file = ["README.md"], content-type = "text/markdown" }
 optional-dependencies.optional = { file = ["requirements/optional.txt"] }
 
-[tool.distutils.bdist_wheel]
-universal = true
-
 [tool.ruff]
 line-length = 125
 
@@ -85,8 +82,6 @@ docstring-code-format = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-log_file = "logs/pytest.log"
-log_file_level = "DEBUG"
 log_format = "%(asctime)s %(levelname)s %(message)s"
 log_date_format = "%Y-%m-%d %H:%M:%S"
 filterwarnings = [

@@ -8,6 +8,7 @@ from slack_sdk.models.basic_objects import JsonObject, JsonValidator
 
 from ...errors import SlackObjectFormationError
 from .basic_components import (
+    ActionCellObject,
     MarkdownTextObject,
     PlainTextObject,
     RawNumberObject,
@@ -71,7 +72,7 @@ class Block(JsonObject):
         return self.block_id is None or len(self.block_id) <= self.block_id_max_length
 
     @classmethod
-    def parse(cls, block: Union[dict, "Block"]) -> Optional["Block"]:
+    def parse(cls, block: Optional[Union[dict, "Block"]]) -> Optional["Block"]:
         if block is None:
             return None
         elif isinstance(block, Block):
@@ -121,6 +122,8 @@ class Block(JsonObject):
                     return CarouselBlock(**block)
                 elif type == AuthProviderBlock.type:
                     return AuthProviderBlock(**block)
+                elif type == DataTableBlock.type:
+                    return DataTableBlock(**block)
                 else:
                     cls.logger.warning(f"Unknown block detected and skipped ({block})")
                     return None
@@ -184,7 +187,7 @@ class SectionBlock(Block):
         super().__init__(type=self.type, block_id=block_id)
         show_unknown_key_warning(self, others)
 
-        self.text = TextObject.parse(text)  # type: ignore[arg-type]
+        self.text = TextObject.parse(text)
         field_objects = []
         for f in fields or []:
             if isinstance(f, str):
@@ -201,7 +204,7 @@ class SectionBlock(Block):
             else:
                 self.logger.warning(f"Unsupported field detected and skipped: {f}")
         self.fields = field_objects
-        self.accessory = BlockElement.parse(accessory)  # type: ignore[arg-type]
+        self.accessory = BlockElement.parse(accessory)
         self.expand = expand
 
     @JsonValidator("text or fields attribute must be specified")
@@ -477,7 +480,7 @@ class InputBlock(Block):
 
         self.label = TextObject.parse(label, default_type=PlainTextObject.type)
         self.element = BlockElement.parse(element)  # type: ignore[arg-type]
-        self.hint = TextObject.parse(hint, default_type=PlainTextObject.type)  # type: ignore[arg-type]
+        self.hint = TextObject.parse(hint, default_type=PlainTextObject.type)
         self.dispatch_action = dispatch_action
         self.optional = optional
 
@@ -591,7 +594,7 @@ class HeaderBlock(Block):
         super().__init__(type=self.type, block_id=block_id)
         show_unknown_key_warning(self, others)
 
-        self.text = TextObject.parse(text, default_type=PlainTextObject.type)  # type: ignore[arg-type]
+        self.text = TextObject.parse(text, default_type=PlainTextObject.type)
 
     @JsonValidator("text attribute must be specified")
     def _validate_text(self):
@@ -708,9 +711,9 @@ class VideoBlock(Block):
         self.alt_text = alt_text
         self.video_url = video_url
         self.thumbnail_url = thumbnail_url
-        self.title = TextObject.parse(title, default_type=PlainTextObject.type)  # type: ignore[arg-type]
+        self.title = TextObject.parse(title, default_type=PlainTextObject.type)
         self.title_url = title_url
-        self.description = TextObject.parse(description, default_type=PlainTextObject.type)  # type: ignore[arg-type]
+        self.description = TextObject.parse(description, default_type=PlainTextObject.type)
         self.provider_icon_url = provider_icon_url
         self.provider_name = provider_name
         self.author_name = author_name
@@ -1007,9 +1010,9 @@ class CardBlock(Block):
 
         self.hero_image = hero_image
         self.icon = icon
-        self.title = TextObject.parse(title, default_type=MarkdownTextObject.type)  # type: ignore[arg-type]
-        self.subtitle = TextObject.parse(subtitle, default_type=MarkdownTextObject.type)  # type: ignore[arg-type]
-        self.body = TextObject.parse(body, default_type=MarkdownTextObject.type)  # type: ignore[arg-type]
+        self.title = TextObject.parse(title, default_type=MarkdownTextObject.type)
+        self.subtitle = TextObject.parse(subtitle, default_type=MarkdownTextObject.type)
+        self.body = TextObject.parse(body, default_type=MarkdownTextObject.type)
         self.actions = BlockElement.parse_all(actions) if actions else None
 
     @JsonValidator("At least one of hero_image, title, actions, or body is required")
@@ -1244,13 +1247,13 @@ class AuthProviderBlock(Block):
         self.value = value
         self.name = TextObject.parse(name, default_type=PlainTextObject.type)
         self.is_connected = is_connected
-        self.description = TextObject.parse(description, default_type=PlainTextObject.type)  # type: ignore[arg-type]
+        self.description = TextObject.parse(description, default_type=PlainTextObject.type)
         self.icon_url = icon_url
         self.auth_url = auth_url
         self.disconnect_url = disconnect_url
-        self.connected_identity = TextObject.parse(connected_identity, default_type=PlainTextObject.type)  # type: ignore[arg-type]
-        self.connected_context = TextObject.parse(connected_context, default_type=PlainTextObject.type)  # type: ignore[arg-type]
-        self.accessory = BlockElement.parse(accessory)  # type: ignore[arg-type]
+        self.connected_identity = TextObject.parse(connected_identity, default_type=PlainTextObject.type)
+        self.connected_context = TextObject.parse(connected_context, default_type=PlainTextObject.type)
+        self.accessory = BlockElement.parse(accessory)
         self.fallback = Block.parse_all(fallback) if fallback is not None else None
 
     @JsonValidator("value attribute must be specified")
@@ -1300,3 +1303,64 @@ class AuthProviderBlock(Block):
     @JsonValidator("accessory attribute must be an overflow menu element")
     def _validate_accessory(self):
         return self.accessory is None or isinstance(self.accessory, OverflowMenuElement)
+
+
+class DataTableBlock(Block):
+    type = "data_table"
+    page_size_min = 1
+    page_size_max = 100
+
+    @property
+    def attributes(self) -> Set[str]:  # type: ignore[override]
+        return super().attributes.union({"rows", "caption", "page_size", "row_header_column_index"})
+
+    def __init__(
+        self,
+        *,
+        rows: Sequence[Sequence[Union[ActionCellObject, RawTextObject, RawNumberObject, RichTextBlock, Dict[str, Any]]]],
+        caption: str,
+        page_size: Optional[int] = None,
+        row_header_column_index: Optional[int] = None,
+        block_id: Optional[str] = None,
+        **others: dict,
+    ):
+        """Displays rich tables that support pagination, sorting, filtering, and interactivity.
+
+        https://docs.slack.dev/reference/block-kit/blocks/data-table-block
+
+        Args:
+            rows (required): An array consisting of table rows.
+            caption (required): A caption for the table; used as the value for the HTML caption element.
+            page_size: Number of rows per page. Min 1, Max 100. Defaults to 5 if omitted.
+            row_header_column_index: The 0-based index of the column that uniquely identifies each row
+                (the row header). This column is treated as the row's primary identifier for screen readers.
+                Defaults to 0 if omitted.
+            block_id: A unique identifier for a block. If not specified, a block_id will be generated.
+        """
+        super().__init__(type=self.type, block_id=block_id)
+        show_unknown_key_warning(self, others)
+
+        self.rows = [[self._parse_cell(cell) for cell in row] for row in rows] if rows is not None else None
+        self.caption = caption
+        self.page_size = page_size
+        self.row_header_column_index = row_header_column_index
+
+    @staticmethod
+    def _parse_cell(
+        cell: Union[ActionCellObject, RawTextObject, RawNumberObject, RichTextBlock, Dict[str, Any]],
+    ) -> Union[ActionCellObject, RawTextObject, RawNumberObject, RichTextBlock, Dict[str, Any]]:
+        if isinstance(cell, dict) and cell.get("type") == ActionCellObject.type:
+            return ActionCellObject(**cell)
+        return cell
+
+    @JsonValidator("rows attribute must be specified")
+    def _validate_rows(self):
+        return self.rows is not None and len(self.rows) > 0
+
+    @JsonValidator("caption attribute must be specified")
+    def _validate_caption(self):
+        return bool(self.caption)
+
+    @JsonValidator(f"page_size must be between {page_size_min} and {page_size_max}")
+    def _validate_page_size(self):
+        return self.page_size is None or self.page_size_min <= self.page_size <= self.page_size_max

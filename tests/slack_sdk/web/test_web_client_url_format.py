@@ -8,10 +8,10 @@ from tests.mock_web_api_server import setup_mock_web_api_server, cleanup_mock_we
 class TestWebClientUrlFormat(TestCase):
     def setUp(self):
         setup_mock_web_api_server(self, MockHandler)
-        self.client = WebClient(token="xoxb-api_test", base_url="http://localhost:8888")
-        self.client_base_url_slash = WebClient(token="xoxb-api_test", base_url="http://localhost:8888/")
-        self.client_api = WebClient(token="xoxb-api_test", base_url="http://localhost:8888/api")
-        self.client_api_slash = WebClient(token="xoxb-api_test", base_url="http://localhost:8888/api/")
+        self.client = WebClient(token="xoxb-api_test", base_url=self.thread.server_url)
+        self.client_base_url_slash = WebClient(token="xoxb-api_test", base_url=f"{self.thread.server_url}/")
+        self.client_api = WebClient(token="xoxb-api_test", base_url=f"{self.thread.server_url}/api")
+        self.client_api_slash = WebClient(token="xoxb-api_test", base_url=f"{self.thread.server_url}/api/")
 
     def tearDown(self):
         cleanup_mock_web_api_server(self)

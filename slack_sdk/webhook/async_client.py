@@ -188,7 +188,7 @@ class AsyncWebhookClient:
                 retry_response: Optional[RetryHttpResponse] = None
                 response_body = ""
 
-                if self.logger.level <= logging.DEBUG:
+                if self.logger.isEnabledFor(logging.DEBUG):
                     self.logger.debug(f"Sending a request - url: {self.url}, body: {str_body}, headers: {headers}")
 
                 try:
@@ -207,32 +207,37 @@ class AsyncWebhookClient:
                                 headers=res.headers,  # type: ignore[arg-type]
                             )
 
-                        if res.status == 429:
+                        try:
+                            res.raise_for_status()
+                        except aiohttp.ClientResponseError as e:
                             for handler in self.retry_handlers:
                                 if await handler.can_retry_async(
                                     state=retry_state,
                                     request=retry_request,
                                     response=retry_response,
+                                    error=e,
                                 ):
-                                    if self.logger.level <= logging.DEBUG:
-                                        self.logger.info(
+                                    if self.logger.isEnabledFor(logging.DEBUG):
+                                        self.logger.debug(
                                             f"A retry handler found: {type(handler).__name__} "
-                                            f"for POST {self.url} - rate_limited"
+                                            f"for POST {self.url} - status: {res.status}"
                                         )
                                     await handler.prepare_for_next_attempt_async(
                                         state=retry_state,
                                         request=retry_request,
                                         response=retry_response,
+                                        error=e,
                                     )
+                                    self.logger.info(f"Going to retry the same request: POST {self.url}")
                                     break
 
+                        resp = WebhookResponse(
+                            url=self.url,
+                            status_code=res.status,
+                            body=response_body,
+                            headers=res.headers,  # type: ignore[arg-type]
+                        )
                         if retry_state.next_attempt_requested is False:
-                            resp = WebhookResponse(
-                                url=self.url,
-                                status_code=res.status,
-                                body=response_body,
-                                headers=res.headers,  # type: ignore[arg-type]
-                            )
                             _debug_log_response(self.logger, resp)
                             return resp
 
@@ -245,8 +250,8 @@ class AsyncWebhookClient:
                             response=retry_response,
                             error=e,
                         ):
-                            if self.logger.level <= logging.DEBUG:
-                                self.logger.info(
+                            if self.logger.isEnabledFor(logging.DEBUG):
+                                self.logger.debug(
                                     f"A retry handler found: {type(handler).__name__} for POST {self.url} - {e}"
                                 )
                             await handler.prepare_for_next_attempt_async(
@@ -255,6 +260,7 @@ class AsyncWebhookClient:
                                 response=retry_response,
                                 error=e,
                             )
+                            self.logger.info(f"Going to retry the same request: POST {self.url}")
                             break
 
                     if retry_state.next_attempt_requested is False:

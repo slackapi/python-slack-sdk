@@ -13,11 +13,12 @@ class TestRTMClient(unittest.TestCase):
         setup_mock_web_api_server(self)
         self.rtm = RTMClient(
             token="xoxp-1234",
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
             auto_reconnect_enabled=False,
         )
 
     def tearDown(self):
+        self.rtm.close()
         cleanup_mock_web_api_server(self)
 
     def test_run_on_returns_callback(self):
@@ -90,10 +91,10 @@ class TestRTMClient(unittest.TestCase):
 
     def test_start_raises_an_error_if_rtm_ws_url_is_not_returned(self):
         with self.assertRaises(e.SlackApiError) as context:
-            RTMClient(token="xoxp-1234", auto_reconnect_enabled=False).start()
+            self.rtm.start()
 
         expected_error = (
-            "The request to the Slack API failed. (url: https://slack.com/api/auth.test)\n"
+            f"The request to the Slack API failed. (url: {self.thread.server_url}/auth.test)\n"
             "The server responded with: {'ok': False, 'error': 'invalid_auth'}"
         )
         self.assertIn(expected_error, str(context.exception))

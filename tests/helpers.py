@@ -1,19 +1,41 @@
 import asyncio
 import copy
+import functools
 import os
 import sys
-from typing import Any
+from contextlib import contextmanager
+from typing import Any, Iterator, List
+from unittest import TestCase
+from unittest.mock import patch
 
 
 def async_test(coro):
-    loop = asyncio.new_event_loop()
-    asyncio.set_event_loop(loop)
-
-    def wrapper(*args, **kwargs):
-        future = coro(*args, **kwargs)
-        return asyncio.get_event_loop().run_until_complete(future)
+    @functools.wraps(coro)
+    def wrapper(test, *args, **kwargs):
+        return _event_loop_for(test).run_until_complete(coro(test, *args, **kwargs))
 
     return wrapper
+
+
+def _event_loop_for(test: TestCase) -> asyncio.AbstractEventLoop:
+    if "_async_test_loop" not in vars(test):
+        test._async_test_loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(test._async_test_loop)
+        test.addCleanup(_close_event_loop, test._async_test_loop)
+    return test._async_test_loop
+
+
+def _close_event_loop(loop: asyncio.AbstractEventLoop) -> None:
+    try:
+        pending = asyncio.all_tasks(loop)
+        for task in pending:
+            task.cancel()
+        if pending:
+            loop.run_until_complete(asyncio.gather(*pending, return_exceptions=True))
+        loop.run_until_complete(loop.shutdown_asyncgens())
+    finally:
+        asyncio.set_event_loop(None)
+        loop.close()
 
 
 def remove_os_env_temporarily() -> dict:
@@ -43,3 +65,17 @@ def create_copy(original: Any) -> Any:
         return copy.copy(original)
     else:
         return copy.deepcopy(original)
+
+
+@contextmanager
+def record_return_values(module: Any, name: str) -> Iterator[List[Any]]:
+    real = getattr(module, name)
+    values: List[Any] = []
+
+    def record(*args, **kwargs):
+        value = real(*args, **kwargs)
+        values.append(value)
+        return value
+
+    with patch.object(module, name, side_effect=record):
+        yield values

@@ -12,7 +12,7 @@ class TestTokenRotator(unittest.TestCase):
     def setUp(self):
         setup_mock_web_api_server(self, MockHandler)
         self.token_rotator = TokenRotator(
-            client=WebClient(base_url="http://localhost:8888", token=None),
+            client=WebClient(base_url=self.thread.server_url, token=None),
             client_id="111.222",
             client_secret="token_rotation_secret",
         )
@@ -91,7 +91,7 @@ class TestTokenRotator(unittest.TestCase):
 
     def test_refresh_error(self):
         token_rotator = TokenRotator(
-            client=WebClient(base_url="http://localhost:8888", token=None),
+            client=WebClient(base_url=self.thread.server_url, token=None),
             client_id="111.222",
             client_secret="invalid_value",
         )
