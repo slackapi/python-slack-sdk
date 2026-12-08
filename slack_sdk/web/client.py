@@ -2414,8 +2414,10 @@ class WebClient(BaseClient):
         type: Optional[str] = None,
         view_key: Optional[str] = None,
         content: Optional[str] = None,
+        file_id: Optional[str] = None,
         blocks: Optional[Sequence[Union[Dict, Block]]] = None,
         canvas_id: Optional[str] = None,
+        list_id: Optional[str] = None,
         access_level: Optional[str] = None,
         agent_content_hash: Optional[str] = None,
         pr_url: Optional[str] = None,
@@ -2435,8 +2437,10 @@ class WebClient(BaseClient):
                 "type": type,
                 "view_key": view_key,
                 "content": content,
+                "file_id": file_id,
                 "blocks": blocks,
                 "canvas_id": canvas_id,
+                "list_id": list_id,
                 "access_level": access_level,
                 "agent_content_hash": agent_content_hash,
                 "pr_url": pr_url,
@@ -3007,13 +3011,14 @@ class WebClient(BaseClient):
         self,
         *,
         channel_id: str,
+        include_folders: Optional[bool] = None,
         **kwargs,
     ) -> SlackResponse:
         """List bookmark for the channel.
 
         https://docs.slack.dev/reference/methods/bookmarks.list
         """
-        kwargs.update({"channel_id": channel_id})
+        kwargs.update({"channel_id": channel_id, "include_folders": include_folders})
         return self.api_call("bookmarks.list", http_verb="POST", params=kwargs)
 
     def bookmarks_remove(
@@ -6841,6 +6846,107 @@ class WebClient(BaseClient):
         https://docs.slack.dev/reference/methods/team.preferences.list
         """
         return self.api_call("team.preferences.list", params=kwargs)
+
+    def todos_create(
+        self,
+        *,
+        title: Optional[str] = None,
+        date_due: Optional[int] = None,
+        channel_id: Optional[str] = None,
+        message_ts: Optional[str] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """Creates a to-do for the calling user, either a free-text to-do or one sourced from a Slack message.
+
+        https://docs.slack.dev/reference/methods/todos.create
+
+        Args:
+            title: Plain-text title for the to-do, between 1 and 500 characters. Required for a free-text to-do. Optional
+              for a message-sourced to-do (`channel_id` + `message_ts`), whose title is the source message's preview
+              text; a `title` passed with one is ignored.
+            date_due: When the to-do is due, as a Unix timestamp in seconds. Omit to create a to-do with no due date.
+              Timestamps below 2 are reserved internally and are rejected, and so are timestamps above 4294967295 (a
+              timestamp in milliseconds, usually).
+            channel_id: Channel of the source message. Provide together with message_ts to create a message-sourced
+              to-do; omit both for a free-text to-do.
+            message_ts: Timestamp of the source message. Provide together with `channel_id`; passing only one of the two
+              returns `invalid_arguments`.
+        """
+        kwargs.update({"title": title, "date_due": date_due, "channel_id": channel_id, "message_ts": message_ts})
+        return self.api_call("todos.create", params=kwargs)
+
+    def todos_list(
+        self,
+        *,
+        status: Optional[str] = None,
+        sort_by: Optional[str] = None,
+        sort_direction: Optional[str] = None,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """Returns the user's to-dos: saved messages and files, manually created to-dos, and Salesforce task to-dos.
+
+        https://docs.slack.dev/reference/methods/todos.list
+
+        Args:
+            status: Filter to-dos by status. Defaults to pending.
+            sort_by: Sort order for to-dos. One of `date_due`, `date_created`. Defaults to date_due.
+            sort_direction: Sort direction. `asc` or `desc`. Defaults to asc.
+            limit: Number of to-dos per page, between 1 and 50. Defaults to 20.
+            cursor: Paginate through collections of data by setting the cursor parameter to a next_cursor attribute
+              returned by a previous request.
+        """
+        kwargs.update(
+            {
+                "status": status,
+                "sort_by": sort_by,
+                "sort_direction": sort_direction,
+                "limit": limit,
+                "cursor": cursor,
+            }
+        )
+        return self.api_call("todos.list", params=kwargs)
+
+    def todos_update(
+        self,
+        *,
+        todo_id: str,
+        status: Optional[str] = None,
+        title: Optional[str] = None,
+        date_due: Optional[int] = None,
+        date_snoozed_until: Optional[int] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """Updates one of the user's to-dos: mark it complete, reschedule it, snooze it, or retitle a manual to-do.
+
+        A Salesforce task to-do can only be snoozed or woken with this method.
+
+        https://docs.slack.dev/reference/methods/todos.update
+
+        Args:
+            todo_id: The to-do to update, as returned in the `id` field of a `todos.list` entry.
+            status: New status for the to-do. `snoozed` also requires `date_snoozed_until`. `pending` un-completes a
+              completed to-do and wakes a snoozed one. Omit to leave the status unchanged.
+            title: New plain-text title, up to 500 characters. Only a manual to-do (`source_type` of `manual`) carries a
+              title of its own; a message- or file-sourced to-do takes its title from the source message or file, so
+              passing `title` for one returns `title_not_editable`. Omit to leave the title unchanged.
+            date_due: New due date as a Unix timestamp in seconds. Pass `0` to clear the due date: the to-do stays a
+              to-do and keeps appearing in `todos.list`, just without a `date_due`. Omit to leave the due date unchanged.
+            date_snoozed_until: Unix timestamp in seconds for when a snoozed to-do resurfaces. Required when `status`
+              is `snoozed`. On its own, without a `status`, it re-snoozes an already snoozed to-do to a new time.
+              Ignored when `status` is `pending` (which wakes the to-do) or `completed`.
+        """
+        kwargs.update(
+            {
+                "todo_id": todo_id,
+                "status": status,
+                "title": title,
+                "date_due": date_due,
+                "date_snoozed_until": date_snoozed_until,
+            }
+        )
+        return self.api_call("todos.update", params=kwargs)
 
     def usergroups_create(
         self,
