@@ -6875,6 +6875,39 @@ class WebClient(BaseClient):
         kwargs.update({"title": title, "date_due": date_due, "channel_id": channel_id, "message_ts": message_ts})
         return self.api_call("todos.create", params=kwargs)
 
+    def todos_list(
+        self,
+        *,
+        status: Optional[str] = None,
+        sort_by: Optional[str] = None,
+        sort_direction: Optional[str] = None,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """Returns the user's to-dos: saved messages and files, manually created to-dos, and Salesforce task to-dos.
+
+        https://docs.slack.dev/reference/methods/todos.list
+
+        Args:
+            status: Filter to-dos by status. Defaults to pending.
+            sort_by: Sort order for to-dos. One of `date_due`, `date_created`. Defaults to date_due.
+            sort_direction: Sort direction. `asc` or `desc`. Defaults to asc.
+            limit: Number of to-dos per page, between 1 and 50. Defaults to 20.
+            cursor: Paginate through collections of data by setting the cursor parameter to a next_cursor attribute
+              returned by a previous request.
+        """
+        kwargs.update(
+            {
+                "status": status,
+                "sort_by": sort_by,
+                "sort_direction": sort_direction,
+                "limit": limit,
+                "cursor": cursor,
+            }
+        )
+        return self.api_call("todos.list", params=kwargs)
+
     def usergroups_create(
         self,
         *,
