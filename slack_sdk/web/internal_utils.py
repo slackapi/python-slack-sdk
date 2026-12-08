@@ -291,7 +291,10 @@ def _warn_if_message_text_content_is_missing(endpoint: str, kwargs: Dict[str, An
     # if the value is already serialized as a single str value.
     if attachments is not None and isinstance(attachments, list):
         if not all(
-            [isinstance(attachment, dict) and len(attachment.get("fallback", "").strip()) > 0 for attachment in attachments]
+            [
+                isinstance(attachment, dict) and len((attachment.get("fallback") or "").strip()) > 0
+                for attachment in attachments
+            ]
         ):
             warnings.warn(missing_text_message, UserWarning)
             warnings.warn(missing_fallback_message, UserWarning)
