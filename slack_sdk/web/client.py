@@ -5517,6 +5517,15 @@ class WebClient(BaseClient):
         """Exchanges a temporary OAuth verifier code for an access token.
 
         https://docs.slack.dev/reference/methods/oauth.v2.access
+
+        Args:
+            client_id: Issued when you created your application.
+            client_secret: Issued when you created your application.
+            code: The `code` param returned via the OAuth callback.
+            code_verifier: The code_verifier param used to generate the code_challenge originally. Used for PKCE.
+            redirect_uri: This must match the originally submitted URI (if one was sent).
+            grant_type: The `grant_type` param as described in the OAuth spec.
+            refresh_token: The `refresh_token` param as described in the OAuth spec.
         """
         if redirect_uri is not None:
             kwargs.update({"redirect_uri": redirect_uri})
