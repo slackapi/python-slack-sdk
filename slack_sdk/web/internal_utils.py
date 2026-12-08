@@ -292,7 +292,9 @@ def _warn_if_message_text_content_is_missing(endpoint: str, kwargs: Dict[str, An
     if attachments is not None and isinstance(attachments, list):
         if not all(
             [
-                isinstance(attachment, dict) and len((attachment.get("fallback") or "").strip()) > 0
+                isinstance(attachment, dict)
+                and isinstance(attachment.get("fallback"), str)
+                and len(attachment["fallback"].strip()) > 0
                 for attachment in attachments
             ]
         ):
