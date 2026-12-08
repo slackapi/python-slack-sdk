@@ -66,13 +66,20 @@ class SignatureVerifier:
         if timestamp is None or signature is None:
             return False
 
-        if abs(self.clock.now() - int(timestamp)) > 60 * 5:
+        try:
+            request_time = int(timestamp)
+        except (TypeError, ValueError):
+            return False
+        if abs(self.clock.now() - request_time) > 60 * 5:
             return False
 
-        calculated_signature = self.generate_signature(timestamp=timestamp, body=body)
+        try:
+            calculated_signature = self.generate_signature(timestamp=timestamp, body=body)
+        except UnicodeError:
+            return False
         if calculated_signature is None:
             return False
-        return hmac.compare_digest(calculated_signature, signature)
+        return isinstance(signature, str) and signature.isascii() and hmac.compare_digest(calculated_signature, signature)
 
     def generate_signature(self, *, timestamp: str, body: Union[str, bytes]) -> Optional[str]:
         """Generates a signature."""
