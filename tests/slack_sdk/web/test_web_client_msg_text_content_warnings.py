@@ -77,6 +77,12 @@ class TestWebClientMessageTextContentWarnings(unittest.TestCase):
             resp = client.chat_update(channel="C111", ts="111.222", blocks=[], attachments=[{"text": "hi"}])
         self.assertIsNone(resp["error"])
 
+    def test_missing_fallback_warning_when_fallback_is_none_chat_postMessage(self):
+        client = WebClient(base_url=self.thread.server_url, token="xoxb-api_test")
+        with self.assertWarnsRegex(UserWarning, "`fallback` argument is missing"):
+            resp = client.chat_postMessage(channel="C111", blocks=[], attachments=[{"text": "hi", "fallback": None}])
+        self.assertIsNone(resp["error"])
+
     def test_no_warning_when_markdown_text_is_provided_chat_postMessage(self):
         client = WebClient(base_url=self.thread.server_url, token="xoxb-api_test")
         with warnings.catch_warnings(record=True) as warning_list:
