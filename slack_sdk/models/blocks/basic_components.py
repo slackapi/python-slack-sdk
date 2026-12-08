@@ -33,7 +33,7 @@ class TextObject(JsonObject):
     @classmethod
     def parse(
         cls,
-        text: Union[str, Dict[str, Any], "TextObject"],
+        text: Optional[Union[str, Dict[str, Any], "TextObject"]],
         default_type: str = "mrkdwn",
     ) -> Optional["TextObject"]:
         if not text:
@@ -466,7 +466,7 @@ class OptionGroup(JsonObject):
             options: A list of no more than 100 Option objects.
         """  # noqa prevent flake8 blowing up on the long URL
         # default_type=PlainTextObject.type is for backward-compatibility
-        self._label: Optional[TextObject] = TextObject.parse(label, default_type=PlainTextObject.type)  # type: ignore[arg-type] # noqa: E501
+        self._label: Optional[TextObject] = TextObject.parse(label, default_type=PlainTextObject.type)
         self.label: Optional[str] = self._label.text if self._label else None
         self.options = Option.parse_all(options)  # compatible with version 2.5
         show_unknown_key_warning(self, others)
@@ -526,7 +526,7 @@ class ConfirmObject(JsonObject):
     deny_max_length = 30
 
     @classmethod
-    def parse(cls, confirm: Union["ConfirmObject", Dict[str, Any]]):
+    def parse(cls, confirm: Optional[Union["ConfirmObject", Dict[str, Any]]]):
         if confirm:
             if isinstance(confirm, ConfirmObject):
                 return confirm
@@ -619,7 +619,7 @@ class DispatchActionConfig(JsonObject):
     attributes = {"trigger_actions_on"}
 
     @classmethod
-    def parse(cls, config: Union["DispatchActionConfig", Dict[str, Any]]):
+    def parse(cls, config: Optional[Union["DispatchActionConfig", Dict[str, Any]]]):
         if config:
             if isinstance(config, DispatchActionConfig):
                 return config
@@ -656,7 +656,7 @@ class FeedbackButtonObject(JsonObject):
     value_max_length = 2000
 
     @classmethod
-    def parse(cls, feedback_button: Union["FeedbackButtonObject", Dict[str, Any]]):
+    def parse(cls, feedback_button: Optional[Union["FeedbackButtonObject", Dict[str, Any]]]):
         if feedback_button:
             if isinstance(feedback_button, FeedbackButtonObject):
                 return feedback_button
