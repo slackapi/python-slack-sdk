@@ -62,6 +62,26 @@ class TestSignatureVerifier(unittest.TestCase):
         modified_body = self.body + "------"
         self.assertFalse(verifier.is_valid_request(modified_body.encode("utf-8"), self.headers))
 
+    def test_is_valid_request_malformed_signature(self):
+        verifier = SignatureVerifier(
+            signing_secret=self.signing_secret,
+            clock=MockClock(),
+        )
+        headers = {
+            "X-Slack-Request-Timestamp": self.timestamp,
+            "X-Slack-Signature": "v0=é",
+        }
+        self.assertFalse(verifier.is_valid_request(self.body, headers))
+
+    def test_is_valid_malformed_signature(self):
+        verifier = SignatureVerifier(
+            signing_secret=self.signing_secret,
+            clock=MockClock(),
+        )
+        self.assertFalse(verifier.is_valid(self.body, self.timestamp, "v0=é"))
+        self.assertFalse(verifier.is_valid(self.body, self.timestamp, "v0=\udc80"))
+        self.assertFalse(verifier.is_valid(self.body, self.timestamp, self.valid_signature.encode()))
+
     def test_is_valid_request_expiration(self):
         verifier = SignatureVerifier(
             signing_secret=self.signing_secret,

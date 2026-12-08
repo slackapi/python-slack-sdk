@@ -72,7 +72,7 @@ class SignatureVerifier:
         calculated_signature = self.generate_signature(timestamp=timestamp, body=body)
         if calculated_signature is None:
             return False
-        return hmac.compare_digest(calculated_signature, signature)
+        return isinstance(signature, str) and signature.isascii() and hmac.compare_digest(calculated_signature, signature)
 
     def generate_signature(self, *, timestamp: str, body: Union[str, bytes]) -> Optional[str]:
         """Generates a signature."""
