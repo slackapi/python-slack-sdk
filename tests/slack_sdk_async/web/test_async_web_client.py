@@ -107,6 +107,17 @@ class TestAsyncWebClient(unittest.TestCase):
             )
 
     @async_test
+    async def test_oauth_v2_access_without_client_secret_async(self):
+        self.client.token = ""
+        resp = await self.client.oauth_v2_access(client_id="111.222", code="codeeeeeeeeee", code_verifier="secret12345")
+        self.assertIsNone(resp["error"])
+        self.assertEqual(
+            {"code": "codeeeeeeeeee", "code_verifier": "secret12345", "client_id": "111.222"},
+            resp.req_args["data"],
+        )
+        self.assertNotIn("Authorization", resp.req_args["headers"])
+
+    @async_test
     async def test_oauth_v2_user_access_async(self):
         self.client.token = ""
         resp = await self.client.oauth_v2_user_access(
