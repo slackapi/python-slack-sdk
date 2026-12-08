@@ -5512,10 +5512,11 @@ class AsyncWebClient(AsyncBaseClient):
         self,
         *,
         client_id: str,
-        client_secret: str,
+        client_secret: Optional[str] = None,
         # This field is required when processing the OAuth redirect URL requests
         # while it's absent for token rotation
         code: Optional[str] = None,
+        code_verifier: Optional[str] = None,
         redirect_uri: Optional[str] = None,
         # This field is required for token rotation
         grant_type: Optional[str] = None,
@@ -5531,10 +5532,15 @@ class AsyncWebClient(AsyncBaseClient):
             kwargs.update({"redirect_uri": redirect_uri})
         if code is not None:
             kwargs.update({"code": code})
+        if code_verifier is not None:
+            kwargs.update({"code_verifier": code_verifier})
         if grant_type is not None:
             kwargs.update({"grant_type": grant_type})
         if refresh_token is not None:
             kwargs.update({"refresh_token": refresh_token})
+        if client_secret is None:
+            kwargs.update({"client_id": client_id})
+            return await self.api_call("oauth.v2.access", data=kwargs)
         return await self.api_call(
             "oauth.v2.access",
             data=kwargs,
