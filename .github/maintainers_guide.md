@@ -234,6 +234,7 @@ the last tag is in a releasable state! At a minimum, [run the tests](#unit-tests
    12. Publish the release by clicking the "Publish release" button!
 3. Navigate to the [release workflow run](https://github.com/slackapi/python-slack-sdk/actions/workflows/pypi-release.yml). You will need to approve the deployment!
 4. After a few minutes, the corresponding version will be available on <https://pypi.org/project/slack-sdk>.
+    - (Slack Internal) The `notify` job in the release workflow posts the release internally. Check that the announcement appears.
 5. Close the current GitHub Milestone and create one for the next patch version.
 6. (Slack Internal) Tweet by @SlackAPI
     - Not necessary for patch updates, might be needed for minor updates,
