@@ -325,9 +325,9 @@ class TestWebClient(unittest.TestCase):
     def test_api_calls_parse_the_response_body_once(self):
         response = {"status": 200, "headers": {}, "body": '{"ok": true}'}
         with patch.object(self.client, "_perform_urllib_http_request_internal", return_value=response):
-            with patch("slack_sdk.web.base_client.json.loads", wraps=json.loads) as loads:
+            with patch("slack_sdk.web.base_client.json", wraps=json) as base_client_json:
                 self.client.api_test()
-        self.assertEqual(1, loads.call_count)
+        self.assertEqual(1, base_client_json.loads.call_count)
 
     def test_pagination_parses_each_page_body_once(self):
         pages = [
@@ -335,9 +335,9 @@ class TestWebClient(unittest.TestCase):
             {"status": 200, "headers": {}, "body": '{"ok": true}'},
         ]
         with patch.object(self.client, "_perform_urllib_http_request_internal", side_effect=pages):
-            with patch("slack_sdk.web.base_client.json.loads", wraps=json.loads) as loads:
+            with patch("slack_sdk.web.base_client.json", wraps=json) as base_client_json:
                 self.assertEqual(2, len(list(self.client.conversations_list())))
-        self.assertEqual(2, loads.call_count)
+        self.assertEqual(2, base_client_json.loads.call_count)
 
     def test_non_json_response_body_raises_api_error(self):
         response = {"status": 200, "headers": {}, "body": "<!DOCTYPE html><html></html>"}
