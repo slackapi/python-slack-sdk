@@ -6857,6 +6857,34 @@ class AsyncWebClient(AsyncBaseClient):
         """
         return await self.api_call("team.preferences.list", params=kwargs)
 
+    async def todos_create(
+        self,
+        *,
+        title: Optional[str] = None,
+        date_due: Optional[int] = None,
+        channel_id: Optional[str] = None,
+        message_ts: Optional[str] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Creates a to-do for the calling user, either a free-text to-do or one sourced from a Slack message.
+
+        https://docs.slack.dev/reference/methods/todos.create
+
+        Args:
+            title: Plain-text title for the to-do, between 1 and 500 characters. Required for a free-text to-do. Optional
+              for a message-sourced to-do (`channel_id` + `message_ts`), whose title is the source message's preview
+              text; a `title` passed with one is ignored.
+            date_due: When the to-do is due, as a Unix timestamp in seconds. Omit to create a to-do with no due date.
+              Timestamps below 2 are reserved internally and are rejected, and so are timestamps above 4294967295 (a
+              timestamp in milliseconds, usually).
+            channel_id: Channel of the source message. Provide together with message_ts to create a message-sourced
+              to-do; omit both for a free-text to-do.
+            message_ts: Timestamp of the source message. Provide together with `channel_id`; passing only one of the two
+              returns `invalid_arguments`.
+        """
+        kwargs.update({"title": title, "date_due": date_due, "channel_id": channel_id, "message_ts": message_ts})
+        return await self.api_call("todos.create", params=kwargs)
+
     async def usergroups_create(
         self,
         *,
