@@ -10,6 +10,8 @@ deprecated_method_prefixes_2020_01 = [
     "admin.conversations.whitelist.",
 ]
 
+deprecated_method_prefixes_2021_10 = ["rtm.start"]
+
 deprecated_method_prefixes_2023_07 = ["stars."]
 
 deprecated_method_prefixes_2024_09 = ["workflows.stepCompleted", "workflows.updateStep", "workflows.stepFailed"]
@@ -30,6 +32,16 @@ def show_deprecation_warning_if_any(method_name: str):
             f"{method_name} is deprecated. Please use the Conversations API instead. "
             "For more info, go to "
             "https://docs.slack.dev/changelog/2020-01-deprecating-antecedents-to-the-conversations-api/"
+        )
+        warnings.warn(message)
+
+    # 2021/10 rtm.start API deprecation
+    matched_prefixes = [prefix for prefix in deprecated_method_prefixes_2021_10 if method_name.startswith(prefix)]
+    if len(matched_prefixes) > 0:
+        message = (
+            f"{method_name} is deprecated. Please use rtm.connect instead. "
+            "For more info, go to "
+            "https://docs.slack.dev/changelog/2021-10-rtm-start-to-stop/"
         )
         warnings.warn(message)
 
