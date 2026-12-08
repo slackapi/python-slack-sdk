@@ -1,10 +1,12 @@
+import itertools
 import logging
 import socket
 import ssl
+import struct
 import time
 import unittest
-from unittest.mock import patch, sentinel
-from threading import Thread
+from unittest.mock import MagicMock, patch, sentinel
+from threading import Event, Thread
 
 from slack_sdk import WebClient
 from slack_sdk.socket_mode import SocketModeClient
@@ -22,6 +24,11 @@ from .mock_web_api_handler import MockHandler
 from tests.mock_web_api_server import setup_mock_web_api_server, cleanup_mock_web_api_server
 
 
+def connect_without_network(connection):
+    connection.sock = MagicMock()
+    connection.sock.recv.side_effect = socket.timeout
+
+
 class TestBuiltin(unittest.TestCase):
     logger = logging.getLogger(__name__)
 
@@ -29,7 +36,7 @@ class TestBuiltin(unittest.TestCase):
         setup_mock_web_api_server(self, MockHandler)
         self.web_client = WebClient(
             token="xoxb-api_test",
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
         )
 
     def tearDown(self):
@@ -70,10 +77,11 @@ class TestBuiltin(unittest.TestCase):
             app_token="xapp-A111-222-xyz",
             web_client=self.web_client,
         )
+        self.addCleanup(client.close)
         url = client.issue_new_wss_url()
         self.assertTrue(url.startswith("ws://"))
 
-        legacy_client = LegacyWebClient(token="xoxb-api_test", base_url="http://localhost:8888")
+        legacy_client = LegacyWebClient(token="xoxb-api_test", base_url=self.thread.server_url)
         response = legacy_client.apps_connections_open(app_token="xapp-A111-222-xyz")
         self.assertIsNotNone(response["url"])
 
@@ -82,8 +90,60 @@ class TestBuiltin(unittest.TestCase):
             app_token="xapp-A111-222-xyz",
             web_client=self.web_client,
         )
+        self.addCleanup(client.close)
         client.connect_to_new_endpoint()
         self.assertFalse(client.is_connected())
+
+    def test_close_during_reconnect_leaves_no_live_session(self):
+        client = SocketModeClient(app_token="xapp-A111-222-xyz", web_client=self.web_client)
+        reconnecting, release = Event(), Event()
+
+        def slow_issue_new_wss_url():
+            reconnecting.set()
+            release.wait()
+            return "wss://example.com/"
+
+        reconnect = Thread(target=client.connect_to_new_endpoint, daemon=True)
+        try:
+            with patch.object(client, "issue_new_wss_url", side_effect=slow_issue_new_wss_url):
+                with patch.object(Connection, "connect", connect_without_network):
+                    reconnect.start()
+                    self.assertTrue(reconnecting.wait(timeout=2))
+                    client.close()
+                    release.set()
+                    reconnect.join(timeout=2)
+
+            self.assertFalse(reconnect.is_alive())
+            self.assertFalse(client.is_connected())
+            self.assertFalse(client.current_app_monitor.is_alive())
+        finally:
+            release.set()
+            client.disconnect()
+            client.current_app_monitor.shutdown()
+
+    def test_close_before_monitor_starts_leaves_no_monitor(self):
+        client = SocketModeClient(app_token="xapp-A111-222-xyz", web_client=self.web_client)
+        client.wss_uri = "wss://example.com/"
+        start_monitor = client.current_app_monitor.start
+        closer = Thread(target=client.close, daemon=True)
+
+        def close_then_start_monitor():
+            closer.start()
+            closer.join(timeout=1)
+            return start_monitor()
+
+        try:
+            with patch.object(client.current_app_monitor, "start", side_effect=close_then_start_monitor):
+                with patch.object(Connection, "connect", connect_without_network):
+                    client.connect()
+            closer.join(timeout=5)
+
+            self.assertFalse(closer.is_alive())
+            self.assertFalse(client.is_connected())
+            self.assertFalse(client.current_app_monitor.is_alive())
+        finally:
+            client.disconnect()
+            client.current_app_monitor.shutdown()
 
     def test_enqueue_message(self):
         client = SocketModeClient(
@@ -91,6 +151,7 @@ class TestBuiltin(unittest.TestCase):
             web_client=self.web_client,
             on_message_listeners=[lambda message: None],
         )
+        self.addCleanup(client.close)
         client.enqueue_message("hello")
         client.process_message()
 
@@ -105,6 +166,7 @@ class TestBuiltin(unittest.TestCase):
             app_token="xapp-A111-222-xyz",
             web_client=self.web_client,
         )
+        self.addCleanup(client.close)
         self.assertEqual(client.web_client.ssl, sentinel.ssl_context)
 
     # ----------------------------------
@@ -123,8 +185,72 @@ class TestBuiltin(unittest.TestCase):
 
         time.sleep(0.5)
         state.terminated = True
+        t.join(timeout=5)
 
         self.assertIsNotNone(conn)
+
+    def test_check_state_disconnects_when_no_pong_arrives(self):
+        conn = Connection(url="wss://example.com", logger=self.logger, ping_interval=1)
+        sock = MagicMock()
+        conn.sock = sock
+        with patch("slack_sdk.socket_mode.builtin.connection.time") as mock_time:
+            mock_time.time.return_value = 1000.0
+            conn.check_state()
+            self.assertIsNotNone(conn.sock)
+            mock_time.time.return_value = 1005.0
+            conn.check_state()
+        self.assertIsNone(conn.sock)
+        sock.close.assert_called_once()
+        self.assertIsNone(conn.last_ping_pong_time)
+
+    def test_check_state_uses_last_pong_over_first_ping(self):
+        conn = Connection(url="wss://example.com", logger=self.logger, ping_interval=1)
+        conn.sock = MagicMock()
+        with patch("slack_sdk.socket_mode.builtin.connection.time") as mock_time:
+            mock_time.time.return_value = 1000.0
+            conn.check_state()
+            conn.last_ping_pong_time = 1003.0
+            mock_time.time.return_value = 1005.0
+            conn.check_state()
+        self.assertIsNotNone(conn.sock)
+
+    def test_concurrent_disconnect_raises_nothing(self):
+        conn = Connection(url="wss://example.com", logger=self.logger)
+        sock = MagicMock()
+        conn.sock = sock
+        errors = []
+
+        def disconnect_and_record_errors():
+            try:
+                conn.disconnect()
+            except Exception as e:
+                errors.append(e)
+
+        racer = Thread(target=disconnect_and_record_errors)
+
+        def close_while_racer_waits():
+            racer.start()
+            time.sleep(0.1)
+
+        sock.close.side_effect = close_while_racer_waits
+        conn.disconnect()
+        racer.join(timeout=1)
+        self.assertEqual(errors, [])
+        self.assertIsNone(conn.sock)
+
+    def test_run_until_completion_returns_once_disconnected(self):
+        conn = Connection(url="wss://example.com", logger=self.logger)
+        conn.sock = MagicMock()
+        conn.sock.recv.side_effect = socket.timeout
+        state = ConnectionState()
+        runner = Thread(target=conn.run_until_completion, args=(state,), daemon=True)
+        runner.start()
+
+        conn.disconnect()
+        runner.join(timeout=2)
+
+        self.assertFalse(runner.is_alive())
+        self.assertTrue(state.terminated)
 
     # ----------------------------------
     # FrameHeader
@@ -148,11 +274,25 @@ class TestBuiltin(unittest.TestCase):
         res = _build_data_frame_for_sending("hello!", FrameHeader.OPCODE_TEXT)
         self.assertIsNotNone(res)
 
+    def test_build_data_frame_for_sending_with_16_bit_length(self):
+        payload = b"a" * 65535
+        frame = _build_data_frame_for_sending(payload, FrameHeader.OPCODE_TEXT)
+        self.assertEqual(frame[1], 0b10000000 | 126)
+        self.assertEqual(struct.unpack("!H", frame[2:4])[0], 65535)
+        self.assertEqual(_unmask(mask_key=frame[4:8], data=frame[8:]), payload)
+
+    def test_build_data_frame_for_sending_with_64_bit_length(self):
+        payload = b"a" * 65536
+        frame = _build_data_frame_for_sending(payload, FrameHeader.OPCODE_TEXT)
+        self.assertEqual(frame[1], 0b10000000 | 127)
+        self.assertEqual(struct.unpack("!Q", frame[2:10])[0], 65536)
+        self.assertEqual(_unmask(mask_key=frame[10:14], data=frame[14:]), payload)
+
     def test_parse_connect_response(self):
         sock = socket.socket()
         try:
-            sock.connect(("localhost", 8888))
-            sock.send("""CONNECT localhost:8888 HTTP/1.0\r\n\r\n""".encode("utf-8"))
+            sock.connect(("127.0.0.1", self.thread.port))
+            sock.send(f"CONNECT 127.0.0.1:{self.thread.port} HTTP/1.0\r\n\r\n".encode("utf-8"))
             status, text = _parse_connect_response(sock)
             self.assertEqual(status, 200)
             self.assertEqual(text, "HTTP/1.1 200 Connection established")
@@ -166,3 +306,7 @@ class TestBuiltin(unittest.TestCase):
     def test_using_supplied_ssl_context(self):
         ssl_context = _use_or_create_ssl_context(sentinel.ssl_context)
         self.assertEqual(ssl_context, sentinel.ssl_context)
+
+
+def _unmask(mask_key: bytes, data: bytes) -> bytes:
+    return bytes(byte ^ mask for byte, mask in zip(data, itertools.cycle(mask_key)))

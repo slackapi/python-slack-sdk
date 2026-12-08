@@ -9,7 +9,7 @@ aiohttp<4; python_version >= "3.9"
 # pytest
 # Note: pytest 9 requires Python >=3.10; cap older interpreters below it.
 pytest>=7.0.1,<9; python_version < "3.10"
-pytest>=9.1.1,<10; python_version >= "3.10"
+pytest>=9.2.0,<10; python_version >= "3.10"
 
 # pytest-asyncio
 # Note: for async.
@@ -19,6 +19,11 @@ pytest-asyncio<2
 # Note: per-test timeout so a hung test fails fast with a thread dump instead of stalling CI.
 pytest-timeout>=2.4.0,<3
 
+# pytest-xdist
+# Note: pytest-xdist 3.7+ requires Python >=3.9; cap older interpreters below it.
+pytest-xdist>=3.5.0,<3.7; python_version < "3.9"
+pytest-xdist>=3.8.0,<4; python_version >= "3.9"
+
 # pytest-cov
 # Note: pytest-cov 7.1+ requires Python >=3.9; cap older interpreters below it.
 pytest-cov>=4,<7.1.0; python_version < "3.9"
@@ -27,7 +32,7 @@ pytest-cov>=7.1.0,<8; python_version >= "3.9"
 # click
 # Note: click 8.2+ requires Python >=3.10; cap older interpreters below it.
 click==8.1.8; python_version < "3.10"
-click==8.5.0; python_version >= "3.10"
+click==8.5.1; python_version >= "3.10"
 
 # psutil
 psutil>=7.2.2,<8
@@ -39,6 +44,10 @@ cryptography<46; implementation_name == "pypy" and python_version == "3.10"
 # boto3
 # Note: used only under slack_sdk/*_store.
 boto3<=2
+
+# certifi
+# Note: botocore verifies TLS with certifi; floor for the eMudhra CA distrust.
+certifi>=2026.11.20
 
 # moto
 # Note: for AWS tests.

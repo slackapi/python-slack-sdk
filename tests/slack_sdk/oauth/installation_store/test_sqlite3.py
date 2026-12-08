@@ -1,29 +1,50 @@
+import logging
+import os
+import sqlite3
+import tempfile
 import unittest
 
 from slack_sdk.oauth.installation_store import Installation
 from slack_sdk.oauth.installation_store.sqlite3 import SQLite3InstallationStore
+from tests.helpers import async_test, record_return_values
 
 
 class TestSQLite3(unittest.TestCase):
     def setUp(self):
-        pass
-
-    def tearDown(self):
-        pass
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.database = os.path.join(directory.name, "test.db")
 
     def test_instance(self):
-        store = SQLite3InstallationStore(database="logs/test.db", client_id="111.222")
+        store = SQLite3InstallationStore(database=self.database, client_id="111.222")
         self.assertIsNotNone(store)
         conn = store.connect()
         self.assertIsNotNone(conn)
         conn.close()
 
     def test_init(self):
-        store = SQLite3InstallationStore(database="logs/test.db", client_id="111.222")
+        store = SQLite3InstallationStore(database=self.database, client_id="111.222")
         store.init()
 
+    def test_init_on_existing_database(self):
+        installation = Installation(
+            app_id="A111",
+            enterprise_id="E111",
+            team_id="T111",
+            user_id="U111",
+            bot_id="B111",
+            bot_token="xoxb-111",
+            bot_scopes=["chat:write"],
+            bot_user_id="U222",
+        )
+        SQLite3InstallationStore(database=self.database, client_id="111.222").save(installation)
+
+        restarted = SQLite3InstallationStore(database=self.database, client_id="111.222")
+
+        self.assertIsNotNone(restarted.find_installation(enterprise_id="E111", team_id="T111"))
+
     def test_save_and_find(self):
-        store = SQLite3InstallationStore(database="logs/test.db", client_id="111.222")
+        store = SQLite3InstallationStore(database=self.database, client_id="111.222")
         installation = Installation(
             app_id="A111",
             enterprise_id="E111",
@@ -83,7 +104,7 @@ class TestSQLite3(unittest.TestCase):
         self.assertIsNone(bot)
 
     def test_org_installation(self):
-        store = SQLite3InstallationStore(database="logs/test.db", client_id="111.222")
+        store = SQLite3InstallationStore(database=self.database, client_id="111.222")
         installation = Installation(
             app_id="AO111",
             enterprise_id="EO111",
@@ -138,23 +159,62 @@ class TestSQLite3(unittest.TestCase):
         self.assertIsNone(i)
 
         # delete installations
-        store.delete_installation(enterprise_id="E111", team_id=None)
-        i = store.find_installation(enterprise_id="E111", team_id=None)
+        store.delete_installation(enterprise_id="EO111", team_id=None, user_id="UO111")
+        i = store.find_installation(enterprise_id="EO111", team_id=None, user_id="UO111")
+        self.assertIsNone(i)
+
+        store.save(installation)
+        store.delete_installation(enterprise_id="EO111", team_id=None)
+        i = store.find_installation(enterprise_id="EO111", team_id=None)
         self.assertIsNone(i)
 
         # delete all
         store.save(installation)
-        store.delete_all(enterprise_id="E111", team_id=None)
+        store.delete_all(enterprise_id="EO111", team_id=None)
 
-        i = store.find_installation(enterprise_id="E111", team_id=None)
+        i = store.find_installation(enterprise_id="EO111", team_id=None)
         self.assertIsNone(i)
-        i = store.find_installation(enterprise_id="E111", team_id=None, user_id="U111")
+        i = store.find_installation(enterprise_id="EO111", team_id=None, user_id="UO111")
         self.assertIsNone(i)
-        bot = store.find_bot(enterprise_id=None, team_id="T222")
+        bot = store.find_bot(enterprise_id="EO111", team_id=None)
+        self.assertIsNone(bot)
+
+    @async_test
+    async def test_async_delete(self):
+        store = SQLite3InstallationStore(database=self.database, client_id="111.222")
+        installation = Installation(
+            app_id="A111",
+            enterprise_id="E111",
+            team_id="T111",
+            user_id="U111",
+            bot_id="B111",
+            bot_token="xoxb-111",
+            bot_scopes=["chat:write"],
+            bot_user_id="U222",
+        )
+        await store.async_save(installation)
+
+        # delete installations
+        await store.async_delete_installation(enterprise_id="E111", team_id="T111", user_id="U111")
+        i = await store.async_find_installation(enterprise_id="E111", team_id="T111", user_id="U111")
+        self.assertIsNone(i)
+
+        # delete bots
+        await store.async_delete_bot(enterprise_id="E111", team_id="T111")
+        bot = await store.async_find_bot(enterprise_id="E111", team_id="T111")
+        self.assertIsNone(bot)
+
+        # delete all
+        await store.async_save(installation)
+        await store.async_delete_all(enterprise_id="E111", team_id="T111")
+
+        i = await store.async_find_installation(enterprise_id="E111", team_id="T111")
+        self.assertIsNone(i)
+        bot = await store.async_find_bot(enterprise_id="E111", team_id="T111")
         self.assertIsNone(bot)
 
     def test_save_and_find_token_rotation(self):
-        store = SQLite3InstallationStore(database="logs/test.db", client_id="111.222")
+        store = SQLite3InstallationStore(database=self.database, client_id="111.222")
 
         installation = Installation(
             app_id="A111",
@@ -237,7 +297,7 @@ class TestSQLite3(unittest.TestCase):
         self.assertIsNone(bot)
 
     def test_issue_1441_mixing_user_and_bot_installations(self):
-        store = SQLite3InstallationStore(database="logs/test.db", client_id="111.222")
+        store = SQLite3InstallationStore(database=self.database, client_id="111.222")
 
         bot_installation = Installation(
             app_id="A111",
@@ -290,3 +350,100 @@ class TestSQLite3(unittest.TestCase):
         self.assertIsNone(installation)
         installation = store.find_installation(enterprise_id=None, team_id="T111")
         self.assertIsNone(installation)
+
+    def test_find_returns_latest_save_within_the_same_second(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        store = SQLite3InstallationStore(database=f"{directory.name}/test.db", client_id="111.222")
+
+        for suffix in ["old", "new"]:
+            store.save(
+                Installation(
+                    app_id="A333",
+                    enterprise_id="E333",
+                    team_id="T333",
+                    user_id="U333",
+                    bot_id="B333",
+                    bot_token=f"xoxb-{suffix}",
+                    bot_scopes=["chat:write"],
+                    bot_user_id="U444",
+                    user_token=f"xoxp-{suffix}",
+                )
+            )
+        store.save(
+            Installation(
+                app_id="A333",
+                enterprise_id="E333",
+                team_id="T333",
+                user_id="U555",
+                user_token="xoxp-user-only",
+            )
+        )
+        with store.connect() as conn:
+            for table in ["slack_installations", "slack_bots"]:
+                conn.execute(f"update {table} set installed_at = '2026-11-19 10:00:00'")
+                conn.execute(f"drop index {table}_idx")
+
+        bot = store.find_bot(enterprise_id="E333", team_id="T333")
+        self.assertEqual(bot.bot_token, "xoxb-new")
+
+        installation = store.find_installation(enterprise_id="E333", team_id="T333")
+        self.assertEqual(installation.user_token, "xoxp-user-only")
+        self.assertEqual(installation.bot_token, "xoxb-new")
+
+        installation = store.find_installation(enterprise_id="E333", team_id="T333", user_id="U333")
+        self.assertEqual(installation.user_token, "xoxp-new")
+        self.assertEqual(installation.bot_token, "xoxb-new")
+
+    def test_lookup_failure_logs_a_warning_without_traceback_by_default(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        logger = logging.getLogger(f"{__name__}.lookup_failure.store")
+        store = SQLite3InstallationStore(database=f"{directory.name}/test.db", client_id="111.222", logger=logger)
+        with store.connect() as conn:
+            conn.execute("drop table slack_bots")
+
+        with self.assertLogs(f"{__name__}.lookup_failure", level=logging.WARNING) as logs:
+            self.assertIsNone(store.find_bot(enterprise_id="E111", team_id="T111"))
+
+        self.assertEqual([(record.levelno, record.exc_info) for record in logs.records], [(logging.WARNING, None)])
+
+    def test_lookup_failure_logs_the_traceback_when_debug_is_enabled(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        logger = logging.getLogger(f"{__name__}.lookup_failure_debug.store")
+        store = SQLite3InstallationStore(database=f"{directory.name}/test.db", client_id="111.222", logger=logger)
+        with store.connect() as conn:
+            conn.execute("drop table slack_bots")
+
+        with self.assertLogs(f"{__name__}.lookup_failure_debug", level=logging.DEBUG) as logs:
+            self.assertIsNone(store.find_bot(enterprise_id="E111", team_id="T111"))
+
+        self.assertEqual([record.levelno for record in logs.records], [logging.ERROR])
+        self.assertIsNotNone(logs.records[0].exc_info)
+
+    def test_closes_every_connection(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        store = SQLite3InstallationStore(database=f"{directory.name}/test.db", client_id="111.222")
+
+        with record_return_values(sqlite3, "connect") as connections:
+            store.save(
+                Installation(
+                    app_id="A111",
+                    team_id="T111",
+                    user_id="U111",
+                    bot_id="B111",
+                    bot_token="xoxb-111",
+                    bot_user_id="U222",
+                )
+            )
+            store.find_bot(enterprise_id=None, team_id="T111")
+            store.find_installation(enterprise_id=None, team_id="T111")
+            store.delete_bot(enterprise_id=None, team_id="T111")
+            store.delete_installation(enterprise_id=None, team_id="T111")
+
+        self.assertGreater(len(connections), 0)
+        for connection in connections:
+            with self.assertRaises(sqlite3.ProgrammingError):
+                connection.execute("select 1")

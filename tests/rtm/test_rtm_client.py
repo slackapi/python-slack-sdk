@@ -13,11 +13,15 @@ from tests.rtm.mock_web_api_server import (
 class TestRTMClient(unittest.TestCase):
     def setUp(self):
         setup_mock_web_api_server(self)
-        self.client = slack.RTMClient(token="xoxp-1234", base_url="http://localhost:8888", auto_reconnect=False)
+        self.loop = asyncio.new_event_loop()
+        self.client = slack.RTMClient(
+            token="xoxp-1234", base_url=self.thread.server_url, auto_reconnect=False, loop=self.loop
+        )
 
     def tearDown(self):
         cleanup_mock_web_api_server(self)
         slack.RTMClient._callbacks = collections.defaultdict(list)
+        self.loop.close()
 
     def test_run_on_returns_callback(self):
         @slack.RTMClient.run_on(event="message")
@@ -74,8 +78,7 @@ class TestRTMClient(unittest.TestCase):
 
     def test_send_over_websocket_raises_when_not_connected(self):
         with self.assertRaises(e.SlackClientError) as context:
-            loop = asyncio.get_event_loop()
-            loop.run_until_complete(self.client.send_over_websocket(payload={}))
+            self.loop.run_until_complete(self.client.send_over_websocket(payload={}))
 
         expected_error = "Websocket connection is closed."
         error = str(context.exception)
@@ -83,7 +86,7 @@ class TestRTMClient(unittest.TestCase):
 
     def test_start_raises_an_error_if_rtm_ws_url_is_not_returned(self):
         with self.assertRaises(e.SlackApiError) as context:
-            slack.RTMClient(token="xoxp-1234", auto_reconnect=False).start()
+            self.client.start()
 
         expected_error = (
             "The request to the Slack API failed.\nThe server responded with: {'ok': False, 'error': 'invalid_auth'}"

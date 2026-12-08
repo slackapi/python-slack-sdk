@@ -394,6 +394,80 @@ class LegacyWebClient(LegacyBaseClient):
             kwargs.update({"domain_restrictions": json.dumps(domain_restrictions)})
         return self.api_call("admin.apps.config.set", params=kwargs)
 
+    def admin_apps_mcp_servers_list(
+        self,
+        *,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """List third-party app MCP servers approved for an organization, derived from the org's MCP server allowlist.
+
+        Entries reflect allowlist state, not install/scope liveness: servers of apps that are uninstalled (but not deleted)
+        are still listed.
+
+        https://docs.slack.dev/reference/methods/admin.apps.mcp.servers.list
+
+        Args:
+            limit: The maximum number of items to return. Must be between 1 - 1000 both inclusive.
+            cursor: Set `cursor` to `next_cursor` returned by the previous call to list items in the next page
+        """
+        kwargs.update(
+            {
+                "limit": limit,
+                "cursor": cursor,
+            }
+        )
+        return self.api_call("admin.apps.mcp.servers.list", params=kwargs)
+
+    def admin_apps_mcp_servers_permissions_list(
+        self,
+        *,
+        app_id: str,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """List MCP servers for an app with their access control permissions.
+
+        https://docs.slack.dev/reference/methods/admin.apps.mcp.servers.permissions.list
+
+        Args:
+            app_id: Encoded ID of the app
+        """
+        kwargs.update({"app_id": app_id})
+        return self.api_call("admin.apps.mcp.servers.permissions.list", params=kwargs)
+
+    def admin_apps_mcp_servers_permissions_set(
+        self,
+        *,
+        app_id: str,
+        server_id: str,
+        permission_type: str,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        usergroup_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Set the access control permission for who can use an MCP server.
+
+        https://docs.slack.dev/reference/methods/admin.apps.mcp.servers.permissions.set
+
+        Args:
+            app_id: Encoded ID of the app
+            server_id: Encoded ID of the MCP server
+            permission_type: The type of permission that defines who can use this MCP server
+            user_ids: List of user IDs to set for named_entities or named_entities_exclude
+            usergroup_ids: List of encoded usergroup IDs
+        """
+        kwargs.update({"app_id": app_id, "server_id": server_id, "permission_type": permission_type})
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        if isinstance(usergroup_ids, (list, tuple)):
+            kwargs.update({"usergroup_ids": ",".join(usergroup_ids)})
+        else:
+            kwargs.update({"usergroup_ids": usergroup_ids})
+        return self.api_call("admin.apps.mcp.servers.permissions.set", params=kwargs)
+
     def admin_auth_policy_getEntities(
         self,
         *,
@@ -1065,6 +1139,24 @@ class LegacyWebClient(LegacyBaseClient):
         )
         return self.api_call("admin.conversations.bulkMove", params=kwargs)
 
+    def admin_conversations_bulkSetProperties(
+        self,
+        *,
+        channel_ids: Union[Sequence[str], str],
+        property: Union[str, Dict[str, Any]],
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Set properties on channels in bulk.
+
+        https://docs.slack.dev/reference/methods/admin.conversations.bulkSetProperties
+        """
+        kwargs.update({"channel_ids": ",".join(channel_ids) if isinstance(channel_ids, (list, tuple)) else channel_ids})
+        if isinstance(property, dict):
+            kwargs.update({"property": json.dumps(property)})
+        else:
+            kwargs.update({"property": property})
+        return self.api_call("admin.conversations.bulkSetProperties", params=kwargs)
+
     def admin_emoji_add(
         self,
         *,
@@ -1273,6 +1365,116 @@ class LegacyWebClient(LegacyBaseClient):
         else:
             kwargs.update({"user_ids": user_ids})
         return self.api_call("admin.roles.removeAssignments", params=kwargs)
+
+    def admin_slackbot_skills_list(
+        self,
+        *,
+        category: Optional[str] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        creator_ids: Optional[Union[str, Sequence[str]]] = None,
+        publish_status: Optional[str] = None,
+        auto_enabled_status: Optional[str] = None,
+        sort: Optional[str] = None,
+        sort_dir: Optional[str] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Lists metadata for skills owned by the organization, including invite-only skills.
+
+        https://docs.slack.dev/reference/methods/admin.slackbot.skills.list
+
+        Args:
+            category: Only return skills in this category.
+            cursor: Continuation from the previous page. Keep all filters and sorting unchanged. Pages can be empty while a
+              continuation remains; continue until next_cursor is empty. Changes during traversal may move results;
+              pagination is not a snapshot.
+            limit: The maximum number of skills to return. Fewer may be returned even when more remain.
+            creator_ids: Only return skills created by these users. Accepts U or W user IDs.
+            publish_status: Filter by publication to the org catalog.
+            auto_enabled_status: Filter by org deployment, independently of publication.
+            sort: Sort across the inventory. Name uses case-insensitive ordering. Unedited skills use their creation date
+              for date_updated sorting.
+            sort_dir: Sort direction; file ID breaks ties.
+        """
+        kwargs.update(
+            {
+                "category": category,
+                "cursor": cursor,
+                "limit": limit,
+                "publish_status": publish_status,
+                "auto_enabled_status": auto_enabled_status,
+                "sort": sort,
+                "sort_dir": sort_dir,
+            }
+        )
+        if isinstance(creator_ids, (list, tuple)):
+            kwargs.update({"creator_ids": ",".join(creator_ids)})
+        else:
+            kwargs.update({"creator_ids": creator_ids})
+        return self.api_call("admin.slackbot.skills.list", params=kwargs)
+
+    def admin_slackbot_skills_publish(
+        self,
+        *,
+        skill_ids: Union[str, Sequence[str]],
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Publishes Slackbot skills to an organization's catalog.
+
+        https://docs.slack.dev/reference/methods/admin.slackbot.skills.publish
+
+        Args:
+            skill_ids: One to 50 skill IDs. Successful items are not rolled back if other items fail.
+        """
+        if isinstance(skill_ids, (list, tuple)):
+            kwargs.update({"skill_ids": ",".join(skill_ids)})
+        else:
+            kwargs.update({"skill_ids": skill_ids})
+        return self.api_call("admin.slackbot.skills.publish", params=kwargs)
+
+    def admin_slackbot_skills_setAutoEnabled(
+        self,
+        *,
+        skill_id: str,
+        permission_type: str,
+        usergroup_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Sets who a Slackbot skill is automatically turned on for.
+
+        https://docs.slack.dev/reference/methods/admin.slackbot.skills.setAutoEnabled
+
+        Args:
+            skill_id: Canvas skill to deploy.
+            permission_type: Deployment audience.
+            usergroup_ids: One to 100 user groups for named_entities. Duplicates count toward the input limit and are
+              stored once. Omit for other permission types.
+        """
+        kwargs.update({"skill_id": skill_id, "permission_type": permission_type})
+        if isinstance(usergroup_ids, (list, tuple)):
+            kwargs.update({"usergroup_ids": ",".join(usergroup_ids)})
+        else:
+            kwargs.update({"usergroup_ids": usergroup_ids})
+        return self.api_call("admin.slackbot.skills.setAutoEnabled", params=kwargs)
+
+    def admin_slackbot_skills_unpublish(
+        self,
+        *,
+        skill_ids: Union[str, Sequence[str]],
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Removes Slackbot skills from the org catalog, preserving access, libraries, and deployments.
+
+        https://docs.slack.dev/reference/methods/admin.slackbot.skills.unpublish
+
+        Args:
+            skill_ids: One to 50 skill IDs. Successful items are not rolled back if other items fail.
+        """
+        if isinstance(skill_ids, (list, tuple)):
+            kwargs.update({"skill_ids": ",".join(skill_ids)})
+        else:
+            kwargs.update({"skill_ids": skill_ids})
+        return self.api_call("admin.slackbot.skills.unpublish", params=kwargs)
 
     def admin_users_session_reset(
         self,
@@ -2223,8 +2425,10 @@ class LegacyWebClient(LegacyBaseClient):
         type: Optional[str] = None,
         view_key: Optional[str] = None,
         content: Optional[str] = None,
+        file_id: Optional[str] = None,
         blocks: Optional[Sequence[Union[Dict, Block]]] = None,
         canvas_id: Optional[str] = None,
+        list_id: Optional[str] = None,
         access_level: Optional[str] = None,
         agent_content_hash: Optional[str] = None,
         pr_url: Optional[str] = None,
@@ -2244,8 +2448,10 @@ class LegacyWebClient(LegacyBaseClient):
                 "type": type,
                 "view_key": view_key,
                 "content": content,
+                "file_id": file_id,
                 "blocks": blocks,
                 "canvas_id": canvas_id,
+                "list_id": list_id,
                 "access_level": access_level,
                 "agent_content_hash": agent_content_hash,
                 "pr_url": pr_url,
@@ -2354,6 +2560,49 @@ class LegacyWebClient(LegacyBaseClient):
         """
         kwargs.update({"event_context": event_context, "cursor": cursor, "limit": limit})
         return self.api_call("apps.event.authorizations.list", params=kwargs)
+
+    def apps_icon_set(
+        self,
+        *,
+        app_id: str,
+        file: Optional[Union[str, bytes, IOBase]] = None,
+        url: Optional[str] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Sets the app icon.
+
+        https://docs.slack.dev/reference/methods/apps.icon.set
+
+        Args:
+            app_id: The ID of the app whose icon you want to set.
+            file: File contents via `multipart/form-data`
+            url: URL of a publicly hosted image
+        """
+        if file is None and url is None:
+            raise e.SlackRequestError("Either file or url must be provided.")
+        kwargs.update({"app_id": app_id, "url": url})
+        if file is not None:
+            return self.api_call("apps.icon.set", files={"file": file}, data=kwargs)
+        return self.api_call("apps.icon.set", params=kwargs)
+
+    def apps_managed_permissions_set(
+        self,
+        *,
+        app_id: str,
+        permissions: str,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Set who can interact with a managed app.
+
+        https://docs.slack.dev/reference/methods/apps.managed.permissions.set
+
+        Args:
+            app_id: Encoded ID of the managed app to configure
+            permissions: Who can interact with the app. Use everyone to allow all members, or app_owner to restrict access
+                to the app's owner.
+        """
+        kwargs.update({"app_id": app_id, "permissions": permissions})
+        return self.api_call("apps.managed.permissions.set", params=kwargs)
 
     def apps_uninstall(
         self,
@@ -2513,6 +2762,78 @@ class LegacyWebClient(LegacyBaseClient):
         """
         kwargs.update({"refresh_token": refresh_token})
         return self.api_call("tooling.tokens.rotate", params=kwargs)
+
+    def assistant_search_context(
+        self,
+        *,
+        query: str,
+        action_token: Optional[str] = None,
+        channel_types: Optional[Union[str, Sequence[str]]] = None,
+        content_types: Optional[Union[str, Sequence[str]]] = None,
+        include_bots: Optional[bool] = None,
+        include_deleted_users: Optional[bool] = None,
+        before: Optional[int] = None,
+        after: Optional[int] = None,
+        include_context_messages: Optional[bool] = None,
+        context_channel_id: Optional[str] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        sort: Optional[str] = None,
+        sort_dir: Optional[str] = None,
+        include_message_blocks: Optional[bool] = None,
+        highlight: Optional[bool] = None,
+        term_clauses: Optional[Sequence[str]] = None,
+        modifiers: Optional[str] = None,
+        include_archived_channels: Optional[bool] = None,
+        disable_semantic_search: Optional[bool] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Searches messages, files, channels and users across your Slack organization.
+
+        https://docs.slack.dev/reference/methods/assistant.search.context
+        """
+        kwargs.update(
+            {
+                "query": query,
+                "action_token": action_token,
+                "include_bots": include_bots,
+                "include_deleted_users": include_deleted_users,
+                "before": before,
+                "after": after,
+                "include_context_messages": include_context_messages,
+                "context_channel_id": context_channel_id,
+                "cursor": cursor,
+                "limit": limit,
+                "sort": sort,
+                "sort_dir": sort_dir,
+                "include_message_blocks": include_message_blocks,
+                "highlight": highlight,
+                "modifiers": modifiers,
+                "include_archived_channels": include_archived_channels,
+                "disable_semantic_search": disable_semantic_search,
+            }
+        )
+        if isinstance(channel_types, (list, tuple)):
+            kwargs.update({"channel_types": ",".join(channel_types)})
+        else:
+            kwargs.update({"channel_types": channel_types})
+        if isinstance(content_types, (list, tuple)):
+            kwargs.update({"content_types": ",".join(content_types)})
+        else:
+            kwargs.update({"content_types": content_types})
+        if term_clauses is not None:
+            kwargs.update({"term_clauses": json.dumps(term_clauses)})
+        return self.api_call("assistant.search.context", params=kwargs)
+
+    def assistant_search_info(
+        self,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Returns search capabilities on a given team.
+
+        https://docs.slack.dev/reference/methods/assistant.search.info
+        """
+        return self.api_call("assistant.search.info", params=kwargs)
 
     def assistant_threads_setStatus(
         self,
@@ -2701,13 +3022,14 @@ class LegacyWebClient(LegacyBaseClient):
         self,
         *,
         channel_id: str,
+        include_folders: Optional[bool] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """List bookmark for the channel.
 
         https://docs.slack.dev/reference/methods/bookmarks.list
         """
-        kwargs.update({"channel_id": channel_id})
+        kwargs.update({"channel_id": channel_id, "include_folders": include_folders})
         return self.api_call("bookmarks.list", http_verb="POST", params=kwargs)
 
     def bookmarks_remove(
@@ -2856,14 +3178,22 @@ class LegacyWebClient(LegacyBaseClient):
         self,
         *,
         title: Optional[str] = None,
-        document_content: Dict[str, str],
+        document_content: Optional[Dict[str, str]] = None,
+        channel_id: Optional[str] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """Create Canvas for a user.
 
         https://docs.slack.dev/reference/methods/canvases.create
         """
-        kwargs.update({"title": title, "document_content": document_content})
+        kwargs.update(
+            {
+                "title": title,
+                "document_content": document_content,
+                "channel_id": channel_id,
+            }
+        )
+        kwargs = _remove_none_values(kwargs)
         return self.api_call("canvases.create", json=kwargs)
 
     def canvases_edit(
@@ -2892,6 +3222,20 @@ class LegacyWebClient(LegacyBaseClient):
         """
         kwargs.update({"canvas_id": canvas_id})
         return self.api_call("canvases.delete", params=kwargs)
+
+    def canvases_getContent(
+        self,
+        *,
+        canvas_id: str,
+        content_type: Optional[str] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Get the content of a canvas as markdown (default) or HTML.
+
+        https://docs.slack.dev/reference/methods/canvases.getContent
+        """
+        kwargs.update({"canvas_id": canvas_id, "content_type": content_type})
+        return self.api_call("canvases.getContent", params=kwargs)
 
     def canvases_access_set(
         self,
@@ -4156,6 +4500,75 @@ class LegacyWebClient(LegacyBaseClient):
         kwargs.update({"include_categories": include_categories})
         return self.api_call("emoji.list", http_verb="GET", params=kwargs)
 
+    def entity_acknowledgeCommentAction(
+        self,
+        *,
+        trigger_id: str,
+        comment: Optional[Dict[str, Any]] = None,
+        error: Optional[str] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Acknowledge a comment post, edit, or delete on a Work Object.
+
+        Apps call this method to confirm they have processed a comment action.
+        https://docs.slack.dev/reference/methods/entity.acknowledgeCommentAction
+
+        Args:
+            trigger_id: A reference to the original user action that initiated the comment mutation
+            comment: The full comment data. Required for edit and post actions.
+            error: Error message if the action failed in the app. When present, signals that the mutation could not be
+                completed.
+        """
+        kwargs.update({"trigger_id": trigger_id})
+        if comment is not None:
+            kwargs.update({"comment": comment})
+        if error is not None:
+            kwargs.update({"error": error})
+        return self.api_call("entity.acknowledgeCommentAction", json=kwargs)
+
+    def entity_presentComments(
+        self,
+        *,
+        comments: Sequence[Dict[str, Any]],
+        trigger_id: str,
+        cursor: Optional[str] = None,
+        can_post_comment: Optional[bool] = None,
+        delete_action_id: Optional[str] = None,
+        user_auth_required: Optional[bool] = None,
+        user_auth_url: Optional[str] = None,
+        error: Optional[Dict[str, Any]] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Provide comments for Work Objects.
+
+        Apps call this method to send per-user flexpane comment data to the client.
+        https://docs.slack.dev/reference/methods/entity.presentComments
+
+        Args:
+            comments: Array of comments to present to the user.
+            trigger_id: A reference to the original user action that initiated the request
+            cursor: App supplied cursor used for pagination, will be sent in the next request for comments
+            can_post_comment: Indicates whether the user has permissions to post comments
+            delete_action_id: The block action id that will be sent when a delete request is initiated for a comment.
+            user_auth_required: Set to true (or 1) to indicate that the user must authenticate to see the comments data.
+            user_auth_url: A custom URL to which users are directed for authentication if required.
+            error: An object describing an error to show the user in place of the comments.
+        """
+        kwargs.update({"comments": comments, "trigger_id": trigger_id})
+        if cursor is not None:
+            kwargs.update({"cursor": cursor})
+        if can_post_comment is not None:
+            kwargs.update({"can_post_comment": can_post_comment})
+        if delete_action_id is not None:
+            kwargs.update({"delete_action_id": delete_action_id})
+        if user_auth_required is not None:
+            kwargs.update({"user_auth_required": user_auth_required})
+        if user_auth_url is not None:
+            kwargs.update({"user_auth_url": user_auth_url})
+        if error is not None:
+            kwargs.update({"error": error})
+        return self.api_call("entity.presentComments", json=kwargs)
+
     def entity_presentDetails(
         self,
         trigger_id: str,
@@ -5090,6 +5503,52 @@ class LegacyWebClient(LegacyBaseClient):
         kwargs.update({"client_id": client_id, "client_secret": client_secret, "token": token})
         return self.api_call("oauth.v2.exchange", params=kwargs)
 
+    def oauth_v2_user_access(
+        self,
+        *,
+        client_id: str,
+        client_secret: Optional[str] = None,
+        code: Optional[str] = None,
+        code_verifier: Optional[str] = None,
+        redirect_uri: Optional[str] = None,
+        grant_type: Optional[str] = None,
+        refresh_token: Optional[str] = None,
+        assertion: Optional[str] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Exchanges a temporary OAuth verifier code for a user access token.
+
+        https://docs.slack.dev/reference/methods/oauth.v2.user.access
+
+        Args:
+            client_id: Issued when you created your application.
+            client_secret: Issued when you created your application.
+            code: The `code` param returned via the OAuth callback.
+            code_verifier: The code_verifier param used to generate the code_challenge originally. Used for PKCE.
+            redirect_uri: This must match the originally submitted URI (if one was sent).
+            grant_type: The `grant_type` param as described in the OAuth spec.
+            refresh_token: The `refresh_token` param as described in the OAuth spec.
+            assertion: Identity assertion JWT authorization grant.
+        """
+        kwargs.update(
+            {
+                "code": code,
+                "code_verifier": code_verifier,
+                "redirect_uri": redirect_uri,
+                "grant_type": grant_type,
+                "refresh_token": refresh_token,
+                "assertion": assertion,
+            }
+        )
+        if client_secret is None:
+            kwargs.update({"client_id": client_id})
+            return self.api_call("oauth.v2.user.access", data=kwargs)
+        return self.api_call(
+            "oauth.v2.user.access",
+            data=kwargs,
+            auth={"client_id": client_id, "client_secret": client_secret},
+        )
+
     def openid_connect_token(
         self,
         client_id: str,
@@ -5474,6 +5933,356 @@ class LegacyWebClient(LegacyBaseClient):
             }
         )
         return self.api_call("search.messages", http_verb="GET", params=kwargs)
+
+    def slackbot_skills_create(
+        self,
+        *,
+        display_name: str,
+        instructions: Optional[str] = None,
+        canvas_id: Optional[str] = None,
+        description: Optional[str] = None,
+        category: Optional[str] = None,
+        example_prompt: Optional[str] = None,
+        mcp_servers: Optional[Union[str, Sequence[Dict[str, Any]]]] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Creates a skill from markdown instructions, or turns an existing canvas the caller owns into a skill.
+
+        https://docs.slack.dev/reference/methods/slackbot.skills.create
+
+        Args:
+            display_name: Human-readable label. Max 255 characters; not unique.
+            instructions: Markdown body of the skill. Send exactly one of `instructions` or `canvas_id`.
+            canvas_id: Canvas the caller owns to turn into a skill. Send exactly one of `instructions` or `canvas_id`.
+            description: When Slackbot should use the skill. Max 400 characters.
+            category: One of the skill categories.
+            example_prompt: Max 200 characters. May contain `{skill}`, which becomes the skill mention.
+            mcp_servers: Apps the skill needs, capped at the caller's MCP server limit. Declaring an app doesn't grant
+              access to it.
+        """
+        kwargs.update(
+            {
+                "display_name": display_name,
+                "instructions": instructions,
+                "canvas_id": canvas_id,
+                "description": description,
+                "category": category,
+                "example_prompt": example_prompt,
+            }
+        )
+        if isinstance(mcp_servers, (list, tuple)):
+            kwargs.update({"mcp_servers": json.dumps(mcp_servers)})
+        else:
+            kwargs.update({"mcp_servers": mcp_servers})
+        return self.api_call("slackbot.skills.create", params=kwargs)
+
+    def slackbot_skills_delete(
+        self,
+        *,
+        skill_id: str,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Deletes a Slackbot skill and its canvas, and removes it from every library, skill set, and the org catalog.
+
+        https://docs.slack.dev/reference/methods/slackbot.skills.delete
+
+        Args:
+            skill_id: Skill to delete.
+        """
+        kwargs.update({"skill_id": skill_id})
+        return self.api_call("slackbot.skills.delete", params=kwargs)
+
+    def slackbot_skills_info(
+        self,
+        *,
+        skill_id: str,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Returns one Slackbot skill, including its instructions.
+
+        https://docs.slack.dev/reference/methods/slackbot.skills.info
+
+        Args:
+            skill_id: Skill to fetch: a canvas file ID or a `builtin:` reference.
+        """
+        kwargs.update({"skill_id": skill_id})
+        return self.api_call("slackbot.skills.info", params=kwargs)
+
+    def slackbot_skills_library_add(
+        self,
+        *,
+        skill_id: str,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Turns a skill on in the caller's personal library.
+
+        https://docs.slack.dev/reference/methods/slackbot.skills.library.add
+
+        Args:
+            skill_id: Skill to turn on for the caller.
+        """
+        kwargs.update({"skill_id": skill_id})
+        return self.api_call("slackbot.skills.library.add", params=kwargs)
+
+    def slackbot_skills_library_remove(
+        self,
+        *,
+        skill_id: str,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Turns a skill off in the caller's personal library.
+
+        https://docs.slack.dev/reference/methods/slackbot.skills.library.remove
+
+        Args:
+            skill_id: Skill to turn off for the caller.
+        """
+        kwargs.update({"skill_id": skill_id})
+        return self.api_call("slackbot.skills.library.remove", params=kwargs)
+
+    def slackbot_skills_list(
+        self,
+        *,
+        filter: Optional[str] = None,
+        category: Optional[str] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Lists Slackbot skills from the caller's point of view. Instructions are not included.
+
+        https://docs.slack.dev/reference/methods/slackbot.skills.list
+
+        Args:
+            filter: `library`: skills enabled for the caller, including auto-enabled skills and skills from skill sets.
+              `owned`: skills the caller created. `catalog`: the organization's official skills.
+            category: Only return skills in this category.
+            cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor` attribute
+              returned by a previous request's `response_metadata`. Must be used with the same `filter` and `category`.
+            limit: The maximum number of skills to return. Fewer may be returned even when more remain.
+        """
+        kwargs.update(
+            {
+                "filter": filter,
+                "category": category,
+                "cursor": cursor,
+                "limit": limit,
+            }
+        )
+        return self.api_call("slackbot.skills.list", params=kwargs)
+
+    def slackbot_skills_update(
+        self,
+        *,
+        skill_id: str,
+        display_name: Optional[str] = None,
+        instructions: Optional[str] = None,
+        description: Optional[str] = None,
+        category: Optional[str] = None,
+        example_prompt: Optional[str] = None,
+        mcp_servers: Optional[Union[str, Sequence[Dict[str, Any]]]] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Changes a Slackbot skill's instructions or metadata.
+
+        Only the inputs you send are changed; a call that changes nothing succeeds without writing.
+
+        https://docs.slack.dev/reference/methods/slackbot.skills.update
+
+        Args:
+            skill_id: Skill to change.
+            display_name: Human-readable label. Max 255 characters.
+            instructions: Markdown that replaces the whole document.
+            description: When Slackbot should use the skill. Max 400 characters. Send an empty string to clear.
+            category: One of the skill categories. Send an empty string to clear.
+            example_prompt: Max 200 characters. May contain `{skill}`. Send an empty string to clear.
+            mcp_servers: Apps the skill needs. Replaces the whole list; send `[]` to clear.
+        """
+        kwargs.update(
+            {
+                "skill_id": skill_id,
+                "display_name": display_name,
+                "instructions": instructions,
+                "description": description,
+                "category": category,
+                "example_prompt": example_prompt,
+            }
+        )
+        if isinstance(mcp_servers, (list, tuple)):
+            kwargs.update({"mcp_servers": json.dumps(mcp_servers)})
+        else:
+            kwargs.update({"mcp_servers": mcp_servers})
+        return self.api_call("slackbot.skills.update", params=kwargs)
+
+    def slackbot_skillSets_create(
+        self,
+        *,
+        display_name: str,
+        description: Optional[str] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Creates an empty, private Slackbot skill set and attempts to add it to the caller's library.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.create
+
+        Args:
+            display_name: Human-readable label, 1 to 255 characters. Not unique.
+            description: What the skill set is for. Max 2,000 characters.
+        """
+        kwargs.update({"display_name": display_name, "description": description})
+        return self.api_call("slackbot.skillSets.create", params=kwargs)
+
+    def slackbot_skillSets_delete(
+        self,
+        *,
+        skill_set_id: str,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Deletes a Slackbot skill set. The skills in it, and their library entries, are kept.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.delete
+
+        Args:
+            skill_set_id: Skill set to delete.
+        """
+        kwargs.update({"skill_set_id": skill_set_id})
+        return self.api_call("slackbot.skillSets.delete", params=kwargs)
+
+    def slackbot_skillSets_info(
+        self,
+        *,
+        skill_set_id: str,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Returns one Slackbot skill set and the skills in it, in display order.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.info
+
+        Args:
+            skill_set_id: Skill set to fetch.
+        """
+        kwargs.update({"skill_set_id": skill_set_id})
+        return self.api_call("slackbot.skillSets.info", params=kwargs)
+
+    def slackbot_skillSets_items_add(
+        self,
+        *,
+        skill_set_id: str,
+        skill_ids: Union[str, Sequence[str]],
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Adds skills to a Slackbot skill set.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.items.add
+
+        Args:
+            skill_set_id: Skill set to add the skills to.
+            skill_ids: One to 20 canvas skill IDs. Each distinct ID is processed once, in the order it first appears.
+              Successful items are not rolled back if other items fail.
+        """
+        kwargs.update({"skill_set_id": skill_set_id})
+        if isinstance(skill_ids, (list, tuple)):
+            kwargs.update({"skill_ids": ",".join(skill_ids)})
+        else:
+            kwargs.update({"skill_ids": skill_ids})
+        return self.api_call("slackbot.skillSets.items.add", params=kwargs)
+
+    def slackbot_skillSets_items_remove(
+        self,
+        *,
+        skill_set_id: str,
+        skill_ids: Union[str, Sequence[str]],
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Removes skills from a Slackbot skill set.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.items.remove
+
+        Args:
+            skill_set_id: Skill set to remove the skills from.
+            skill_ids: One to 20 skill IDs. Each distinct ID is processed once. Successful items are not rolled back if
+              other items fail.
+        """
+        kwargs.update({"skill_set_id": skill_set_id})
+        if isinstance(skill_ids, (list, tuple)):
+            kwargs.update({"skill_ids": ",".join(skill_ids)})
+        else:
+            kwargs.update({"skill_ids": skill_ids})
+        return self.api_call("slackbot.skillSets.items.remove", params=kwargs)
+
+    def slackbot_skillSets_library_add(
+        self,
+        *,
+        skill_set_id: str,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Adds a Slackbot skill set to the caller's library.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.library.add
+
+        Args:
+            skill_set_id: Skill set to add to the caller's library.
+        """
+        kwargs.update({"skill_set_id": skill_set_id})
+        return self.api_call("slackbot.skillSets.library.add", params=kwargs)
+
+    def slackbot_skillSets_library_remove(
+        self,
+        *,
+        skill_set_id: str,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Removes a Slackbot skill set from the caller's library.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.library.remove
+
+        Args:
+            skill_set_id: Skill set to remove from the caller's library.
+        """
+        kwargs.update({"skill_set_id": skill_set_id})
+        return self.api_call("slackbot.skillSets.library.remove", params=kwargs)
+
+    def slackbot_skillSets_list(
+        self,
+        *,
+        filter: Optional[str] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Lists Slackbot skill sets from the caller's point of view. The skills in each set are not included.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.list
+
+        Args:
+            filter: `library`: skill sets in the caller's library. `owned`: skill sets the caller created. `editable`:
+              skill sets the caller can edit. `accessible`: skill sets the caller can view.
+            cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor` attribute
+              returned by a previous request's `response_metadata`. Must be used with the same `filter`.
+            limit: The maximum number of skill sets to return. Fewer may be returned even when more remain.
+        """
+        kwargs.update({"filter": filter, "cursor": cursor, "limit": limit})
+        return self.api_call("slackbot.skillSets.list", params=kwargs)
+
+    def slackbot_skillSets_update(
+        self,
+        *,
+        skill_set_id: str,
+        display_name: Optional[str] = None,
+        description: Optional[str] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Changes a Slackbot skill set's display name or description.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.update
+
+        Args:
+            skill_set_id: Skill set to change.
+            display_name: Human-readable label, 1 to 255 characters. Not unique.
+            description: What the skill set is for. Max 2,000 characters. Send an empty string to clear.
+        """
+        kwargs.update({"skill_set_id": skill_set_id, "display_name": display_name, "description": description})
+        return self.api_call("slackbot.skillSets.update", params=kwargs)
 
     def slackLists_access_delete(
         self,
@@ -5911,13 +6720,14 @@ class LegacyWebClient(LegacyBaseClient):
         *,
         team: Optional[str] = None,
         domain: Optional[str] = None,
+        include_slackbot_availability: Optional[bool] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """Gets information about the current team.
 
         https://docs.slack.dev/reference/methods/team.info
         """
-        kwargs.update({"team": team, "domain": domain})
+        kwargs.update({"team": team, "domain": domain, "include_slackbot_availability": include_slackbot_availability})
         return self.api_call("team.info", http_verb="GET", params=kwargs)
 
     def team_integrationLogs(
@@ -5971,6 +6781,107 @@ class LegacyWebClient(LegacyBaseClient):
         https://docs.slack.dev/reference/methods/team.preferences.list
         """
         return self.api_call("team.preferences.list", params=kwargs)
+
+    def todos_create(
+        self,
+        *,
+        title: Optional[str] = None,
+        date_due: Optional[int] = None,
+        channel_id: Optional[str] = None,
+        message_ts: Optional[str] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Creates a to-do for the calling user, either a free-text to-do or one sourced from a Slack message.
+
+        https://docs.slack.dev/reference/methods/todos.create
+
+        Args:
+            title: Plain-text title for the to-do, between 1 and 500 characters. Required for a free-text to-do. Optional
+              for a message-sourced to-do (`channel_id` + `message_ts`), whose title is the source message's preview
+              text; a `title` passed with one is ignored.
+            date_due: When the to-do is due, as a Unix timestamp in seconds. Omit to create a to-do with no due date.
+              Timestamps below 2 are reserved internally and are rejected, and so are timestamps above 4294967295 (a
+              timestamp in milliseconds, usually).
+            channel_id: Channel of the source message. Provide together with message_ts to create a message-sourced
+              to-do; omit both for a free-text to-do.
+            message_ts: Timestamp of the source message. Provide together with `channel_id`; passing only one of the two
+              returns `invalid_arguments`.
+        """
+        kwargs.update({"title": title, "date_due": date_due, "channel_id": channel_id, "message_ts": message_ts})
+        return self.api_call("todos.create", params=kwargs)
+
+    def todos_list(
+        self,
+        *,
+        status: Optional[str] = None,
+        sort_by: Optional[str] = None,
+        sort_direction: Optional[str] = None,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Returns the user's to-dos: saved messages and files, manually created to-dos, and Salesforce task to-dos.
+
+        https://docs.slack.dev/reference/methods/todos.list
+
+        Args:
+            status: Filter to-dos by status. Defaults to pending.
+            sort_by: Sort order for to-dos. One of `date_due`, `date_created`. Defaults to date_due.
+            sort_direction: Sort direction. `asc` or `desc`. Defaults to asc.
+            limit: Number of to-dos per page, between 1 and 50. Defaults to 20.
+            cursor: Paginate through collections of data by setting the cursor parameter to a next_cursor attribute
+              returned by a previous request.
+        """
+        kwargs.update(
+            {
+                "status": status,
+                "sort_by": sort_by,
+                "sort_direction": sort_direction,
+                "limit": limit,
+                "cursor": cursor,
+            }
+        )
+        return self.api_call("todos.list", params=kwargs)
+
+    def todos_update(
+        self,
+        *,
+        todo_id: str,
+        status: Optional[str] = None,
+        title: Optional[str] = None,
+        date_due: Optional[int] = None,
+        date_snoozed_until: Optional[int] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Updates one of the user's to-dos: mark it complete, reschedule it, snooze it, or retitle a manual to-do.
+
+        A Salesforce task to-do can only be snoozed or woken with this method.
+
+        https://docs.slack.dev/reference/methods/todos.update
+
+        Args:
+            todo_id: The to-do to update, as returned in the `id` field of a `todos.list` entry.
+            status: New status for the to-do. `snoozed` also requires `date_snoozed_until`. `pending` un-completes a
+              completed to-do and wakes a snoozed one. Omit to leave the status unchanged.
+            title: New plain-text title, up to 500 characters. Only a manual to-do (`source_type` of `manual`) carries a
+              title of its own; a message- or file-sourced to-do takes its title from the source message or file, so
+              passing `title` for one returns `title_not_editable`. Omit to leave the title unchanged.
+            date_due: New due date as a Unix timestamp in seconds. Pass `0` to clear the due date: the to-do stays a
+              to-do and keeps appearing in `todos.list`, just without a `date_due`. Omit to leave the due date unchanged.
+            date_snoozed_until: Unix timestamp in seconds for when a snoozed to-do resurfaces. Required when `status`
+              is `snoozed`. On its own, without a `status`, it re-snoozes an already snoozed to-do to a new time.
+              Ignored when `status` is `pending` (which wakes the to-do) or `completed`.
+        """
+        kwargs.update(
+            {
+                "todo_id": todo_id,
+                "status": status,
+                "title": title,
+                "date_due": date_due,
+                "date_snoozed_until": date_snoozed_until,
+            }
+        )
+        return self.api_call("todos.update", params=kwargs)
 
     def usergroups_create(
         self,

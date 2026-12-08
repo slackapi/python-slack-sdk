@@ -8,7 +8,7 @@ import aiohttp
 from slack_sdk.socket_mode.aiohttp import SocketModeClient
 from slack_sdk.web.async_client import AsyncWebClient
 from tests.slack_sdk.socket_mode.mock_web_api_handler import MockHandler
-from tests.slack_sdk_async.helpers import async_test
+from tests.helpers import async_test
 from tests.mock_web_api_server import setup_mock_web_api_server_async, cleanup_mock_web_api_server_async
 
 
@@ -17,7 +17,7 @@ class TestAiohttp(unittest.TestCase):
         setup_mock_web_api_server_async(self, MockHandler)
         self.web_client = AsyncWebClient(
             token="xoxb-api_test",
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
         )
 
     def tearDown(self):
@@ -44,7 +44,7 @@ class TestAiohttp(unittest.TestCase):
             auto_reconnect_enabled=False,
             ping_interval=0.01,
         )
-        client.wss_uri = "ws://localhost:8888/link"
+        client.wss_uri = f"ws://127.0.0.1:{self.thread.port}/link"
         await client.close()
         await asyncio.wait_for(client.connect(), timeout=1.0)
         self.assertTrue(client.closed)
@@ -79,7 +79,7 @@ class TestAiohttp(unittest.TestCase):
             auto_reconnect_enabled=False,
             ping_interval=0.01,
         )
-        client.wss_uri = "ws://localhost:8888/link"
+        client.wss_uri = f"ws://127.0.0.1:{self.thread.port}/link"
         old_session = client.aiohttp_client_session
         await old_session.close()
         self.assertFalse(await client.is_connected())
@@ -108,7 +108,7 @@ class TestAiohttp(unittest.TestCase):
             web_client=self.web_client,
             auto_reconnect_enabled=False,
         )
-        client.wss_uri = "ws://localhost:8888/link"
+        client.wss_uri = f"ws://127.0.0.1:{self.thread.port}/link"
         old_session = client.aiohttp_client_session
 
         async def close_during_reconnect():
@@ -187,6 +187,30 @@ class TestAiohttp(unittest.TestCase):
             await client.process_message()
         finally:
             await client.disconnect()
+            await client.close()
+
+    @async_test
+    async def test_send_message_leaves_a_lock_held_by_another_task(self):
+        client = SocketModeClient(
+            app_token="xapp-A111-222-xyz",
+            web_client=self.web_client,
+            auto_reconnect_enabled=False,
+        )
+
+        async def send_str(message):
+            raise ConnectionError("the connection was replaced")
+
+        client.current_session = MagicMock()
+        client.current_session.send_str = send_str
+        await client.connect_operation_lock.acquire()
+        try:
+            with self.assertRaises(asyncio.TimeoutError):
+                await asyncio.wait_for(client.send_message("hello"), timeout=0.1)
+            self.assertTrue(client.connect_operation_lock.locked())
+        finally:
+            if client.connect_operation_lock.locked():
+                client.connect_operation_lock.release()
+            client.current_session = None
             await client.close()
 
 

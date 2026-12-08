@@ -1,10 +1,11 @@
 import re
 import unittest
+from unittest.mock import patch
 
 import slack_sdk.errors as err
 from slack_sdk.models.blocks import DividerBlock
 from slack_sdk.web.async_client import AsyncWebClient
-from tests.slack_sdk_async.helpers import async_test
+from tests.helpers import async_test
 from tests.slack_sdk.web.mock_web_api_handler import MockHandler
 from tests.mock_web_api_server import setup_mock_web_api_server_async, cleanup_mock_web_api_server_async
 
@@ -14,7 +15,7 @@ class TestAsyncWebClient(unittest.TestCase):
         setup_mock_web_api_server_async(self, MockHandler)
         self.client = AsyncWebClient(
             token="xoxp-1234",
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
         )
 
     def tearDown(self):
@@ -50,6 +51,11 @@ class TestAsyncWebClient(unittest.TestCase):
     async def test_json_can_only_be_sent_with_post_requests(self):
         with self.assertRaises(err.SlackRequestError):
             await self.client.api_call("fake.method", http_verb="GET", json={})
+
+    @async_test
+    async def test_apps_icon_set_requires_file_or_url(self):
+        with self.assertRaises(err.SlackRequestError):
+            await self.client.apps_icon_set(app_id="A111")
 
     @async_test
     async def test_slack_api_error_is_raised_on_unsuccessful_responses(self):
@@ -101,6 +107,39 @@ class TestAsyncWebClient(unittest.TestCase):
             )
 
     @async_test
+    async def test_oauth_v2_user_access_async(self):
+        self.client.token = ""
+        resp = await self.client.oauth_v2_user_access(
+            client_id="111.222",
+            client_secret="secret",
+            code="codeeeeeeeeee",
+            code_verifier="secret12345",
+            redirect_uri="http://example.com",
+        )
+        self.assertIsNone(resp["error"])
+        self.assertEqual(
+            {"code": "codeeeeeeeeee", "code_verifier": "secret12345", "redirect_uri": "http://example.com"},
+            resp.req_args["data"],
+        )
+        with self.assertRaises(err.SlackApiError):
+            await self.client.oauth_v2_user_access(
+                client_id="999.999",
+                client_secret="secret",
+                code="codeeeeeeeeee",
+            )
+
+    @async_test
+    async def test_oauth_v2_user_access_without_client_secret_async(self):
+        self.client.token = ""
+        resp = await self.client.oauth_v2_user_access(client_id="111.222", code="codeeeeeeeeee", code_verifier="secret12345")
+        self.assertIsNone(resp["error"])
+        self.assertEqual(
+            {"code": "codeeeeeeeeee", "code_verifier": "secret12345", "client_id": "111.222"},
+            resp.req_args["data"],
+        )
+        self.assertNotIn("Authorization", resp.req_args["headers"])
+
+    @async_test
     async def test_issue_690_oauth_access_async(self):
         self.client.token = ""
         resp = await self.client.oauth_access(client_id="111.222", client_secret="secret", code="codeeeeeeeeee")
@@ -121,7 +160,7 @@ class TestAsyncWebClient(unittest.TestCase):
     async def test_timeout_issue_712_async(self):
         client = AsyncWebClient(
             token="xoxp-1234",
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
             timeout=1,
         )
         with self.assertRaises(Exception):
@@ -134,7 +173,7 @@ class TestAsyncWebClient(unittest.TestCase):
             self.fail("SlackApiError expected here")
         except err.SlackApiError as e:
             self.assertEqual(
-                "The request to the Slack API failed. (url: http://localhost:8888/users.list, status: 404)\n"
+                f"The request to the Slack API failed. (url: {self.thread.server_url}/users.list, status: 404)\n"
                 "The server responded with: {}",
                 str(e),
             )
@@ -142,7 +181,7 @@ class TestAsyncWebClient(unittest.TestCase):
     @async_test
     async def test_user_agent_customization_issue_769_async(self):
         client = AsyncWebClient(
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
             token="xoxb-user-agent this_is test",
             user_agent_prefix="this_is",
             user_agent_suffix="test",
@@ -152,7 +191,7 @@ class TestAsyncWebClient(unittest.TestCase):
 
     @async_test
     async def test_default_team_id(self):
-        client = AsyncWebClient(base_url="http://localhost:8888", team_id="T_DEFAULT")
+        client = AsyncWebClient(base_url=self.thread.server_url, team_id="T_DEFAULT")
         resp = await client.users_list(token="xoxb-users_list_pagination")
         self.assertIsNone(resp["error"])
 
@@ -167,3 +206,20 @@ class TestAsyncWebClient(unittest.TestCase):
             user_auth_blocks=[DividerBlock(), DividerBlock()],
         )
         self.assertIsNone(new_message.get("error"))
+
+    @async_test
+    async def test_upload_file_reports_the_response_body(self):
+        async def fake_request(**kwargs):
+            return {"status_code": 500, "data": "upload failed", "headers": {}}
+
+        with patch("slack_sdk.web.async_base_client._request_with_session", new=fake_request):
+            result = await self.client._upload_file(
+                url="https://files.slack.com/upload/v1/abc",
+                data=b"hello",
+                logger=self.client._logger,
+                timeout=30,
+                proxy=None,
+                ssl=None,
+            )
+        self.assertEqual(500, result.status)
+        self.assertEqual("upload failed", result.body)
