@@ -59,7 +59,9 @@ class BlockElement(JsonObject, metaclass=ABCMeta):
         show_unknown_key_warning(self, others)
 
     @classmethod
-    def parse(cls, block_element: Union[dict, "BlockElement"]) -> Optional[Union["BlockElement", TextObject]]:
+    def parse(
+        cls, block_element: Optional[Union[dict, "BlockElement", TextObject]]
+    ) -> Optional[Union["BlockElement", TextObject]]:
         if block_element is None:
             return None
         elif isinstance(block_element, dict):
@@ -82,7 +84,7 @@ class BlockElement(JsonObject, metaclass=ABCMeta):
     def parse_all(
         cls, block_elements: Sequence[Union[dict, "BlockElement", TextObject]]
     ) -> List[Union["BlockElement", TextObject]]:
-        return [cls.parse(e) for e in block_elements or []]  # type: ignore[arg-type, misc]
+        return [cls.parse(e) for e in block_elements or []]  # type: ignore[misc]
 
     @classmethod
     def _get_sub_block_elements(cls: Type["BlockElement"]) -> Iterator[Type["BlockElement"]]:
@@ -165,8 +167,8 @@ class InputInteractiveElement(InteractiveElement, metaclass=ABCMeta):
         # It's fine to pass any kwargs to the held dict here although the class does not do any validation.
         # show_unknown_key_warning(self, others)
 
-        self.placeholder = TextObject.parse(placeholder)  # type: ignore[arg-type]
-        self.confirm = ConfirmObject.parse(confirm)  # type: ignore[arg-type]
+        self.placeholder = TextObject.parse(placeholder)
+        self.confirm = ConfirmObject.parse(confirm)
         self.focus_on_load = focus_on_load
 
     @JsonValidator(f"placeholder attribute cannot exceed {placeholder_max_length} characters")
@@ -265,7 +267,7 @@ class ButtonElement(InteractiveElement):
         self.url = url
         self.value = value
         self.style = style
-        self.confirm = ConfirmObject.parse(confirm)  # type: ignore[arg-type]
+        self.confirm = ConfirmObject.parse(confirm)
         self.accessibility_label = accessibility_label
         self.agent_prompt = agent_prompt
         self.agent_prompt_display = agent_prompt_display
@@ -384,7 +386,7 @@ class CheckboxesElement(InputInteractiveElement):
         super().__init__(
             type=self.type,
             action_id=action_id,
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -437,8 +439,8 @@ class DatePickerElement(InputInteractiveElement):
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -502,8 +504,8 @@ class TimePickerElement(InputInteractiveElement):
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -561,7 +563,7 @@ class DateTimePickerElement(InputInteractiveElement):
         super().__init__(
             type=self.type,
             action_id=action_id,
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -769,8 +771,8 @@ class StaticSelectElement(InputInteractiveElement):
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -847,8 +849,8 @@ class StaticMultiSelectElement(InputInteractiveElement):
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -924,8 +926,8 @@ class SelectElement(InputInteractiveElement):
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -1001,8 +1003,8 @@ class ExternalDataSelectElement(InputInteractiveElement):
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -1058,8 +1060,8 @@ class ExternalDataMultiSelectElement(InputInteractiveElement):
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -1112,8 +1114,8 @@ class UserSelectElement(InputInteractiveElement):
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -1162,8 +1164,8 @@ class UserMultiSelectElement(InputInteractiveElement):
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -1206,7 +1208,7 @@ class ConversationFilter(JsonObject):
         self.exclude_external_shared_channels = exclude_external_shared_channels
 
     @classmethod
-    def parse(cls, filter: Union[dict, "ConversationFilter"]):
+    def parse(cls, filter: Optional[Union[dict, "ConversationFilter"]]):
         if filter is None:
             return None
         elif isinstance(filter, ConversationFilter):
@@ -1275,8 +1277,8 @@ class ConversationSelectElement(InputInteractiveElement):
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -1342,8 +1344,8 @@ class ConversationMultiSelectElement(InputInteractiveElement):
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -1351,7 +1353,7 @@ class ConversationMultiSelectElement(InputInteractiveElement):
         self.initial_conversations = initial_conversations
         self.max_selected_items = max_selected_items
         self.default_to_current_conversation = default_to_current_conversation
-        self.filter = ConversationFilter.parse(filter)  # type: ignore[arg-type]
+        self.filter = ConversationFilter.parse(filter)
 
 
 # -------------------------------------------------
@@ -1402,8 +1404,8 @@ class ChannelSelectElement(InputInteractiveElement):
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -1454,8 +1456,8 @@ class ChannelMultiSelectElement(InputInteractiveElement):
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -1499,7 +1501,7 @@ class RichTextInputElement(InputInteractiveElement):
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -1572,7 +1574,7 @@ class PlainTextInputElement(InputInteractiveElement):
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -1629,7 +1631,7 @@ class EmailInputElement(InputInteractiveElement):
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -1686,7 +1688,7 @@ class UrlInputElement(InputInteractiveElement):
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -1788,7 +1790,7 @@ class NumberInputElement(InputInteractiveElement):
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -1890,7 +1892,7 @@ class RadioButtonsElement(InputInteractiveElement):
         super().__init__(
             type=self.type,
             action_id=action_id,
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -1949,7 +1951,7 @@ class OverflowMenuElement(InteractiveElement):
         show_unknown_key_warning(self, others)
 
         self.options = options
-        self.confirm = ConfirmObject.parse(confirm)  # type: ignore[arg-type]
+        self.confirm = ConfirmObject.parse(confirm)
 
     @JsonValidator(f"options attribute must have between {options_min_length} and {options_max_length} items")
     def _validate_options_length(self) -> bool:
