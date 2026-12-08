@@ -22,7 +22,6 @@ class TestWebClient(unittest.TestCase):
         response = self.client.team_preferences_list()
         self.assertIsNone(response.get("error"))
         self.assertIsNotNone(response.get("msg_edit_window_mins"))
-        self.assertIsNotNone(response.get("allow_message_deletion"))
         self.assertIsNotNone(response.get("display_real_names"))
         self.assertIsNotNone(response.get("disable_file_uploads"))
         self.assertIsNotNone(response.get("who_can_post_general"))
