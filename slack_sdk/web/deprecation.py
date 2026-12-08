@@ -16,6 +16,12 @@ deprecated_method_prefixes_2023_07 = ["stars."]
 
 deprecated_method_prefixes_2024_09 = ["workflows.stepCompleted", "workflows.updateStep", "workflows.stepFailed"]
 
+# https://docs.slack.dev/changelog/2026/08/20/agent-updates
+deprecated_methods_2026_08 = {
+    "assistant.threads.setStatus": "agents.sessions.setStatus",
+    "assistant.threads.setTitle": "agents.sessions.rename",
+}
+
 
 def show_deprecation_warning_if_any(method_name: str):
     """Prints a warning if the given method is deprecated."""
@@ -49,7 +55,8 @@ def show_deprecation_warning_if_any(method_name: str):
     matched_prefixes = [prefix for prefix in deprecated_method_prefixes_2023_07 if method_name.startswith(prefix)]
     if len(matched_prefixes) > 0:
         message = (
-            f"{method_name} is deprecated. For more info, go to "
+            f"{method_name} is deprecated. Please use the todos.* methods instead. "
+            "For more info, go to "
             "https://docs.slack.dev/changelog/2023-07-its-later-already-for-stars-and-reminders/"
         )
         warnings.warn(message)
@@ -60,5 +67,15 @@ def show_deprecation_warning_if_any(method_name: str):
         message = (
             f"{method_name} is deprecated. For more info, go to "
             "https://docs.slack.dev/changelog/2023-08-workflow-steps-from-apps-step-back/"
+        )
+        warnings.warn(message)
+
+    # 2026/08 assistant threads API deprecation
+    replacement = deprecated_methods_2026_08.get(method_name)
+    if replacement is not None:
+        message = (
+            f"{method_name} is deprecated. Please use {replacement} instead. "
+            "For more info, go to "
+            "https://docs.slack.dev/ai/migrating-to-agent-messaging#migration"
         )
         warnings.warn(message)
