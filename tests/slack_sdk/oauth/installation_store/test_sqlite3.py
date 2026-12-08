@@ -351,6 +351,27 @@ class TestSQLite3(unittest.TestCase):
         installation = store.find_installation(enterprise_id=None, team_id="T111")
         self.assertIsNone(installation)
 
+    def test_find_installation_returns_the_bot_token_saved_by_save_bot(self):
+        store = SQLite3InstallationStore(database=self.database, client_id="111.222")
+        installation = Installation(
+            app_id="A111",
+            enterprise_id="E111",
+            team_id="T111",
+            user_id="U111",
+            bot_id="B111",
+            bot_token="xoxb-old",
+            bot_scopes=["chat:write"],
+            bot_user_id="U222",
+        )
+        store.save(installation)
+
+        bot = installation.to_bot()
+        bot.bot_token = "xoxb-new"
+        store.save_bot(bot)
+
+        i = store.find_installation(enterprise_id="E111", team_id="T111", user_id="U111")
+        self.assertEqual(i.bot_token, "xoxb-new")
+
     def test_find_returns_latest_save_within_the_same_second(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
