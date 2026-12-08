@@ -6856,15 +6856,14 @@ class LegacyWebClient(LegacyBaseClient):
         https://docs.slack.dev/reference/methods/todos.update
 
         Args:
-            todo_id: The to-do to update, as returned in the `id` field of an `todos.list` entry.
+            todo_id: The to-do to update, as returned in the `id` field of a `todos.list` entry.
             status: New status for the to-do. `snoozed` also requires `date_snoozed_until`. `pending` un-completes a
               completed to-do and wakes a snoozed one. Omit to leave the status unchanged.
             title: New plain-text title, up to 500 characters. Only a manual to-do (`source_type` of `manual`) carries a
               title of its own; a message- or file-sourced to-do takes its title from the source message or file, so
               passing `title` for one returns `title_not_editable`. Omit to leave the title unchanged.
             date_due: New due date as a Unix timestamp in seconds. Pass `0` to clear the due date: the to-do stays a
-              to-do and keeps appearing in `todos.list`, just without a `date_due` (stored as `date_due` equal to
-              `date_created`). Omit to leave the due date unchanged.
+              to-do and keeps appearing in `todos.list`, just without a `date_due`. Omit to leave the due date unchanged.
             date_snoozed_until: Unix timestamp in seconds for when a snoozed to-do resurfaces. Required when `status`
               is `snoozed`. On its own, without a `status`, it re-snoozes an already snoozed to-do to a new time.
               Ignored when `status` is `pending` (which wakes the to-do) or `completed`.
