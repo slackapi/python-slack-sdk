@@ -182,7 +182,7 @@ You can deploy this project to TestPyPI using GitHub Actions.
 To deploy using GitHub Actions:
 
 1. Push your changes to a branch or tag
-2. Navigate to <https://github.com/slackapi/python-slack-sdk/actions/workflows/pypi-release.yml>
+2. Navigate to <https://github.com/slackapi/python-slack-sdk/actions/workflows/release.yml>
 3. Click on "Run workflow"
 4. Select your branch or tag from the dropdown
 5. Click "Run workflow" to build and deploy your branch to TestPyPI
@@ -195,8 +195,8 @@ Alternatively, you can deploy from your local machine with:
 
 #### Development Deployment
 
-Deploying a new version of this library to PyPI is triggered by publishing a GitHub Release.
-Before creating a new release, ensure that everything on a stable branch has
+Deploying a development version of this library to PyPI is triggered by running the release workflow on a branch.
+Before running it, ensure that everything on a stable branch has
 landed, then [run the tests](#unit-tests).
 
 1. Create the commit for the release
@@ -211,38 +211,28 @@ landed, then [run the tests](#unit-tests).
       2. `git add --all` (review files with `git status` before committing)
       3. `git commit -m 'chore(release): version 1.2.4.dev0'`
       4. `git push -u origin future-release`
-2. Create a new GitHub Release
-   1. Navigate to the [Releases page](https://github.com/slackapi/python-slack-sdk/releases).
-   2. Click the "Draft a new release" button.
-   3. Set the "Target" to the feature branch with the development changes.
-   4. Click "Tag: Select tag"
-   5. Input a new tag name manually. The tag name must match the version in `slack_sdk/version.py` prefixed with "v" (e.g., if version is `1.2.4.dev0`, enter `v1.2.4.dev0`)
-   6. Click the "Create a new tag" button. This won't create your tag immediately.
-   7. Click the "Generate release notes" button.
-   8. The release name should match the tag name!
-   9. Edit the resulting notes to ensure they have decent messaging that is understandable by non-contributors, but each commit should still have its own line.
-   10. Set this release as a pre-release.
-   11. Publish the release by clicking the "Publish release" button!
-3. Navigate to the [release workflow run](https://github.com/slackapi/python-slack-sdk/actions/workflows/pypi-release.yml). You will need to approve the deployment!
-4. After a few minutes, the corresponding version will be available on <https://pypi.org/project/slack-sdk>.
-5. (Slack Internal) Communicate the release internally
+2. Navigate to the [release workflow](https://github.com/slackapi/python-slack-sdk/actions/workflows/release.yml) and click on "Run workflow"
+   1. Select the branch with the development release from the dropdown.
+   2. Check "Publish to pypi.org instead of test.pypi.org".
+   3. Click "Run workflow". You will need to approve the deployment!
+3. After a few minutes, the corresponding version will be available on <https://pypi.org/project/slack-sdk>.
+4. (Slack Internal) Communicate the release internally
 
 #### Production Deployment
 
-Deploying a new version of this library to PyPI is triggered by publishing a GitHub Release, which the release workflow creates when the release pull request merges. Before merging it, ensure that everything on the `main` branch since the last tag is in a releasable state! At a minimum, [run the tests](#unit-tests).
+Deploying a new version of this library to PyPI is triggered by merging the release pull request. Before merging it, ensure that everything on the `main` branch since the last tag is in a releasable state! At a minimum, [run the tests](#unit-tests).
 
 1. Review the release pull request
    1. Each push to `main` with changesets opens or updates a draft pull request titled `chore: release python-slack-sdk v(the version)`. Its commit comes from `scripts/changeset_version.sh`, which bumps the version in `slack_sdk/version.py`, regenerates the API reference in `docs/reference`, and adds the changesets to `CHANGELOG.md`.
    2. Check that the `CHANGELOG.md` entry is understandable by non-contributors, with each change on its own line. Fix wording in the `.changeset` files on `main`, since each push to `main` rewrites the release pull request.
    3. Add relevant labels to the PR and add the PR to a GitHub Milestone.
    4. Mark it ready for review, and merge it after getting an approval from at least one maintainer.
-2. Merging the release pull request starts the [release workflow](https://github.com/slackapi/python-slack-sdk/actions/workflows/release.yml) on `main`, which tags `v(the version)` and creates the GitHub Release with its `CHANGELOG.md` section.
+2. Merging the release pull request starts the [release workflow](https://github.com/slackapi/python-slack-sdk/actions/workflows/release.yml) on `main`, which builds the package and publishes it to PyPI. You will need to approve the deployment!
+3. After a few minutes, the corresponding version will be available on <https://pypi.org/project/slack-sdk>. The workflow then tags `v(the version)` and creates the GitHub Release with its `CHANGELOG.md` section.
    - If the workflow tags `v(the version)` but fails to create the GitHub Release, [create it by hand](https://github.com/slackapi/python-slack-sdk/releases/new) from that tag with the version's `CHANGELOG.md` section, since rerunning the workflow won't.
-3. Publishing the GitHub Release starts the [PyPI release workflow](https://github.com/slackapi/python-slack-sdk/actions/workflows/pypi-release.yml). You will need to approve the deployment!
-4. After a few minutes, the corresponding version will be available on <https://pypi.org/project/slack-sdk>.
-    - (Slack Internal) The `notify` job in the PyPI release workflow posts the release internally. Check that the announcement appears.
-5. Close the current GitHub Milestone and create one for the next patch version.
-6. (Slack Internal) Tweet by @SlackAPI
+   - (Slack Internal) The `notify` job in the release workflow posts the release internally. Check that the announcement appears.
+4. Close the current GitHub Milestone and create one for the next patch version.
+5. (Slack Internal) Tweet by @SlackAPI
     - Not necessary for patch updates, might be needed for minor updates,
       definitely needed for major updates. Include a link to the GitHub release
 
