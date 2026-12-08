@@ -6843,6 +6843,46 @@ class LegacyWebClient(LegacyBaseClient):
         )
         return self.api_call("todos.list", params=kwargs)
 
+    def todos_update(
+        self,
+        *,
+        todo_id: str,
+        status: Optional[str] = None,
+        title: Optional[str] = None,
+        date_due: Optional[int] = None,
+        date_snoozed_until: Optional[int] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Updates one of the user's to-dos: mark it complete, reschedule it, snooze it, or retitle a manual to-do.
+
+        A Salesforce task to-do can only be snoozed or woken with this method.
+
+        https://docs.slack.dev/reference/methods/todos.update
+
+        Args:
+            todo_id: The to-do to update, as returned in the `id` field of a `todos.list` entry.
+            status: New status for the to-do. `snoozed` also requires `date_snoozed_until`. `pending` un-completes a
+              completed to-do and wakes a snoozed one. Omit to leave the status unchanged.
+            title: New plain-text title, up to 500 characters. Only a manual to-do (`source_type` of `manual`) carries a
+              title of its own; a message- or file-sourced to-do takes its title from the source message or file, so
+              passing `title` for one returns `title_not_editable`. Omit to leave the title unchanged.
+            date_due: New due date as a Unix timestamp in seconds. Pass `0` to clear the due date: the to-do stays a
+              to-do and keeps appearing in `todos.list`, just without a `date_due`. Omit to leave the due date unchanged.
+            date_snoozed_until: Unix timestamp in seconds for when a snoozed to-do resurfaces. Required when `status`
+              is `snoozed`. On its own, without a `status`, it re-snoozes an already snoozed to-do to a new time.
+              Ignored when `status` is `pending` (which wakes the to-do) or `completed`.
+        """
+        kwargs.update(
+            {
+                "todo_id": todo_id,
+                "status": status,
+                "title": title,
+                "date_due": date_due,
+                "date_snoozed_until": date_snoozed_until,
+            }
+        )
+        return self.api_call("todos.update", params=kwargs)
+
     def usergroups_create(
         self,
         *,
