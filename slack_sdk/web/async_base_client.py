@@ -110,6 +110,7 @@ class AsyncBaseClient:
         json: Optional[dict] = None,
         headers: Optional[dict] = None,
         auth: Optional[dict] = None,
+        include_client_token: bool = True,
     ) -> AsyncSlackResponse:
         """Create a request and execute the API call to Slack.
 
@@ -129,6 +130,7 @@ class AsyncBaseClient:
                 e.g. {'key1': 'value1', 'key2': 'value2'}
             headers (dict): Additional request headers
             auth (dict): A dictionary that consists of client_id and client_secret
+            include_client_token (bool): Whether to include the client's token in the request. Defaults to True.
 
         Returns:
             (AsyncSlackResponse)
@@ -156,7 +158,7 @@ class AsyncBaseClient:
         headers = headers or {}
         headers.update(self.headers)
         req_args = _build_req_args(
-            token=self.token,
+            token=self.token if include_client_token else None,
             http_verb=http_verb,
             files=files,  # type: ignore[arg-type]
             data=data,  # type: ignore[arg-type]

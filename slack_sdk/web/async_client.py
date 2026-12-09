@@ -5549,11 +5549,12 @@ class AsyncWebClient(AsyncBaseClient):
             kwargs.update({"refresh_token": refresh_token})
         if client_secret is None:
             kwargs.update({"client_id": client_id})
-            return await self.api_call("oauth.v2.access", data=kwargs)
+            return await self.api_call("oauth.v2.access", data=kwargs, include_client_token=False)
         return await self.api_call(
             "oauth.v2.access",
             data=kwargs,
             auth={"client_id": client_id, "client_secret": client_secret},
+            include_client_token=False,
         )
 
     async def oauth_access(
@@ -5632,11 +5633,12 @@ class AsyncWebClient(AsyncBaseClient):
         )
         if client_secret is None:
             kwargs.update({"client_id": client_id})
-            return await self.api_call("oauth.v2.user.access", data=kwargs)
+            return await self.api_call("oauth.v2.user.access", data=kwargs, include_client_token=False)
         return await self.api_call(
             "oauth.v2.user.access",
             data=kwargs,
             auth={"client_id": client_id, "client_secret": client_secret},
+            include_client_token=False,
         )
 
     async def openid_connect_token(

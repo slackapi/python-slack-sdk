@@ -115,6 +115,7 @@ class BaseClient:
         json: Optional[dict] = None,
         headers: Optional[dict] = None,
         auth: Optional[dict] = None,
+        include_client_token: bool = True,
     ) -> SlackResponse:
         """Create a request and execute the API call to Slack.
 
@@ -134,6 +135,7 @@ class BaseClient:
                 e.g. {'key1': 'value1', 'key2': 'value2'}
             headers (dict): Additional request headers
             auth (dict): A dictionary that consists of client_id and client_secret
+            include_client_token (bool): Whether to include the client's token in the request. Defaults to True.
 
         Returns:
             (SlackResponse)
@@ -152,7 +154,7 @@ class BaseClient:
         headers = headers or {}
         headers.update(self.headers)
         req_args = _build_req_args(
-            token=self.token,
+            token=self.token if include_client_token else None,
             http_verb=http_verb,
             files=files,  # type: ignore[arg-type]
             data=data,  # type: ignore[arg-type]
@@ -286,7 +288,7 @@ class BaseClient:
                         request_data.update({k: v})
 
             request_headers = self._build_urllib_request_headers(
-                token=token or self.token,  # type: ignore[arg-type]
+                token=token,
                 has_json=json_body is not None,
                 has_files=files is not None,
                 additional_headers=additional_headers,
@@ -563,7 +565,7 @@ class BaseClient:
         raise SlackRequestError(f"Invalid URL detected: {url}")
 
     def _build_urllib_request_headers(
-        self, token: str, has_json: bool, has_files: bool, additional_headers: dict
+        self, token: Optional[str], has_json: bool, has_files: bool, additional_headers: dict
     ) -> Dict[str, str]:
         headers = {"Content-Type": "application/x-www-form-urlencoded"}
         headers.update(self.headers)

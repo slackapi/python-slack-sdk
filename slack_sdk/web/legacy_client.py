@@ -5474,11 +5474,12 @@ class LegacyWebClient(LegacyBaseClient):
             kwargs.update({"refresh_token": refresh_token})
         if client_secret is None:
             kwargs.update({"client_id": client_id})
-            return self.api_call("oauth.v2.access", data=kwargs)
+            return self.api_call("oauth.v2.access", data=kwargs, include_client_token=False)
         return self.api_call(
             "oauth.v2.access",
             data=kwargs,
             auth={"client_id": client_id, "client_secret": client_secret},
+            include_client_token=False,
         )
 
     def oauth_access(
@@ -5557,11 +5558,12 @@ class LegacyWebClient(LegacyBaseClient):
         )
         if client_secret is None:
             kwargs.update({"client_id": client_id})
-            return self.api_call("oauth.v2.user.access", data=kwargs)
+            return self.api_call("oauth.v2.user.access", data=kwargs, include_client_token=False)
         return self.api_call(
             "oauth.v2.user.access",
             data=kwargs,
             auth={"client_id": client_id, "client_secret": client_secret},
+            include_client_token=False,
         )
 
     def openid_connect_token(

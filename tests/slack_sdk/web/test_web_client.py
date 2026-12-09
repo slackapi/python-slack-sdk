@@ -135,14 +135,14 @@ class TestWebClient(unittest.TestCase):
             )
 
     def test_issue_690_oauth_v2_access(self):
-        self.client.token = ""
+        self.client.token = "xoxb-stale-example"
         resp = self.client.oauth_v2_access(client_id="111.222", client_secret="secret", code="codeeeeeeeeee")
         self.assertIsNone(resp["error"])
         with self.assertRaises(err.SlackApiError):
             self.client.oauth_v2_access(client_id="999.999", client_secret="secret", code="codeeeeeeeeee")
 
     def test_oauth_v2_access_without_client_secret(self):
-        self.client.token = ""
+        self.client.token = "xoxb-stale-example"
         resp = self.client.oauth_v2_access(client_id="111.222", code="codeeeeeeeeee", code_verifier="secret12345")
         self.assertIsNone(resp["error"])
         self.assertEqual(
@@ -150,9 +150,10 @@ class TestWebClient(unittest.TestCase):
             resp.req_args["params"],
         )
         self.assertNotIn("Authorization", resp.req_args["headers"])
+        self.assertEqual("xoxb-stale-example", self.client.token)
 
     def test_oauth_v2_user_access(self):
-        self.client.token = ""
+        self.client.token = "xoxb-stale-example"
         resp = self.client.oauth_v2_user_access(
             client_id="111.222",
             client_secret="secret",
@@ -186,14 +187,30 @@ class TestWebClient(unittest.TestCase):
             self.client.oauth_v2_user_access(client_id="999.999", client_secret="secret", code="codeeeeeeeeee")
 
     def test_oauth_v2_user_access_without_client_secret(self):
-        self.client.token = ""
-        resp = self.client.oauth_v2_user_access(client_id="111.222", code="codeeeeeeeeee", code_verifier="secret12345")
-        self.assertIsNone(resp["error"])
-        self.assertEqual(
-            {"code": "codeeeeeeeeee", "code_verifier": "secret12345", "client_id": "111.222"},
-            resp.req_args["params"],
-        )
-        self.assertNotIn("Authorization", resp.req_args["headers"])
+        for token in (None, "xoxb-api_test"):
+            for params in (
+                {"code": "codeeeeeeeeee", "code_verifier": "secret12345"},
+                {"grant_type": "refresh_token", "refresh_token": "xoxe-1-abcdefg"},
+            ):
+                with self.subTest(token=token, params=params):
+                    self.client.token = token
+                    resp = self.client.oauth_v2_user_access(client_id="111.222", **params)
+                    self.assertIsNone(resp["error"])
+                    self.assertEqual({"client_id": "111.222", **params}, resp.req_args["params"])
+                    self.assertNotIn("Authorization", resp.req_args["headers"])
+                    self.assertEqual(token, self.client.token)
+
+    def test_api_call_without_client_token_preserves_explicit_auth(self):
+        for request in (
+            {"params": {"token": "xoxb-api_test"}},
+            {"json": {"token": "xoxb-api_test"}},
+            {"headers": {"Authorization": "Bearer xoxb-api_test"}},
+        ):
+            with self.subTest(request=request):
+                resp = self.client.api_call("api.test", include_client_token=False, **request)
+                self.assertTrue(resp["ok"])
+                self.assertEqual("Bearer xoxb-api_test", resp.req_args["headers"]["Authorization"])
+        self.assertTrue(self.client.api_test()["ok"])
 
     def test_issue_690_oauth_access(self):
         self.client.token = ""
