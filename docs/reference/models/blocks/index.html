@@ -454,13 +454,13 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         self.value = value
         self.name = TextObject.parse(name, default_type=PlainTextObject.type)
         self.is_connected = is_connected
-        self.description = TextObject.parse(description, default_type=PlainTextObject.type)  # type: ignore[arg-type]
+        self.description = TextObject.parse(description, default_type=PlainTextObject.type)
         self.icon_url = icon_url
         self.auth_url = auth_url
         self.disconnect_url = disconnect_url
-        self.connected_identity = TextObject.parse(connected_identity, default_type=PlainTextObject.type)  # type: ignore[arg-type]
-        self.connected_context = TextObject.parse(connected_context, default_type=PlainTextObject.type)  # type: ignore[arg-type]
-        self.accessory = BlockElement.parse(accessory)  # type: ignore[arg-type]
+        self.connected_identity = TextObject.parse(connected_identity, default_type=PlainTextObject.type)
+        self.connected_context = TextObject.parse(connected_context, default_type=PlainTextObject.type)
+        self.accessory = BlockElement.parse(accessory)
         self.fallback = Block.parse_all(fallback) if fallback is not None else None
 
     @JsonValidator(&#34;value attribute must be specified&#34;)
@@ -683,7 +683,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         return self.block_id is None or len(self.block_id) &lt;= self.block_id_max_length
 
     @classmethod
-    def parse(cls, block: Union[dict, &#34;Block&#34;]) -&gt; Optional[&#34;Block&#34;]:
+    def parse(cls, block: Optional[Union[dict, &#34;Block&#34;]]) -&gt; Optional[&#34;Block&#34;]:
         if block is None:
             return None
         elif isinstance(block, Block):
@@ -796,7 +796,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 <h3>Static methods</h3>
 <dl>
 <dt id="slack_sdk.models.blocks.Block.parse"><code class="name flex">
-<span>def <span class="ident">parse</span></span>(<span>block: dict | <a title="slack_sdk.models.blocks.Block" href="#slack_sdk.models.blocks.Block">Block</a>) ‑> <a title="slack_sdk.models.blocks.blocks.Block" href="blocks.html#slack_sdk.models.blocks.blocks.Block">Block</a> | None</span>
+<span>def <span class="ident">parse</span></span>(<span>block: dict | <a title="slack_sdk.models.blocks.Block" href="#slack_sdk.models.blocks.Block">Block</a> | None) ‑> <a title="slack_sdk.models.blocks.blocks.Block" href="blocks.html#slack_sdk.models.blocks.blocks.Block">Block</a> | None</span>
 </code></dt>
 <dd>
 <div class="desc"></div>
@@ -875,7 +875,9 @@ def subtype(self) -&gt; Optional[str]:
         show_unknown_key_warning(self, others)
 
     @classmethod
-    def parse(cls, block_element: Union[dict, &#34;BlockElement&#34;]) -&gt; Optional[Union[&#34;BlockElement&#34;, TextObject]]:
+    def parse(
+        cls, block_element: Optional[Union[dict, &#34;BlockElement&#34;, TextObject]]
+    ) -&gt; Optional[Union[&#34;BlockElement&#34;, TextObject]]:
         if block_element is None:
             return None
         elif isinstance(block_element, dict):
@@ -898,7 +900,7 @@ def subtype(self) -&gt; Optional[str]:
     def parse_all(
         cls, block_elements: Sequence[Union[dict, &#34;BlockElement&#34;, TextObject]]
     ) -&gt; List[Union[&#34;BlockElement&#34;, TextObject]]:
-        return [cls.parse(e) for e in block_elements or []]  # type: ignore[arg-type, misc]
+        return [cls.parse(e) for e in block_elements or []]  # type: ignore[misc]
 
     @classmethod
     def _get_sub_block_elements(cls: Type[&#34;BlockElement&#34;]) -&gt; Iterator[Type[&#34;BlockElement&#34;]]:
@@ -935,7 +937,7 @@ def subtype(self) -&gt; Optional[str]:
 <h3>Static methods</h3>
 <dl>
 <dt id="slack_sdk.models.blocks.BlockElement.parse"><code class="name flex">
-<span>def <span class="ident">parse</span></span>(<span>block_element: dict | <a title="slack_sdk.models.blocks.BlockElement" href="#slack_sdk.models.blocks.BlockElement">BlockElement</a>) ‑> <a title="slack_sdk.models.blocks.block_elements.BlockElement" href="block_elements.html#slack_sdk.models.blocks.block_elements.BlockElement">BlockElement</a> | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None</span>
+<span>def <span class="ident">parse</span></span>(<span>block_element: dict | <a title="slack_sdk.models.blocks.BlockElement" href="#slack_sdk.models.blocks.BlockElement">BlockElement</a> | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None) ‑> <a title="slack_sdk.models.blocks.block_elements.BlockElement" href="block_elements.html#slack_sdk.models.blocks.block_elements.BlockElement">BlockElement</a> | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None</span>
 </code></dt>
 <dd>
 <div class="desc"></div>
@@ -1064,7 +1066,7 @@ def subtype(self) -&gt; Optional[str]:
         self.url = url
         self.value = value
         self.style = style
-        self.confirm = ConfirmObject.parse(confirm)  # type: ignore[arg-type]
+        self.confirm = ConfirmObject.parse(confirm)
         self.accessibility_label = accessibility_label
         self.agent_prompt = agent_prompt
         self.agent_prompt_display = agent_prompt_display
@@ -1331,9 +1333,9 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 
         self.hero_image = hero_image
         self.icon = icon
-        self.title = TextObject.parse(title, default_type=MarkdownTextObject.type)  # type: ignore[arg-type]
-        self.subtitle = TextObject.parse(subtitle, default_type=MarkdownTextObject.type)  # type: ignore[arg-type]
-        self.body = TextObject.parse(body, default_type=MarkdownTextObject.type)  # type: ignore[arg-type]
+        self.title = TextObject.parse(title, default_type=MarkdownTextObject.type)
+        self.subtitle = TextObject.parse(subtitle, default_type=MarkdownTextObject.type)
+        self.body = TextObject.parse(body, default_type=MarkdownTextObject.type)
         self.actions = BlockElement.parse_all(actions) if actions else None
 
     @JsonValidator(&#34;At least one of hero_image, title, actions, or body is required&#34;)
@@ -1591,8 +1593,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -1725,8 +1727,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -1854,7 +1856,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -1948,7 +1950,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
     deny_max_length = 30
 
     @classmethod
-    def parse(cls, confirm: Union[&#34;ConfirmObject&#34;, Dict[str, Any]]):
+    def parse(cls, confirm: Optional[Union[&#34;ConfirmObject&#34;, Dict[str, Any]]]):
         if confirm:
             if isinstance(confirm, ConfirmObject):
                 return confirm
@@ -2072,7 +2074,7 @@ offering a confirm and deny button.
 <h3>Static methods</h3>
 <dl>
 <dt id="slack_sdk.models.blocks.ConfirmObject.parse"><code class="name flex">
-<span>def <span class="ident">parse</span></span>(<span>confirm: <a title="slack_sdk.models.blocks.ConfirmObject" href="#slack_sdk.models.blocks.ConfirmObject">ConfirmObject</a> | Dict[str, Any])</span>
+<span>def <span class="ident">parse</span></span>(<span>confirm: <a title="slack_sdk.models.blocks.ConfirmObject" href="#slack_sdk.models.blocks.ConfirmObject">ConfirmObject</a> | Dict[str, Any] | None)</span>
 </code></dt>
 <dd>
 <div class="desc"></div>
@@ -2599,7 +2601,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         self.exclude_external_shared_channels = exclude_external_shared_channels
 
     @classmethod
-    def parse(cls, filter: Union[dict, &#34;ConversationFilter&#34;]):
+    def parse(cls, filter: Optional[Union[dict, &#34;ConversationFilter&#34;]]):
         if filter is None:
             return None
         elif isinstance(filter, ConversationFilter):
@@ -2647,7 +2649,7 @@ from conversation lists. Defaults to false.</dd>
 <h3>Static methods</h3>
 <dl>
 <dt id="slack_sdk.models.blocks.ConversationFilter.parse"><code class="name flex">
-<span>def <span class="ident">parse</span></span>(<span>filter: dict | <a title="slack_sdk.models.blocks.ConversationFilter" href="#slack_sdk.models.blocks.ConversationFilter">ConversationFilter</a>)</span>
+<span>def <span class="ident">parse</span></span>(<span>filter: dict | <a title="slack_sdk.models.blocks.ConversationFilter" href="#slack_sdk.models.blocks.ConversationFilter">ConversationFilter</a> | None)</span>
 </code></dt>
 <dd>
 <div class="desc"></div>
@@ -2728,8 +2730,8 @@ from conversation lists. Defaults to false.</dd>
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -2737,7 +2739,7 @@ from conversation lists. Defaults to false.</dd>
         self.initial_conversations = initial_conversations
         self.max_selected_items = max_selected_items
         self.default_to_current_conversation = default_to_current_conversation
-        self.filter = ConversationFilter.parse(filter)  # type: ignore[arg-type]</code></pre>
+        self.filter = ConversationFilter.parse(filter)</code></pre>
 </details>
 <div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
 <p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p>
@@ -2890,8 +2892,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -3174,8 +3176,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -3308,7 +3310,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -3512,7 +3514,7 @@ If a message is updated, use a new block_id.</dd>
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -3648,8 +3650,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -3790,8 +3792,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -3891,7 +3893,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
     value_max_length = 2000
 
     @classmethod
-    def parse(cls, feedback_button: Union[&#34;FeedbackButtonObject&#34;, Dict[str, Any]]):
+    def parse(cls, feedback_button: Optional[Union[&#34;FeedbackButtonObject&#34;, Dict[str, Any]]]):
         if feedback_button:
             if isinstance(feedback_button, FeedbackButtonObject):
                 return feedback_button
@@ -3981,7 +3983,7 @@ screen readers instead of the button <code>text</code> object.</dd>
 <h3>Static methods</h3>
 <dl>
 <dt id="slack_sdk.models.blocks.FeedbackButtonObject.parse"><code class="name flex">
-<span>def <span class="ident">parse</span></span>(<span>feedback_button: <a title="slack_sdk.models.blocks.FeedbackButtonObject" href="#slack_sdk.models.blocks.FeedbackButtonObject">FeedbackButtonObject</a> | Dict[str, Any])</span>
+<span>def <span class="ident">parse</span></span>(<span>feedback_button: <a title="slack_sdk.models.blocks.FeedbackButtonObject" href="#slack_sdk.models.blocks.FeedbackButtonObject">FeedbackButtonObject</a> | Dict[str, Any] | None)</span>
 </code></dt>
 <dd>
 <div class="desc"></div>
@@ -4255,7 +4257,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(type=self.type, block_id=block_id)
         show_unknown_key_warning(self, others)
 
-        self.text = TextObject.parse(text, default_type=PlainTextObject.type)  # type: ignore[arg-type]
+        self.text = TextObject.parse(text, default_type=PlainTextObject.type)
 
     @JsonValidator(&#34;text attribute must be specified&#34;)
     def _validate_text(self):
@@ -4772,7 +4774,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 
         self.label = TextObject.parse(label, default_type=PlainTextObject.type)
         self.element = BlockElement.parse(element)  # type: ignore[arg-type]
-        self.hint = TextObject.parse(hint, default_type=PlainTextObject.type)  # type: ignore[arg-type]
+        self.hint = TextObject.parse(hint, default_type=PlainTextObject.type)
         self.dispatch_action = dispatch_action
         self.optional = optional
 
@@ -4913,8 +4915,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         # It&#39;s fine to pass any kwargs to the held dict here although the class does not do any validation.
         # show_unknown_key_warning(self, others)
 
-        self.placeholder = TextObject.parse(placeholder)  # type: ignore[arg-type]
-        self.confirm = ConfirmObject.parse(confirm)  # type: ignore[arg-type]
+        self.placeholder = TextObject.parse(placeholder)
+        self.confirm = ConfirmObject.parse(confirm)
         self.focus_on_load = focus_on_load
 
     @JsonValidator(f&#34;placeholder attribute cannot exceed {placeholder_max_length} characters&#34;)
@@ -5550,7 +5552,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -5972,7 +5974,7 @@ correct shape.</p></div>
             options: A list of no more than 100 Option objects.
         &#34;&#34;&#34;  # noqa prevent flake8 blowing up on the long URL
         # default_type=PlainTextObject.type is for backward-compatibility
-        self._label: Optional[TextObject] = TextObject.parse(label, default_type=PlainTextObject.type)  # type: ignore[arg-type] # noqa: E501
+        self._label: Optional[TextObject] = TextObject.parse(label, default_type=PlainTextObject.type)
         self.label: Optional[str] = self._label.text if self._label else None
         self.options = Option.parse_all(options)  # compatible with version 2.5
         show_unknown_key_warning(self, others)
@@ -6138,7 +6140,7 @@ correct shape.</p></div>
         show_unknown_key_warning(self, others)
 
         self.options = options
-        self.confirm = ConfirmObject.parse(confirm)  # type: ignore[arg-type]
+        self.confirm = ConfirmObject.parse(confirm)
 
     @JsonValidator(f&#34;options attribute must have between {options_min_length} and {options_max_length} items&#34;)
     def _validate_options_length(self) -&gt; bool:
@@ -6273,7 +6275,7 @@ after a menu item is selected.</dd>
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -6654,7 +6656,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -7409,7 +7411,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -7815,7 +7817,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(type=self.type, block_id=block_id)
         show_unknown_key_warning(self, others)
 
-        self.text = TextObject.parse(text)  # type: ignore[arg-type]
+        self.text = TextObject.parse(text)
         field_objects = []
         for f in fields or []:
             if isinstance(f, str):
@@ -7832,7 +7834,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
             else:
                 self.logger.warning(f&#34;Unsupported field detected and skipped: {f}&#34;)
         self.fields = field_objects
-        self.accessory = BlockElement.parse(accessory)  # type: ignore[arg-type]
+        self.accessory = BlockElement.parse(accessory)
         self.expand = expand
 
     @JsonValidator(&#34;text or fields attribute must be specified&#34;)
@@ -7984,8 +7986,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -8155,8 +8157,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -8327,8 +8329,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -8814,7 +8816,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
     @classmethod
     def parse(
         cls,
-        text: Union[str, Dict[str, Any], &#34;TextObject&#34;],
+        text: Optional[Union[str, Dict[str, Any], &#34;TextObject&#34;]],
         default_type: str = &#34;mrkdwn&#34;,
     ) -&gt; Optional[&#34;TextObject&#34;]:
         if not text:
@@ -8880,7 +8882,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 <h3>Static methods</h3>
 <dl>
 <dt id="slack_sdk.models.blocks.TextObject.parse"><code class="name flex">
-<span>def <span class="ident">parse</span></span>(<span>text: str | Dict[str, Any] | <a title="slack_sdk.models.blocks.TextObject" href="#slack_sdk.models.blocks.TextObject">TextObject</a>,<br>default_type: str = 'mrkdwn') ‑> <a title="slack_sdk.models.blocks.basic_components.TextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None</span>
+<span>def <span class="ident">parse</span></span>(<span>text: str | Dict[str, Any] | <a title="slack_sdk.models.blocks.TextObject" href="#slack_sdk.models.blocks.TextObject">TextObject</a> | None,<br>default_type: str = 'mrkdwn') ‑> <a title="slack_sdk.models.blocks.basic_components.TextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None</span>
 </code></dt>
 <dd>
 <div class="desc"></div>
@@ -8965,8 +8967,8 @@ def subtype(self) -&gt; Optional[str]:
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -9105,7 +9107,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -9335,8 +9337,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -9463,8 +9465,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -9615,9 +9617,9 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         self.alt_text = alt_text
         self.video_url = video_url
         self.thumbnail_url = thumbnail_url
-        self.title = TextObject.parse(title, default_type=PlainTextObject.type)  # type: ignore[arg-type]
+        self.title = TextObject.parse(title, default_type=PlainTextObject.type)
         self.title_url = title_url
-        self.description = TextObject.parse(description, default_type=PlainTextObject.type)  # type: ignore[arg-type]
+        self.description = TextObject.parse(description, default_type=PlainTextObject.type)
         self.provider_icon_url = provider_icon_url
         self.provider_name = provider_name
         self.author_name = author_name

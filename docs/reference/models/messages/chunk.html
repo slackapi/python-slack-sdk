@@ -147,7 +147,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         self.type = type
 
     @classmethod
-    def parse(cls, chunk: Union[Dict, &#34;Chunk&#34;]) -&gt; Optional[&#34;Chunk&#34;]:
+    def parse(cls, chunk: Optional[Union[Dict, &#34;Chunk&#34;]]) -&gt; Optional[&#34;Chunk&#34;]:
         if chunk is None:
             return None
         elif isinstance(chunk, Chunk):
@@ -198,7 +198,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 <h3>Static methods</h3>
 <dl>
 <dt id="slack_sdk.models.messages.chunk.Chunk.parse"><code class="name flex">
-<span>def <span class="ident">parse</span></span>(<span>chunk: Dict | <a title="slack_sdk.models.messages.chunk.Chunk" href="#slack_sdk.models.messages.chunk.Chunk">Chunk</a>) ‑> <a title="slack_sdk.models.messages.chunk.Chunk" href="#slack_sdk.models.messages.chunk.Chunk">Chunk</a> | None</span>
+<span>def <span class="ident">parse</span></span>(<span>chunk: Dict | <a title="slack_sdk.models.messages.chunk.Chunk" href="#slack_sdk.models.messages.chunk.Chunk">Chunk</a> | None) ‑> <a title="slack_sdk.models.messages.chunk.Chunk" href="#slack_sdk.models.messages.chunk.Chunk">Chunk</a> | None</span>
 </code></dt>
 <dd>
 <div class="desc"></div>
