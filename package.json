@@ -1,6 +1,6 @@
 {
   "name": "python-slack-sdk",
-  "version": "3.49.0",
+  "version": "3.50.0",
   "private": true,
   "engines": {
     "node": ">=24"

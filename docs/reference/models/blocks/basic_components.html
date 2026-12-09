@@ -140,7 +140,7 @@ el.replaceWith(d);
     deny_max_length = 30
 
     @classmethod
-    def parse(cls, confirm: Union[&#34;ConfirmObject&#34;, Dict[str, Any]]):
+    def parse(cls, confirm: Optional[Union[&#34;ConfirmObject&#34;, Dict[str, Any]]]):
         if confirm:
             if isinstance(confirm, ConfirmObject):
                 return confirm
@@ -264,7 +264,7 @@ offering a confirm and deny button.
 <h3>Static methods</h3>
 <dl>
 <dt id="slack_sdk.models.blocks.basic_components.ConfirmObject.parse"><code class="name flex">
-<span>def <span class="ident">parse</span></span>(<span>confirm: <a title="slack_sdk.models.blocks.basic_components.ConfirmObject" href="#slack_sdk.models.blocks.basic_components.ConfirmObject">ConfirmObject</a> | Dict[str, Any])</span>
+<span>def <span class="ident">parse</span></span>(<span>confirm: <a title="slack_sdk.models.blocks.basic_components.ConfirmObject" href="#slack_sdk.models.blocks.basic_components.ConfirmObject">ConfirmObject</a> | Dict[str, Any] | None)</span>
 </code></dt>
 <dd>
 <div class="desc"></div>
@@ -353,7 +353,7 @@ def title_length(self) -&gt; bool:
     attributes = {&#34;trigger_actions_on&#34;}
 
     @classmethod
-    def parse(cls, config: Union[&#34;DispatchActionConfig&#34;, Dict[str, Any]]):
+    def parse(cls, config: Optional[Union[&#34;DispatchActionConfig&#34;, Dict[str, Any]]]):
         if config:
             if isinstance(config, DispatchActionConfig):
                 return config
@@ -400,7 +400,7 @@ def title_length(self) -&gt; bool:
 <h3>Static methods</h3>
 <dl>
 <dt id="slack_sdk.models.blocks.basic_components.DispatchActionConfig.parse"><code class="name flex">
-<span>def <span class="ident">parse</span></span>(<span>config: <a title="slack_sdk.models.blocks.basic_components.DispatchActionConfig" href="#slack_sdk.models.blocks.basic_components.DispatchActionConfig">DispatchActionConfig</a> | Dict[str, Any])</span>
+<span>def <span class="ident">parse</span></span>(<span>config: <a title="slack_sdk.models.blocks.basic_components.DispatchActionConfig" href="#slack_sdk.models.blocks.basic_components.DispatchActionConfig">DispatchActionConfig</a> | Dict[str, Any] | None)</span>
 </code></dt>
 <dd>
 <div class="desc"></div>
@@ -433,7 +433,7 @@ def title_length(self) -&gt; bool:
     value_max_length = 2000
 
     @classmethod
-    def parse(cls, feedback_button: Union[&#34;FeedbackButtonObject&#34;, Dict[str, Any]]):
+    def parse(cls, feedback_button: Optional[Union[&#34;FeedbackButtonObject&#34;, Dict[str, Any]]]):
         if feedback_button:
             if isinstance(feedback_button, FeedbackButtonObject):
                 return feedback_button
@@ -523,7 +523,7 @@ screen readers instead of the button <code>text</code> object.</dd>
 <h3>Static methods</h3>
 <dl>
 <dt id="slack_sdk.models.blocks.basic_components.FeedbackButtonObject.parse"><code class="name flex">
-<span>def <span class="ident">parse</span></span>(<span>feedback_button: <a title="slack_sdk.models.blocks.basic_components.FeedbackButtonObject" href="#slack_sdk.models.blocks.basic_components.FeedbackButtonObject">FeedbackButtonObject</a> | Dict[str, Any])</span>
+<span>def <span class="ident">parse</span></span>(<span>feedback_button: <a title="slack_sdk.models.blocks.basic_components.FeedbackButtonObject" href="#slack_sdk.models.blocks.basic_components.FeedbackButtonObject">FeedbackButtonObject</a> | Dict[str, Any] | None)</span>
 </code></dt>
 <dd>
 <div class="desc"></div>
@@ -1076,7 +1076,7 @@ correct shape.</p></div>
             options: A list of no more than 100 Option objects.
         &#34;&#34;&#34;  # noqa prevent flake8 blowing up on the long URL
         # default_type=PlainTextObject.type is for backward-compatibility
-        self._label: Optional[TextObject] = TextObject.parse(label, default_type=PlainTextObject.type)  # type: ignore[arg-type] # noqa: E501
+        self._label: Optional[TextObject] = TextObject.parse(label, default_type=PlainTextObject.type)
         self.label: Optional[str] = self._label.text if self._label else None
         self.options = Option.parse_all(options)  # compatible with version 2.5
         show_unknown_key_warning(self, others)
@@ -1699,7 +1699,7 @@ Defaults to false if not defined.</dd>
     @classmethod
     def parse(
         cls,
-        text: Union[str, Dict[str, Any], &#34;TextObject&#34;],
+        text: Optional[Union[str, Dict[str, Any], &#34;TextObject&#34;]],
         default_type: str = &#34;mrkdwn&#34;,
     ) -&gt; Optional[&#34;TextObject&#34;]:
         if not text:
@@ -1765,7 +1765,7 @@ Defaults to false if not defined.</dd>
 <h3>Static methods</h3>
 <dl>
 <dt id="slack_sdk.models.blocks.basic_components.TextObject.parse"><code class="name flex">
-<span>def <span class="ident">parse</span></span>(<span>text: str | Dict[str, Any] | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a>,<br>default_type: str = 'mrkdwn') ‑> <a title="slack_sdk.models.blocks.basic_components.TextObject" href="#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None</span>
+<span>def <span class="ident">parse</span></span>(<span>text: str | Dict[str, Any] | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None,<br>default_type: str = 'mrkdwn') ‑> <a title="slack_sdk.models.blocks.basic_components.TextObject" href="#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None</span>
 </code></dt>
 <dd>
 <div class="desc"></div>
