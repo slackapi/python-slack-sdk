@@ -478,6 +478,11 @@ class OptionTests(unittest.TestCase):
         expected = {"text": "an option", "value": "option_1"}
         self.assertDictEqual(expected, self.common.to_dict("action"))
 
+    def test_text_is_used_as_label_in_dialog_and_action_style_json(self):
+        option = Option(text="an option", value="option_1")
+        self.assertDictEqual({"label": "an option", "value": "option_1"}, option.to_dict("dialog"))
+        self.assertDictEqual({"text": "an option", "value": "option_1"}, option.to_dict("action"))
+
     def test_from_single_value(self):
         option = Option(label="option_1", value="option_1")
         self.assertDictEqual(

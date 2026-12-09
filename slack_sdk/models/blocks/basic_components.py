@@ -403,12 +403,14 @@ class Option(JsonObject):
         correct shape.
         """
         self.validate_json()
+        # an Option built with text instead of label still needs a label in the legacy formats
+        label = self.label if self.label is not None else self.text
         if option_type == "dialog":
-            return {"label": self.label, "value": self.value}
+            return {"label": label, "value": self.value}
         elif option_type == "action" or option_type == "attachment":
             # "action" can be confusing but it means a legacy message action in attachments
             # we don't remove the type name for backward compatibility though
-            json: Dict[str, Any] = {"text": self.label, "value": self.value}
+            json: Dict[str, Any] = {"text": label, "value": self.value}
             if self.description is not None:
                 json["description"] = self.description
             return json
