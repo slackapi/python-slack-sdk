@@ -273,7 +273,8 @@ Defined in `.github/workflows/ci-build.yml`, runs on push to `main`, all PRs, an
 2. Run code generation: `python scripts/codegen.py --path .`
 3. Run formatter: `./scripts/format.sh`
 4. Add tests in `tests/slack_sdk/web/`
-5. Validate: `./scripts/run_validation.sh`
+5. Add a changeset in `.changeset/` (e.g., `"python-slack-sdk": minor` and "Adds the [`{method.name}`](https://docs.slack.dev/reference/methods/{method.name}) method.")
+6. Validate: `./scripts/run_validation.sh`
 
 ### Adding a New Feature to a Non-Web Module
 
@@ -294,11 +295,10 @@ See [`slack_sdk/models/AGENTS.md`](slack_sdk/models/AGENTS.md) for detailed step
 
 ## Versioning & Releases
 
-- Use the new version mentioned by the maintainer; if they do not provide it, prompt them for it.
+- **Changesets**: A pull request with a change that affects developers adds a `.changeset/<name>.md` file with `"python-slack-sdk": patch|minor|major` frontmatter and one release-notes sentence that links each Web API method to its docs.slack.dev reference page. Docs, tests and CI changes usually don't need one. See `.github/maintainers_guide.md` "Updating changesets".
 - Ensure the new version follows [Semantic Versioning](http://semver.org/) via [PEP 440](https://peps.python.org/pep-0440/)
-- Version lives in `slack_sdk/version.py` and is dynamically read by `pyproject.toml`
-- Releases are triggered by publishing a GitHub Release, which triggers the PyPI deployment workflow; the maintainer will take care of this
-- Commit message format for releases: `chore(release): version X.Y.Z`
+- Version lives in `slack_sdk/version.py` and is dynamically read by `pyproject.toml`; the private `package.json` holds the same version for Changesets
+- Each push to `main` with changesets opens or updates a draft release pull request, `chore: release python-slack-sdk vX.Y.Z`, whose commit comes from `scripts/changeset_version.sh` (`changeset version`, the lockfile sync, `slack_sdk/version.py` and the API reference). Merging it runs the [release workflow](.github/workflows/pypi-release.yml), which publishes to PyPI once the `pypi` deployment is approved, then tags `vX.Y.Z`, creates the GitHub Release and posts the release announcement; the maintainer will take care of this. Running that workflow by hand on a branch publishes to TestPyPI, or to PyPI for a development release
 
 ## Dependencies
 

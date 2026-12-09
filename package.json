@@ -1,0 +1,11 @@
+{
+  "name": "python-slack-sdk",
+  "version": "3.49.0",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^3.1.0"
+  }
+}
