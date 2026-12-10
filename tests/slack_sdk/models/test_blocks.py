@@ -1368,6 +1368,60 @@ class RichTextBlockTests(unittest.TestCase):
         self.assertIsInstance(block.elements[3].elements[0], RichTextSectionElement)
         self.assertIsInstance(block.elements[3].elements[0].elements[0], RichTextElementParts.Text)
 
+    def test_canvas_element(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [
+                        {
+                            "type": "canvas",
+                            "file_id": "F123ABC456",
+                        }
+                    ],
+                }
+            ],
+        }
+        self.assertDictEqual(input, RichTextBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(Block.parse(input).elements[0].elements[0], RichTextElementParts.Canvas)
+
+    def test_canvas_element_typed(self):
+        element = RichTextElementParts.Canvas(
+            file_id="F123ABC456",
+            label="Project plan",
+            hide_title=False,
+            section_id="temp:C:ABC123",
+            style={"bold": True, "highlight": True, "unlink": True},
+            text="Project plan",
+            url="https://example.slack.com/docs/T123ABC456/F123ABC456",
+            is_skill_invocation=True,
+        )
+        expected = {
+            "type": "canvas",
+            "file_id": "F123ABC456",
+            "label": "Project plan",
+            "hide_title": False,
+            "section_id": "temp:C:ABC123",
+            "style": {"bold": True, "highlight": True, "unlink": True},
+            "text": "Project plan",
+            "url": "https://example.slack.com/docs/T123ABC456/F123ABC456",
+            "is_skill_invocation": True,
+        }
+        self.assertDictEqual(expected, element.to_dict())
+        self.assertDictEqual(expected, RichTextElementParts.Canvas(**expected).to_dict())
+
+    def test_canvas_element_validation(self):
+        with self.assertRaisesRegex(SlackObjectFormationError, re.escape("file_id attribute must be specified")):
+            RichTextElementParts.Canvas(file_id="").to_dict()
+        for style in [RichTextElementParts.TextStyle(code=True), {"code": True}]:
+            with self.subTest(style=style):
+                with self.assertRaisesRegex(
+                    SlackObjectFormationError, re.escape("style attribute cannot set code on a canvas element")
+                ):
+                    RichTextElementParts.Canvas(file_id="F123ABC456", style=style).to_dict()
+
     def test_parsing_empty_block_elements(self):
         empty_element_block = {
             "block_id": "my-block",

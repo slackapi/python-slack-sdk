@@ -2153,6 +2153,72 @@ class RichTextElementParts:
             self.text = text
             self.style = style
 
+    class Canvas(RichTextElement):
+        type = "canvas"
+
+        @property
+        def attributes(self) -> Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    "file_id",
+                    "label",
+                    "hide_title",
+                    "section_id",
+                    "style",
+                    "text",
+                    "url",
+                    "is_skill_invocation",
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            file_id: str,
+            label: Optional[str] = None,
+            hide_title: Optional[bool] = None,
+            section_id: Optional[str] = None,
+            style: Optional[Union[dict, "RichTextElementParts.TextStyle"]] = None,
+            text: Optional[str] = None,
+            url: Optional[str] = None,
+            is_skill_invocation: Optional[bool] = None,
+            **others: dict,
+        ):
+            """Renders as a link to a canvas.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/canvas-element
+
+            Args:
+                file_id (required): The ID of the canvas to link to.
+                label: What the canvas is labeled.
+                hide_title: Whether the title should be hidden.
+                section_id: The section ID.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, underline, and unlink.
+                text: Title of the canvas.
+                url: URL of the canvas.
+                is_skill_invocation: True when this canvas element was inserted as a skill invocation.
+            """
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.file_id = file_id
+            self.label = label
+            self.hide_title = hide_title
+            self.section_id = section_id
+            self.style = style
+            self.text = text
+            self.url = url
+            self.is_skill_invocation = is_skill_invocation
+
+        @JsonValidator("file_id attribute must be specified")
+        def _validate_file_id(self):
+            return bool(self.file_id)
+
+        @JsonValidator("style attribute cannot set code on a canvas element")
+        def _validate_style_code(self):
+            code = self.style.get("code") if isinstance(self.style, dict) else getattr(self.style, "code", None)
+            return not code
+
     class Channel(RichTextElement):
         type = "channel"
 
