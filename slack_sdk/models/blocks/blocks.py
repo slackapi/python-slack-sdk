@@ -735,7 +735,7 @@ class VideoBlock(Block):
 
     @JsonValidator("title attribute must be specified")
     def _validate_title(self):
-        return self.title is not None
+        return bool(self.title)
 
     @JsonValidator(f"title attribute cannot exceed {title_max_length} characters")
     def _validate_title_length(self):
@@ -1402,7 +1402,7 @@ class DataVisualizationBlock(Block):
 
     @JsonValidator("title attribute must be specified")
     def _validate_title(self):
-        return self.title is not None
+        return bool(self.title)
 
     @JsonValidator(f"title attribute cannot exceed {title_max_length} characters")
     def _validate_title_length(self):

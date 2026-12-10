@@ -1736,7 +1736,6 @@ class TableBlockTests(unittest.TestCase):
 
 class DataVisualizationBlockTests(unittest.TestCase):
     def test_document(self):
-        """Test basic pie chart data visualization block from Slack documentation example"""
         input = {
             "type": "data_visualization",
             "title": "My Favorite Candy Bars",
@@ -1755,7 +1754,6 @@ class DataVisualizationBlockTests(unittest.TestCase):
         self.assertIsInstance(DataVisualizationBlock(**input).chart.segments[0], DataVisualizationSegment)
 
     def test_typed_objects(self):
-        """Test a bar chart built from typed chart objects"""
         block = DataVisualizationBlock(
             title="Revenue",
             chart=DataVisualizationChart(
@@ -1792,7 +1790,6 @@ class DataVisualizationBlockTests(unittest.TestCase):
         self.assertDictEqual(expected, block.to_dict())
 
     def test_bar_chart_with_block_id(self):
-        """Test a bar chart with series, axis_config, and a block_id"""
         input = {
             "type": "data_visualization",
             "block_id": "data-viz-123",
@@ -1826,7 +1823,6 @@ class DataVisualizationBlockTests(unittest.TestCase):
         self.assertDictEqual(input, Block.parse(input).to_dict())
 
     def test_line_chart(self):
-        """Test a line chart, which permits negative values"""
         input = {
             "type": "data_visualization",
             "title": "Net change",
@@ -1848,29 +1844,77 @@ class DataVisualizationBlockTests(unittest.TestCase):
         self.assertDictEqual(input, Block.parse(input).to_dict())
 
     def test_title_required(self):
-        """Test that DataVisualizationBlock requires a title argument"""
         with self.assertRaises(TypeError):
             DataVisualizationBlock(chart={"type": "pie", "segments": [{"label": "A", "value": 1}]})
 
     def test_chart_required(self):
-        """Test that DataVisualizationBlock requires a chart argument"""
         with self.assertRaises(TypeError):
             DataVisualizationBlock(title="No chart")
 
     def test_title_length_validation(self):
-        """Test that a title longer than 50 characters fails validation"""
         chart = {"type": "pie", "segments": [{"label": "A", "value": 1}]}
         with self.assertRaises(SlackObjectFormationError):
             DataVisualizationBlock(title="a" * 51, chart=chart).to_dict()
         DataVisualizationBlock(title="a" * 50, chart=chart).to_dict()
 
     def test_chart_type_validation(self):
-        """Test that an unsupported chart type fails validation"""
         with self.assertRaises(SlackObjectFormationError):
             DataVisualizationBlock(
                 title="Bad chart",
                 chart={"type": "scatter", "segments": [{"label": "A", "value": 1}]},
             ).to_dict()
+
+    def test_title_empty_validation(self):
+        with self.assertRaises(SlackObjectFormationError):
+            DataVisualizationBlock(title="", chart={"type": "pie", "segments": [{"label": "A", "value": 1}]}).to_dict()
+
+    def test_chart_required_fields_validation(self):
+        series = [{"name": "Revenue", "data": [{"label": "Q1", "value": 100}]}]
+        axis_config = {"categories": ["Q1"]}
+        for chart in [
+            {"type": "pie"},
+            {"type": "pie", "segments": []},
+            {"type": "bar", "axis_config": axis_config},
+            {"type": "area", "series": [], "axis_config": axis_config},
+            {"type": "line", "series": series},
+        ]:
+            with self.assertRaises(SlackObjectFormationError):
+                DataVisualizationBlock(title="Missing", chart=chart).to_dict()
+
+    def test_chart_limits_validation(self):
+        segment = {"label": "A", "value": 1}
+        axis_config = {"categories": ["Q1", "Q2"]}
+        data = [{"label": "Q1", "value": 1}, {"label": "Q2", "value": 2}]
+        for chart in [
+            {"type": "pie", "segments": [segment] * 13},
+            {"type": "pie", "segments": [{"label": "a" * 21, "value": 1}]},
+            {"type": "pie", "segments": [{"label": "A", "value": 0}]},
+            {"type": "bar", "series": [{"name": "a" * 21, "data": data}], "axis_config": axis_config},
+            {
+                "type": "bar",
+                "series": [{"name": "A", "data": data}, {"name": "A", "data": data}],
+                "axis_config": axis_config,
+            },
+            {"type": "bar", "series": [{"name": "A", "data": data[:1]}], "axis_config": axis_config},
+            {
+                "type": "bar",
+                "series": [{"name": "A", "data": [{"label": "Q3", "value": 1}, data[1]]}],
+                "axis_config": axis_config,
+            },
+            {"type": "line", "series": [{"name": "A", "data": data}], "axis_config": {**axis_config, "x_label": "a" * 51}},
+            {
+                "type": "area",
+                "series": [{"name": "A", "data": [{"label": str(n), "value": n} for n in range(21)]}],
+                "axis_config": {"categories": [str(n) for n in range(21)]},
+            },
+            {
+                "type": "area",
+                "series": [{"name": "A", "data": [{"label": "a" * 21, "value": 1}]}],
+                "axis_config": {"categories": ["a" * 21]},
+            },
+        ]:
+            with self.assertRaises(SlackObjectFormationError):
+                DataVisualizationBlock(title="Limits", chart=chart).to_dict()
 
 
 class CardBlockTests(unittest.TestCase):

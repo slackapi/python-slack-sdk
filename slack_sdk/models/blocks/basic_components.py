@@ -286,6 +286,8 @@ class DataVisualizationAxisConfig(JsonObject):
     """Axis configuration for a bar, area, or line chart in a data visualization block."""
 
     attributes = {"categories", "x_label", "y_label"}
+    category_max_length = 20
+    label_max_length = 50
 
     def __init__(
         self,
@@ -310,12 +312,26 @@ class DataVisualizationAxisConfig(JsonObject):
         self.x_label = x_label
         self.y_label = y_label
 
+    @JsonValidator(f"categories attribute cannot exceed {category_max_length} characters each")
+    def _validate_categories_length(self):
+        return all(len(c) <= self.category_max_length for c in self.categories)
+
+    @JsonValidator(f"x_label attribute cannot exceed {label_max_length} characters")
+    def _validate_x_label_length(self):
+        return self.x_label is None or len(self.x_label) <= self.label_max_length
+
+    @JsonValidator(f"y_label attribute cannot exceed {label_max_length} characters")
+    def _validate_y_label_length(self):
+        return self.y_label is None or len(self.y_label) <= self.label_max_length
+
 
 class DataVisualizationChart(JsonObject):
     """Chart for a data visualization block."""
 
     attributes = {"type", "segments", "series", "axis_config"}
     valid_types = {"pie", "bar", "area", "line"}
+    segments_max_length = 12
+    series_max_length = 12
 
     def __init__(
         self,
@@ -351,11 +367,40 @@ class DataVisualizationChart(JsonObject):
     def _validate_type(self):
         return self.type in self.valid_types
 
+    @JsonValidator(f"a pie chart requires 1 to {segments_max_length} segments")
+    def _validate_segments(self):
+        if self.type != "pie":
+            return True
+        return self.segments is not None and 1 <= len(self.segments) <= self.segments_max_length
+
+    @JsonValidator(f"a bar, area, or line chart requires 1 to {series_max_length} series")
+    def _validate_series(self):
+        if self.type == "pie":
+            return True
+        return self.series is not None and 1 <= len(self.series) <= self.series_max_length
+
+    @JsonValidator("a bar, area, or line chart requires axis_config")
+    def _validate_axis_config(self):
+        return self.type == "pie" or self.axis_config is not None
+
+    @JsonValidator("series names must be unique")
+    def _validate_series_names_unique(self):
+        names = [s.name for s in self.series or []]
+        return len(names) == len(set(names))
+
+    @JsonValidator("each series must have exactly one data point for every axis_config category")
+    def _validate_series_labels_match_categories(self):
+        if not self.series or self.axis_config is None:
+            return True
+        categories = list(self.axis_config.categories)
+        return all(sorted(d.label for d in s.data) == sorted(categories) for s in self.series)
+
 
 class DataVisualizationDataPoint(JsonObject):
     """Data point in a data series of a data visualization block."""
 
     attributes = {"label", "value"}
+    label_max_length = 20
 
     def __init__(self, *, label: str, value: Union[int, float], **others: dict):
         """A single data point of a data series.
@@ -371,11 +416,16 @@ class DataVisualizationDataPoint(JsonObject):
         self.label = label
         self.value = value
 
+    @JsonValidator(f"label attribute cannot exceed {label_max_length} characters")
+    def _validate_label_length(self):
+        return len(self.label) <= self.label_max_length
+
 
 class DataVisualizationSegment(JsonObject):
     """Segment of a pie chart in a data visualization block."""
 
     attributes = {"label", "value"}
+    label_max_length = 20
 
     def __init__(self, *, label: str, value: Union[int, float], **others: dict):
         """A single labeled slice of a pie chart.
@@ -391,11 +441,21 @@ class DataVisualizationSegment(JsonObject):
         self.label = label
         self.value = value
 
+    @JsonValidator(f"label attribute cannot exceed {label_max_length} characters")
+    def _validate_label_length(self):
+        return len(self.label) <= self.label_max_length
+
+    @JsonValidator("value attribute must be greater than 0")
+    def _validate_value(self):
+        return self.value > 0
+
 
 class DataVisualizationSeries(JsonObject):
     """Data series of a bar, area, or line chart in a data visualization block."""
 
     attributes = {"name", "data"}
+    name_max_length = 20
+    data_max_length = 20
 
     def __init__(
         self,
@@ -417,6 +477,14 @@ class DataVisualizationSeries(JsonObject):
         show_unknown_key_warning(self, others)
         self.name = name
         self.data = [DataVisualizationDataPoint(**d) if isinstance(d, dict) else d for d in data]
+
+    @JsonValidator(f"name attribute cannot exceed {name_max_length} characters")
+    def _validate_name_length(self):
+        return len(self.name) <= self.name_max_length
+
+    @JsonValidator(f"data attribute must have 1 to {data_max_length} data points")
+    def _validate_data(self):
+        return 1 <= len(self.data) <= self.data_max_length
 
 
 class Option(JsonObject):
