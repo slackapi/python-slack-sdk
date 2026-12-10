@@ -5594,6 +5594,28 @@ class WebClient(BaseClient):
             auth={"client_id": client_id, "client_secret": client_secret},
         )
 
+    def oauth_v2_beginShortTokenRotation(
+        self,
+        *,
+        client_id: str,
+        client_secret: str,
+        token: str,
+        **kwargs,
+    ) -> SlackResponse:
+        """Call this to rotate the secret on an old API token with a short secret.
+
+        Must be paired with a call to oauth.v2.completeShortTokenRotation to confirm the change.
+
+        https://docs.slack.dev/reference/methods/oauth.v2.beginShortTokenRotation
+
+        Args:
+            client_id: Issued when you created your application. Must be the app the token being rotated was issued to.
+            client_secret: Issued when you created your application.
+            token: The xoxp token being rotated.
+        """
+        kwargs.update({"client_id": client_id, "client_secret": client_secret, "token": token})
+        return self.api_call("oauth.v2.beginShortTokenRotation", params=kwargs)
+
     def oauth_v2_exchange(
         self,
         *,
