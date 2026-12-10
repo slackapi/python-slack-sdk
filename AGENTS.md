@@ -105,6 +105,7 @@ Key conventions:
 - Required params have no default; optional params default to `None`
 - `**kwargs` captures additional/undocumented parameters
 - Parameters are collected into `kwargs` dict and passed to `self.api_call()`
+- `api_call` drops `None` values, so recent methods pass every scalar argument in one `kwargs.update({...})` instead of an `if ... is not None` check for each
 - The `api_call` method name uses Slack's dot-notation (e.g., `"chat.postMessage"`)
 - Docstrings include a link to the Slack API reference
 
@@ -194,7 +195,7 @@ Installs all project dependencies (testing, optional, and tools) via pip. This s
 ./scripts/run_validation.sh
 ```
 
-This is the canonical check — CI runs this and the PR template asks contributors to run it. It installs requirements, runs codegen, formats, lints, runs tests with coverage, and runs mypy type checking on the latest supported Python version (check the `LATEST_SUPPORTED_PY` environment variable in `.github/workflows/ci-build.yml`).
+This is the canonical check — CI runs this and the PR template asks contributors to run it. It installs requirements, runs codegen and runs tests with coverage. It formats, lints and runs mypy type checking only on the latest supported Python version (check the `LATEST_SUPPORTED_PY` environment variable in `.github/workflows/ci-build.yml`), and skips those steps on any other version. CI runs them on that version, so on another Python also run `./scripts/lint.sh` and `./scripts/run_mypy.sh` before opening a pull request.
 
 ### Individual Commands
 
@@ -269,12 +270,32 @@ Defined in `.github/workflows/ci-build.yml`, runs on push to `main`, all PRs, an
 
 ### Adding a New Web API Method
 
-1. Add the method to `slack_sdk/web/client.py` following the existing pattern
-2. Run code generation: `python scripts/codegen.py --path .`
-3. Run formatter: `./scripts/format.sh`
-4. Add tests in `tests/slack_sdk/web/`
-5. Add a changeset in `.changeset/` (e.g., `"python-slack-sdk": minor` and "Adds the [`{method.name}`](https://docs.slack.dev/reference/methods/{method.name}) method.")
-6. Validate: `./scripts/run_validation.sh`
+This is the usual path. Copy the most recent method commit (`git log --oneline --grep 'feat: add .* method'`) rather than older code. When a method doesn't fit the pattern (see [Special cases](#special-cases-for-web-api-methods)), follow its closest sibling and say why in the pull request.
+
+1. **Read the reference.** The method's page at `https://docs.slack.dev/reference/methods/{method.name}` gives its arguments, their descriptions, and the tokens and scopes it accepts. Leave out arguments the page doesn't list; callers can still pass them through `**kwargs`. When a live response disagrees with the page, follow the live response and note the difference in the pull request.
+2. **Add the method to `slack_sdk/web/client.py`** in sorted order by method name, following the [Web API Method Pattern](#web-api-method-pattern). Some stretches of the file aren't strictly sorted: put the new method where sorted order places it among its neighbors, and don't re-sort existing methods.
+   - The docstring is the docs page's description, the docs.slack.dev link, and an `Args:` section with each argument's description from the page. Leave out sentences about something the SDK already does for the caller. Ruff limits lines to 125 characters, so wrap long descriptions.
+   - Type an argument that takes a string or a list as `Union[str, Sequence[str]]` (in `Optional[...]` when it's optional), and join a `list` or `tuple` with commas the way `admin_functions_permissions_set` does.
+3. **Regenerate** the async and legacy clients with `python scripts/codegen.py --path .`, then `./scripts/format.sh`. Commit the generated `async_client.py` and `legacy_client.py` changes with the `client.py` change.
+4. **Add the method to the coverage test**, `tests/slack_sdk_async/web/test_web_client_coverage.py`, which calls every method through the sync, async and legacy clients against the mock server:
+   - add it to `all_api_methods` in sorted order among its family, and update the endpoint count and date in the comment above the list;
+   - add an `elif method_name == "<method_name>":` branch in the same order that calls `method(...)` and `await async_method(...)` with realistic arguments (real enum values, IDs shaped like the docs examples);
+   - for a string-or-list argument, add a second call with the other shape, so both branches are covered in all three clients.
+5. **Add other tests only for a new shape.** A method that passes its arguments straight through needs only its coverage branch. Tests in `tests/slack_sdk/web/` are for behavior the coverage test can't show, like special authentication or warnings.
+6. **Add a changeset** in `.changeset/` (e.g., `"python-slack-sdk": minor` and "Adds the [`{method.name}`](https://docs.slack.dev/reference/methods/{method.name}) method.")
+7. **Validate** with `./scripts/run_validation.sh` (see [Full Validation](#full-validation)). After it runs, `git status` should show only the files you changed and their generated counterparts.
+
+Open one pull request per method, using `.github/PULL_REQUEST_TEMPLATE.md` with **slack_sdk.web.WebClient (sync/async)** and **tests** ticked under Category. When several methods are added together, stack their pull requests in sorted method order, each based on the one before, since they edit the same lines of the coverage test.
+
+When you have a token with the method's scopes, call it live before opening the pull request (an Enterprise org admin's user token for `admin.*` methods), importing `slack_sdk` from your checkout rather than an installed copy. Exercise the sync, async and legacy clients, each argument, both shapes of a string-or-list argument, pagination through `next_cursor`, and a documented error. For a method that changes data, create throwaway resources first and remove them after. Say in the pull request what was called and what came back, without workspace names, IDs or people.
+
+#### Special cases for Web API methods
+
+- **Tokens other than a bot token.** The coverage test's mock server only answers `Bearer xoxb-` tokens. A method that takes its token as an argument (a configuration token, for example) passes `token="xoxb-coverage"` in its branch. Methods that need an app-level token, an automation platform token or client credentials are in the skip list in `setUp` and get their own tests.
+- **Arguments the SDK fills in.** `oauth.v2.access` and its siblings send `client_id` and `client_secret` with HTTP Basic auth, so their docstrings leave out the docs sentence about it. A method like that is skipped in the coverage test and gets its own sync and async tests, plus its path in the Basic auth set in `tests/slack_sdk/web/mock_web_api_handler.py`. A skipped method without its own test lowers `codecov/patch`.
+- **File uploads.** A method that takes file contents sends them with `self.api_call("<method>", files={"file": file}, data=kwargs)`, like `apps_icon_set`. `files.upload` is retired and `files_upload_v2` is a helper over several methods, so neither is a pattern for a new upload method.
+- **Deprecated and retired methods.** Keep the method, and add its name or prefix to `slack_sdk/web/deprecation.py` so a call warns with the replacement, with a test like `tests/slack_sdk/web/test_web_client_stars_deprecation.py`. Removing a method is a breaking change that waits for a major version.
+- **The legacy client.** `legacy_client.py` is generated like `async_client.py`, so codegen covers it. New methods don't touch the `slack/` package.
 
 ### Adding a New Feature to a Non-Web Module
 
