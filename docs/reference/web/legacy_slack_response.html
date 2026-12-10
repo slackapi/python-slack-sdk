@@ -238,7 +238,7 @@ el.replaceWith(d);
         Raises:
             SlackApiError: The request to the Slack API failed.
         &#34;&#34;&#34;
-        if self._logger.level &lt;= logging.DEBUG:
+        if self._logger.isEnabledFor(logging.DEBUG):
             body = self.data if isinstance(self.data, dict) else &#34;(binary)&#34;
             self._logger.debug(
                 f&#34;Received the following response - status: {self.status_code}, headers: {dict(self.headers)}, body: {body}&#34;
@@ -357,7 +357,7 @@ The value from data or the specified default.</p></div>
     Raises:
         SlackApiError: The request to the Slack API failed.
     &#34;&#34;&#34;
-    if self._logger.level &lt;= logging.DEBUG:
+    if self._logger.isEnabledFor(logging.DEBUG):
         body = self.data if isinstance(self.data, dict) else &#34;(binary)&#34;
         self._logger.debug(
             f&#34;Received the following response - status: {self.status_code}, headers: {dict(self.headers)}, body: {body}&#34;
