@@ -9,6 +9,7 @@ from slack_sdk.models.basic_objects import JsonObject, JsonValidator
 from ...errors import SlackObjectFormationError
 from .basic_components import (
     ActionCellObject,
+    DataVisualizationChart,
     MarkdownTextObject,
     PlainTextObject,
     RawNumberObject,
@@ -124,6 +125,8 @@ class Block(JsonObject):
                     return AuthProviderBlock(**block)
                 elif type == DataTableBlock.type:
                     return DataTableBlock(**block)
+                elif type == DataVisualizationBlock.type:
+                    return DataVisualizationBlock(**block)
                 else:
                     cls.logger.warning(f"Unknown block detected and skipped ({block})")
                     return None
@@ -732,7 +735,7 @@ class VideoBlock(Block):
 
     @JsonValidator("title attribute must be specified")
     def _validate_title(self):
-        return self.title is not None
+        return bool(self.title)
 
     @JsonValidator(f"title attribute cannot exceed {title_max_length} characters")
     def _validate_title_length(self):
@@ -1364,3 +1367,47 @@ class DataTableBlock(Block):
     @JsonValidator(f"page_size must be between {page_size_min} and {page_size_max}")
     def _validate_page_size(self):
         return self.page_size is None or self.page_size_min <= self.page_size <= self.page_size_max
+
+
+class DataVisualizationBlock(Block):
+    type = "data_visualization"
+    title_max_length = 50
+
+    @property
+    def attributes(self) -> Set[str]:  # type: ignore[override]
+        return super().attributes.union({"title", "chart"})
+
+    def __init__(
+        self,
+        *,
+        title: str,
+        chart: Union[Dict[str, Any], DataVisualizationChart],
+        block_id: Optional[str] = None,
+        **others: dict,
+    ):
+        """Displays data visually in pie, bar, area, or line chart formats.
+
+        https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block
+
+        Args:
+            title (required): A short label displayed above the chart. Maximum 50 characters.
+            chart (required): The chart-specific payload. Must be one of the following: pie, bar, area, or line.
+            block_id: A unique identifier for a block. If not specified, a block_id will be generated.
+        """
+        super().__init__(type=self.type, block_id=block_id)
+        show_unknown_key_warning(self, others)
+
+        self.title = title
+        self.chart = DataVisualizationChart(**chart) if isinstance(chart, dict) else chart
+
+    @JsonValidator("title attribute must be specified")
+    def _validate_title(self):
+        return bool(self.title)
+
+    @JsonValidator(f"title attribute cannot exceed {title_max_length} characters")
+    def _validate_title_length(self):
+        return self.title is None or len(self.title) <= self.title_max_length
+
+    @JsonValidator("chart attribute must be specified")
+    def _validate_chart(self):
+        return self.chart is not None
