@@ -5534,7 +5534,9 @@ class LegacyWebClient(LegacyBaseClient):
         new_token: str,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
-        """Finishes rotating the secret on an API token with a short secret.
+        """Call this to finish rotating the secret on an old API token with a short secret.
+
+        Must be paired with a call to oauth.v2.beginShortTokenRotation to start the process.
 
         https://docs.slack.dev/reference/methods/oauth.v2.completeShortTokenRotation
 
@@ -5542,7 +5544,7 @@ class LegacyWebClient(LegacyBaseClient):
             client_id: Issued when you created your application. Must be the app the token being rotated was issued to.
             client_secret: Issued when you created your application.
             token: The original short xoxp token being rotated (the one passed to oauth.v2.beginShortTokenRotation).
-                Authenticates the request.
+              Authenticates the request.
             new_token: The new xoxp token returned by oauth.v2.beginShortTokenRotation.
         """
         kwargs.update({"client_id": client_id, "client_secret": client_secret, "token": token, "new_token": new_token})
