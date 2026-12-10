@@ -1391,6 +1391,12 @@ class RichTextBlockTests(unittest.TestCase):
     def test_canvas_element_validation(self):
         with self.assertRaisesRegex(SlackObjectFormationError, re.escape("file_id attribute must be specified")):
             RichTextElementParts.Canvas(file_id="").to_dict()
+        for style in [RichTextElementParts.TextStyle(code=True), {"code": True}]:
+            with self.subTest(style=style):
+                with self.assertRaisesRegex(
+                    SlackObjectFormationError, re.escape("style attribute cannot set code on a canvas element")
+                ):
+                    RichTextElementParts.Canvas(file_id="F123ABC456", style=style).to_dict()
 
     def test_parsing_empty_block_elements(self):
         empty_element_block = {

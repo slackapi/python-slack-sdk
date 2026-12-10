@@ -2214,6 +2214,11 @@ class RichTextElementParts:
         def _validate_file_id(self):
             return bool(self.file_id)
 
+        @JsonValidator("style attribute cannot set code on a canvas element")
+        def _validate_style_code(self):
+            code = self.style.get("code") if isinstance(self.style, dict) else getattr(self.style, "code", None)
+            return not code
+
     class Channel(RichTextElement):
         type = "channel"
 
