@@ -15,6 +15,7 @@ from .basic_components import (
     RawNumberObject,
     RawTextObject,
     SlackFile,
+    SlackIconObject,
     TableBlockColumnSettings,
     TextObject,
 )
@@ -838,6 +839,7 @@ class TaskCardBlock(Block):
                 "output",
                 "sources",
                 "status",
+                "icon",
             }
         )
 
@@ -851,6 +853,7 @@ class TaskCardBlock(Block):
         sources: Optional[Sequence[Union[UrlSourceElement, dict]]] = None,
         status: str,  # pending, in_progress, complete, error
         block_id: Optional[str] = None,
+        icon: Optional[Union[Dict[str, Any], SlackIconObject]] = None,
         **others: dict,
     ):
         """Displays a single task, representing a single action.
@@ -868,6 +871,7 @@ class TaskCardBlock(Block):
             output: Output of the task in the form of a single "rich_text" entity.
             sources: Array of URL source elements used to generate a response.
             status: The state of a task. Either "pending", "in_progress", "complete", or "error".
+            icon: Icon associated with the task.
         """
         super().__init__(type=self.type, block_id=block_id)
         show_unknown_key_warning(self, others)
@@ -878,6 +882,7 @@ class TaskCardBlock(Block):
         self.output = output
         self.sources = sources
         self.status = status
+        self.icon = SlackIconObject(**icon) if isinstance(icon, dict) else icon
 
     @JsonValidator("status must be an expected value (pending, in_progress, complete, or error)")
     def _validate_rows(self):

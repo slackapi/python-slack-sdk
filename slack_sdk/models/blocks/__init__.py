@@ -24,6 +24,7 @@ from .basic_components import (
     PlainTextObject,
     RawNumberObject,
     RawTextObject,
+    SlackIconObject,
     TableBlockColumnSettings,
     TextObject,
 )
@@ -114,6 +115,7 @@ __all__ = [
     "PlainTextObject",
     "RawNumberObject",
     "RawTextObject",
+    "SlackIconObject",
     "TableBlockColumnSettings",
     "TextObject",
     "BlockElement",

@@ -48,6 +48,7 @@ from slack_sdk.models.blocks import (
     RichTextQuoteElement,
     RichTextSectionElement,
     SectionBlock,
+    SlackIconObject,
     StaticSelectElement,
     TableBlock,
     TableBlockColumnSettings,
@@ -990,6 +991,25 @@ class TaskCardBlockTests(unittest.TestCase):
         self.assertDictEqual(input, TaskCardBlock(**input).to_dict())
         self.assertDictEqual(input, Block.parse(input).to_dict())
 
+    def test_icon(self):
+        input = {
+            "type": "task_card",
+            "task_id": "task_1",
+            "title": "Fetching weather data",
+            "status": "in_progress",
+            "icon": {"type": "icon", "name": "globe"},
+        }
+        self.assertDictEqual(input, TaskCardBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(Block.parse(input).icon, SlackIconObject)
+        block = TaskCardBlock(
+            task_id="task_1",
+            title="Fetching weather data",
+            status="in_progress",
+            icon=SlackIconObject(name="globe"),
+        )
+        self.assertDictEqual(input, block.to_dict())
+
 
 # ----------------------------------------------
 # Video
@@ -1483,6 +1503,22 @@ class RawTextObjectTests(unittest.TestCase):
         self.assertEqual(obj.attributes, {"text", "type"})
         # Should not have emoji attribute like PlainTextObject
         self.assertNotIn("emoji", obj.to_dict())
+
+
+class SlackIconObjectTests(unittest.TestCase):
+    def test_document(self):
+        input = {"type": "icon", "name": "star-filled"}
+        self.assertDictEqual(input, SlackIconObject(**input).to_dict())
+        self.assertDictEqual(input, SlackIconObject(name="star-filled").to_dict())
+
+    def test_name_validation(self):
+        for obj, message in [
+            (SlackIconObject(name=""), "name attribute must be specified"),
+            (SlackIconObject(name="unicorn"), "name must be a valid Slack icon name"),
+        ]:
+            with self.subTest(obj=obj):
+                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
+                    obj.to_dict()
 
 
 # ----------------------------------------------
