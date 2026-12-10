@@ -1,5 +1,16 @@
 """Errors that can be raised by this SDK."""
 
+import copy
+
+
+def _without_client(response):
+    if not hasattr(response, "_client"):
+        return response
+    snapshot = copy.copy(response)
+    snapshot._client = None
+    snapshot.req_args = {}
+    return snapshot
+
 
 class SlackClientError(Exception):
     """Base class for Client errors."""
@@ -23,12 +34,20 @@ class SlackApiError(SlackClientError):
         The message (str) passed into the exception is used when
         a user converts the exception to a str.
         i.e. str(SlackApiError("This text will be sent as a string."))
+
+        A pickled error keeps the response's data, headers, and status code,
+        but not its client or request arguments, so it holds no token.
     """
 
     def __init__(self, message, response):
         msg = f"{message}\nThe server responded with: {response}"
+        self._message = message
         self.response = response
         super(SlackApiError, self).__init__(msg)
+
+    def __reduce__(self):
+        state = {key: value for key, value in vars(self).items() if key != "response"}
+        return (type(self), (self._message, _without_client(self.response)), state)
 
 
 class SlackTokenRotationError(SlackClientError):
