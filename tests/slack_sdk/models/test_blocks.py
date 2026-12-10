@@ -1,5 +1,6 @@
 import re
 import unittest
+from unittest import mock
 from typing import List
 
 from slack_sdk.errors import SlackObjectFormationError
@@ -29,6 +30,9 @@ from slack_sdk.models.blocks import (
     ImageBlock,
     ImageElement,
     InputBlock,
+    LayoutBlock,
+    LayoutItem,
+    LayoutRow,
     LinkButtonElement,
     MarkdownBlock,
     MarkdownTextObject,
@@ -45,6 +49,7 @@ from slack_sdk.models.blocks import (
     RichTextQuoteElement,
     RichTextSectionElement,
     SectionBlock,
+    SlackIconObject,
     StaticSelectElement,
     TableBlock,
     TableBlockColumnSettings,
@@ -987,6 +992,25 @@ class TaskCardBlockTests(unittest.TestCase):
         self.assertDictEqual(input, TaskCardBlock(**input).to_dict())
         self.assertDictEqual(input, Block.parse(input).to_dict())
 
+    def test_icon(self):
+        input = {
+            "type": "task_card",
+            "task_id": "task_1",
+            "title": "Fetching weather data",
+            "status": "in_progress",
+            "icon": {"type": "icon", "name": "globe"},
+        }
+        self.assertDictEqual(input, TaskCardBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(Block.parse(input).icon, SlackIconObject)
+        block = TaskCardBlock(
+            task_id="task_1",
+            title="Fetching weather data",
+            status="in_progress",
+            icon=SlackIconObject(name="globe"),
+        )
+        self.assertDictEqual(input, block.to_dict())
+
 
 # ----------------------------------------------
 # Video
@@ -1344,6 +1368,60 @@ class RichTextBlockTests(unittest.TestCase):
         self.assertIsInstance(block.elements[3].elements[0], RichTextSectionElement)
         self.assertIsInstance(block.elements[3].elements[0].elements[0], RichTextElementParts.Text)
 
+    def test_canvas_element(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [
+                        {
+                            "type": "canvas",
+                            "file_id": "F123ABC456",
+                        }
+                    ],
+                }
+            ],
+        }
+        self.assertDictEqual(input, RichTextBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(Block.parse(input).elements[0].elements[0], RichTextElementParts.Canvas)
+
+    def test_canvas_element_typed(self):
+        element = RichTextElementParts.Canvas(
+            file_id="F123ABC456",
+            label="Project plan",
+            hide_title=False,
+            section_id="temp:C:ABC123",
+            style={"bold": True, "highlight": True, "unlink": True},
+            text="Project plan",
+            url="https://example.slack.com/docs/T123ABC456/F123ABC456",
+            is_skill_invocation=True,
+        )
+        expected = {
+            "type": "canvas",
+            "file_id": "F123ABC456",
+            "label": "Project plan",
+            "hide_title": False,
+            "section_id": "temp:C:ABC123",
+            "style": {"bold": True, "highlight": True, "unlink": True},
+            "text": "Project plan",
+            "url": "https://example.slack.com/docs/T123ABC456/F123ABC456",
+            "is_skill_invocation": True,
+        }
+        self.assertDictEqual(expected, element.to_dict())
+        self.assertDictEqual(expected, RichTextElementParts.Canvas(**expected).to_dict())
+
+    def test_canvas_element_validation(self):
+        with self.assertRaisesRegex(SlackObjectFormationError, re.escape("file_id attribute must be specified")):
+            RichTextElementParts.Canvas(file_id="").to_dict()
+        for style in [RichTextElementParts.TextStyle(code=True), {"code": True}]:
+            with self.subTest(style=style):
+                with self.assertRaisesRegex(
+                    SlackObjectFormationError, re.escape("style attribute cannot set code on a canvas element")
+                ):
+                    RichTextElementParts.Canvas(file_id="F123ABC456", style=style).to_dict()
+
     def test_parsing_empty_block_elements(self):
         empty_element_block = {
             "block_id": "my-block",
@@ -1480,6 +1558,20 @@ class RawTextObjectTests(unittest.TestCase):
         self.assertEqual(obj.attributes, {"text", "type"})
         # Should not have emoji attribute like PlainTextObject
         self.assertNotIn("emoji", obj.to_dict())
+
+
+class SlackIconObjectTests(unittest.TestCase):
+    def test_document(self):
+        input = {"type": "icon", "name": "star-filled"}
+        self.assertDictEqual(input, SlackIconObject(**input).to_dict())
+        self.assertDictEqual(input, SlackIconObject(name="star-filled").to_dict())
+
+    def test_new_icon_name(self):
+        self.assertDictEqual({"type": "icon", "name": "telescope"}, SlackIconObject(name="telescope").to_dict())
+
+    def test_name_validation(self):
+        with self.assertRaisesRegex(SlackObjectFormationError, re.escape("name attribute must be specified")):
+            SlackIconObject(name="").to_dict()
 
 
 # ----------------------------------------------
@@ -1949,6 +2041,150 @@ class DataVisualizationBlockTests(unittest.TestCase):
                     obj.to_dict()
 
 
+class LayoutBlockTests(unittest.TestCase):
+    def test_unknown_child_blocks(self):
+        input = {
+            "type": "layout",
+            "label": "Status",
+            "rows": [{"items": [{"block": {"type": "progress_bar", "value": 40}}]}],
+            "fallback": [{"type": "callout", "text": "Status"}],
+        }
+        with mock.patch.object(Block.logger, "warning") as warning:
+            self.assertDictEqual(input, LayoutBlock(**input).to_dict())
+        warning.assert_not_called()
+
+    def test_document(self):
+        input = {
+            "type": "layout",
+            "block_id": "deal_summary_layout",
+            "label": "Deal summary for Borant Corp",
+            "is_label_visible": True,
+            "rows": [
+                {
+                    "items": [
+                        {"block": {"type": "section", "text": {"type": "mrkdwn", "text": "*Stage*\nNegotiation"}}},
+                        {"block": {"type": "section", "text": {"type": "mrkdwn", "text": "*Amount*\n$125,000"}}},
+                        {"block": {"type": "section", "text": {"type": "mrkdwn", "text": "*Close*\n2026-08-15"}}},
+                    ]
+                },
+                {
+                    "items": [
+                        {
+                            "block": {
+                                "type": "section",
+                                "text": {
+                                    "type": "mrkdwn",
+                                    "text": "*Next Steps*\nSchedule sponsor meeting and finalize agreement",
+                                },
+                            }
+                        }
+                    ]
+                },
+                {
+                    "items": [
+                        {
+                            "width": "narrow",
+                            "horizontal_alignment": "end",
+                            "block": {
+                                "type": "actions",
+                                "elements": [
+                                    {
+                                        "type": "button",
+                                        "text": {"type": "plain_text", "text": "View in Salesforce"},
+                                        "style": "primary",
+                                    },
+                                    {
+                                        "type": "button",
+                                        "text": {"type": "plain_text", "text": "Update Stage"},
+                                        "style": "danger",
+                                    },
+                                ],
+                            },
+                        }
+                    ]
+                },
+            ],
+        }
+        self.assertDictEqual(input, LayoutBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        block = Block.parse(input)
+        self.assertIsInstance(block, LayoutBlock)
+        self.assertIsInstance(block.rows[0], LayoutRow)
+        self.assertIsInstance(block.rows[0].items[0], LayoutItem)
+        self.assertIsInstance(block.rows[2].items[0].block, ActionsBlock)
+
+    def test_typed_objects(self):
+        block = LayoutBlock(
+            label="Deal summary for Borant Corp",
+            grid_lines="rows",
+            rows=[
+                LayoutRow(
+                    items=[
+                        LayoutItem(
+                            block=SectionBlock(text=MarkdownTextObject(text="*Stage*\nNegotiation")),
+                            width="wide",
+                            horizontal_alignment="start",
+                        ),
+                    ]
+                ),
+            ],
+            fallback=[SectionBlock(text=MarkdownTextObject(text="*Deal summary for Borant Corp*\nStage: Negotiation"))],
+        )
+        expected = {
+            "type": "layout",
+            "label": "Deal summary for Borant Corp",
+            "grid_lines": "rows",
+            "rows": [
+                {
+                    "items": [
+                        {
+                            "block": {"type": "section", "text": {"type": "mrkdwn", "text": "*Stage*\nNegotiation"}},
+                            "width": "wide",
+                            "horizontal_alignment": "start",
+                        },
+                    ]
+                },
+            ],
+            "fallback": [
+                {
+                    "type": "section",
+                    "text": {"type": "mrkdwn", "text": "*Deal summary for Borant Corp*\nStage: Negotiation"},
+                }
+            ],
+        }
+        self.assertDictEqual(expected, block.to_dict())
+        self.assertDictEqual(expected, Block.parse(expected).to_dict())
+        self.assertIsInstance(Block.parse(expected).fallback[0], SectionBlock)
+
+    def test_layout_validation(self):
+        item = {"block": {"type": "divider"}}
+        row = {"items": [item]}
+        for obj, message in [
+            (LayoutBlock(label="", rows=[row]), "label attribute must be specified"),
+            (LayoutBlock(label="a" * 151, rows=[row]), "label attribute cannot exceed 150 characters"),
+            (LayoutBlock(label="Layout", rows=[]), "rows attribute must have 1 to 5 layout rows"),
+            (LayoutBlock(label="Layout", rows=[row] * 6), "rows attribute must have 1 to 5 layout rows"),
+            (
+                LayoutBlock(label="Layout", rows=[row], grid_lines="columns"),
+                "grid_lines must be a valid value (none, rows, outer)",
+            ),
+            (LayoutRow(items=[]), "items attribute must have 1 to 3 layout items"),
+            (LayoutRow(items=[item] * 4), "items attribute must have 1 to 3 layout items"),
+            (LayoutItem(block=None), "block attribute must be specified"),
+            (
+                LayoutItem(block={"type": "divider"}, width="full"),
+                "width must be a valid value (narrow, standard, wide)",
+            ),
+            (
+                LayoutItem(block={"type": "divider"}, horizontal_alignment="left"),
+                "horizontal_alignment must be a valid value (start, center, end)",
+            ),
+        ]:
+            with self.subTest(obj=obj):
+                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
+                    obj.to_dict()
+
+
 class CardBlockTests(unittest.TestCase):
     def test_document(self):
         input = {
@@ -2013,6 +2249,23 @@ class CardBlockTests(unittest.TestCase):
             "body": {"type": "mrkdwn", "text": "Just body text"},
         }
         self.assertDictEqual(input, CardBlock(**input).to_dict())
+
+    def test_slack_icon(self):
+        input = {
+            "type": "card",
+            "title": {"type": "mrkdwn", "text": "Deploys"},
+            "slack_icon": {"type": "icon", "name": "rocket"},
+        }
+        self.assertDictEqual(input, CardBlock(**input).to_dict())
+        self.assertIsInstance(Block.parse(input).slack_icon, SlackIconObject)
+
+    def test_icon_and_slack_icon_exclusive(self):
+        with self.assertRaisesRegex(SlackObjectFormationError, "only one of icon or slack_icon can be present"):
+            CardBlock(
+                title="Deploys",
+                icon={"type": "image", "image_url": "https://example.com/icon.png", "alt_text": "Icon"},
+                slack_icon={"type": "icon", "name": "rocket"},
+            ).to_dict()
 
     def test_validation_at_least_one_field(self):
         with self.assertRaises(SlackObjectFormationError):

@@ -15,6 +15,7 @@ from .basic_components import (
     RawNumberObject,
     RawTextObject,
     SlackFile,
+    SlackIconObject,
     TableBlockColumnSettings,
     TextObject,
 )
@@ -127,6 +128,8 @@ class Block(JsonObject):
                     return DataTableBlock(**block)
                 elif type == DataVisualizationBlock.type:
                     return DataVisualizationBlock(**block)
+                elif type == LayoutBlock.type:
+                    return LayoutBlock(**block)
                 else:
                     cls.logger.warning(f"Unknown block detected and skipped ({block})")
                     return None
@@ -836,6 +839,7 @@ class TaskCardBlock(Block):
                 "output",
                 "sources",
                 "status",
+                "icon",
             }
         )
 
@@ -849,6 +853,7 @@ class TaskCardBlock(Block):
         sources: Optional[Sequence[Union[UrlSourceElement, dict]]] = None,
         status: str,  # pending, in_progress, complete, error
         block_id: Optional[str] = None,
+        icon: Optional[Union[Dict[str, Any], SlackIconObject]] = None,
         **others: dict,
     ):
         """Displays a single task, representing a single action.
@@ -866,6 +871,7 @@ class TaskCardBlock(Block):
             output: Output of the task in the form of a single "rich_text" entity.
             sources: Array of URL source elements used to generate a response.
             status: The state of a task. Either "pending", "in_progress", "complete", or "error".
+            icon: Icon associated with the task.
         """
         super().__init__(type=self.type, block_id=block_id)
         show_unknown_key_warning(self, others)
@@ -876,6 +882,7 @@ class TaskCardBlock(Block):
         self.output = output
         self.sources = sources
         self.status = status
+        self.icon = SlackIconObject(**icon) if isinstance(icon, dict) else icon
 
     @JsonValidator("status must be an expected value (pending, in_progress, complete, or error)")
     def _validate_rows(self):
@@ -978,6 +985,7 @@ class CardBlock(Block):
                 "subtitle",
                 "body",
                 "actions",
+                "slack_icon",
             }
         )
 
@@ -991,6 +999,7 @@ class CardBlock(Block):
         subtitle: Optional[Union[str, dict, TextObject]] = None,
         body: Optional[Union[str, dict, TextObject]] = None,
         actions: Optional[Sequence[Union[dict, BlockElement]]] = None,
+        slack_icon: Optional[Union[Dict[str, Any], SlackIconObject]] = None,
         **others: dict,
     ):
         """Displays content in a card.
@@ -1007,6 +1016,9 @@ class CardBlock(Block):
             subtitle: Subtitle of the card. 150 characters max.
             body: Content of the card. 200 characters max.
             actions: Action buttons shown at the bottom of the card.
+            slack_icon: A Slack icon to be rendered next to the card's title and subtitle. Mutually exclusive
+                with icon, that is, only one of icon & slack_icon can be present as they render in the same
+                location on the card.
         """
         super().__init__(type=self.type, block_id=block_id)
         show_unknown_key_warning(self, others)
@@ -1017,10 +1029,15 @@ class CardBlock(Block):
         self.subtitle = TextObject.parse(subtitle, default_type=MarkdownTextObject.type)
         self.body = TextObject.parse(body, default_type=MarkdownTextObject.type)
         self.actions = BlockElement.parse_all(actions) if actions else None
+        self.slack_icon = SlackIconObject(**slack_icon) if isinstance(slack_icon, dict) else slack_icon
 
     @JsonValidator("At least one of hero_image, title, actions, or body is required")
     def _validate_content(self):
         return self.hero_image is not None or self.title is not None or self.actions is not None or self.body is not None
+
+    @JsonValidator("only one of icon or slack_icon can be present")
+    def _validate_icon_exclusive(self):
+        return self.icon is None or self.slack_icon is None
 
     @JsonValidator(f"title attribute cannot exceed {title_max_length} characters")
     def _validate_title_length(self):
@@ -1415,3 +1432,144 @@ class DataVisualizationBlock(Block):
     @JsonValidator("chart attribute must be specified")
     def _validate_chart(self):
         return self.chart is not None
+
+
+class LayoutBlock(Block):
+    type = "layout"
+    label_max_length = 150
+    rows_max_length = 5
+    valid_grid_lines = {"none", "rows", "outer"}
+
+    @property
+    def attributes(self) -> Set[str]:  # type: ignore[override]
+        return super().attributes.union({"label", "rows", "is_label_visible", "grid_lines", "fallback"})
+
+    def __init__(
+        self,
+        *,
+        label: str,
+        rows: Sequence[Union[Dict[str, Any], "LayoutRow"]],
+        is_label_visible: Optional[bool] = None,
+        grid_lines: Optional[str] = None,
+        fallback: Optional[Sequence[Union[Dict[str, Any], Block]]] = None,
+        block_id: Optional[str] = None,
+        **others: dict,
+    ):
+        """Arranges other blocks into a grid of rows and side-by-side items.
+
+        https://docs.slack.dev/reference/block-kit/blocks/layout-block
+
+        Args:
+            label (required): Describes the layout block. Maximum 150 characters. Shown above the grid only when
+                is_label_visible is true, and carries no heading semantics. A layout block's contribution to the
+                enclosing surface's block and character limits includes its label plus every nested child block,
+                so a dense layout consumes proportionally more of the surface budget.
+                Refer to accessibility considerations.
+            rows (required): Array of layout row objects. Minimum 1, maximum 5.
+            is_label_visible: When set to true, renders the label as bold text above the grid. Defaults to false.
+            grid_lines: One of none (default), rows, or outer. Refer to how items share space.
+            fallback: Stable top-level blocks rendered by clients that don't support layout blocks.
+                Optional on input; always present on output, as an empty array when you supply none.
+            block_id: A unique identifier for a block. If not specified, a block_id will be generated.
+        """
+        super().__init__(type=self.type, block_id=block_id)
+        show_unknown_key_warning(self, others)
+
+        self.label = label
+        self.rows = [LayoutRow(**r) if isinstance(r, dict) else r for r in rows] if rows is not None else None
+        self.is_label_visible = is_label_visible
+        self.grid_lines = grid_lines
+        self.fallback = [self.parse_child(b) for b in fallback] if fallback is not None else None
+
+    @staticmethod
+    def parse_child(block: Union[Dict[str, Any], Block]) -> Union[Dict[str, Any], Block]:
+        """Parse a child block, keeping a type the SDK doesn't model yet as the given dict."""
+        if isinstance(block, dict) and block.get("type") not in {getattr(c, "type", None) for c in Block.__subclasses__()}:
+            return block
+        return Block.parse(block) or block
+
+    @JsonValidator("label attribute must be specified")
+    def _validate_label(self):
+        return bool(self.label)
+
+    @JsonValidator(f"label attribute cannot exceed {label_max_length} characters")
+    def _validate_label_length(self):
+        return self.label is None or len(self.label) <= self.label_max_length
+
+    @JsonValidator(f"rows attribute must have 1 to {rows_max_length} layout rows")
+    def _validate_rows(self):
+        return self.rows is not None and 1 <= len(self.rows) <= self.rows_max_length
+
+    @JsonValidator("grid_lines must be a valid value (none, rows, outer)")
+    def _validate_grid_lines(self):
+        return self.grid_lines is None or self.grid_lines in self.valid_grid_lines
+
+
+class LayoutItem(JsonObject):
+    """Item of a layout row in a layout block."""
+
+    attributes = {"block", "width", "horizontal_alignment"}
+    valid_widths = {"narrow", "standard", "wide"}
+    valid_horizontal_alignments = {"start", "center", "end"}
+
+    def __init__(
+        self,
+        *,
+        block: Union[Dict[str, Any], Block],
+        width: Optional[str] = None,
+        horizontal_alignment: Optional[str] = None,
+        **others: dict,
+    ):
+        """A single child block of a layout row.
+
+        https://docs.slack.dev/reference/block-kit/blocks/layout-block
+
+        Args:
+            block (required): The child block rendered in this layout item. Must be an allowed child block type.
+                Therefore, the number of child blocks per layout block allowed is 15 (5 layout rows × 3 layout items).
+            width: One of narrow, standard (default), or wide. Refer to how items share space.
+            horizontal_alignment: One of start, center, or end. Omit for default fill behavior.
+        """
+        show_unknown_key_warning(self, others)
+        self.block = LayoutBlock.parse_child(block)
+        self.width = width
+        self.horizontal_alignment = horizontal_alignment
+
+    @JsonValidator("block attribute must be specified")
+    def _validate_block(self):
+        return self.block is not None
+
+    @JsonValidator("width must be a valid value (narrow, standard, wide)")
+    def _validate_width(self):
+        return self.width is None or self.width in self.valid_widths
+
+    @JsonValidator("horizontal_alignment must be a valid value (start, center, end)")
+    def _validate_horizontal_alignment(self):
+        return self.horizontal_alignment is None or self.horizontal_alignment in self.valid_horizontal_alignments
+
+
+class LayoutRow(JsonObject):
+    """Row of a layout block."""
+
+    attributes = {"items"}
+    items_max_length = 3
+
+    def __init__(
+        self,
+        *,
+        items: Sequence[Union[Dict[str, Any], LayoutItem]],
+        **others: dict,
+    ):
+        """A single row of layout items.
+
+        https://docs.slack.dev/reference/block-kit/blocks/layout-block
+
+        Args:
+            items (required): Can be from 1–3 layout item objects, rendered horizontally in order.
+        """
+        show_unknown_key_warning(self, others)
+        self.items = [LayoutItem(**i) if isinstance(i, dict) else i for i in items] if items is not None else None
+
+    @JsonValidator(f"items attribute must have 1 to {items_max_length} layout items")
+    def _validate_items(self):
+        return self.items is not None and 1 <= len(self.items) <= self.items_max_length
