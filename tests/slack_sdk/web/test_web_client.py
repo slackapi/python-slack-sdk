@@ -124,6 +124,17 @@ class TestWebClient(unittest.TestCase):
             response.req_args["params"],
         )
 
+    def test_apps_auth_external_get(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.apps_auth_external_get(external_token_id="Et12345ABCDE")
+        self.assertEqual({"external_token_id": "Et12345ABCDE"}, response.req_args["params"])
+        for force, encoded in [(True, "1"), (False, "0")]:
+            response = self.client.apps_auth_external_get(external_token_id="Et12345ABCDE", force_refresh=force)
+            self.assertEqual(
+                {"external_token_id": "Et12345ABCDE", "force_refresh": encoded},
+                response.req_args["params"],
+            )
+
     def test_bookmarks_list_include_folders(self):
         self.client.token = "xoxb-coverage"
         response = self.client.bookmarks_list(channel_id="C123")
