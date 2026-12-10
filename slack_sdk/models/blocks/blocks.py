@@ -1460,7 +1460,7 @@ class LayoutBlock(Block):
         self.rows = [LayoutRow(**r) if isinstance(r, dict) else r for r in rows] if rows is not None else None
         self.is_label_visible = is_label_visible
         self.grid_lines = grid_lines
-        self.fallback = Block.parse_all(fallback) if fallback is not None else None
+        self.fallback = [Block.parse(b) or b for b in fallback] if fallback is not None else None
 
     @JsonValidator("label attribute must be specified")
     def _validate_label(self):
@@ -1505,7 +1505,7 @@ class LayoutItem(JsonObject):
             horizontal_alignment: One of start, center, or end. Omit for default fill behavior.
         """
         show_unknown_key_warning(self, others)
-        self.block = Block.parse(block)
+        self.block = Block.parse(block) or block
         self.width = width
         self.horizontal_alignment = horizontal_alignment
 

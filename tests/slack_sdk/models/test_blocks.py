@@ -1953,6 +1953,15 @@ class DataVisualizationBlockTests(unittest.TestCase):
 
 
 class LayoutBlockTests(unittest.TestCase):
+    def test_unknown_child_blocks(self):
+        input = {
+            "type": "layout",
+            "label": "Status",
+            "rows": [{"items": [{"block": {"type": "progress_bar", "value": 40}}]}],
+            "fallback": [{"type": "callout", "text": "Status"}],
+        }
+        self.assertDictEqual(input, LayoutBlock(**input).to_dict())
+
     def test_document(self):
         input = {
             "type": "layout",
