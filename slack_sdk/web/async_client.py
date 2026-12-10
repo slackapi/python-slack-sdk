@@ -5586,7 +5586,9 @@ class AsyncWebClient(AsyncBaseClient):
         token: str,
         **kwargs,
     ) -> AsyncSlackResponse:
-        """Begins rotating the secret on an API token with a short secret.
+        """Call this to rotate the secret on an old API token with a short secret.
+
+        Must be paired with a call to oauth.v2.completeShortTokenRotation to confirm the change.
 
         https://docs.slack.dev/reference/methods/oauth.v2.beginShortTokenRotation
 
