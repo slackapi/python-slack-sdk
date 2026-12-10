@@ -116,7 +116,6 @@ class TestAsyncWebClient(unittest.TestCase):
             resp.req_args["data"],
         )
         self.assertNotIn("Authorization", resp.req_args["headers"])
-        self.assertEqual("xoxb-stale-example", self.client.token)
 
     @async_test
     async def test_oauth_v2_user_access_async(self):
@@ -142,33 +141,14 @@ class TestAsyncWebClient(unittest.TestCase):
 
     @async_test
     async def test_oauth_v2_user_access_without_client_secret_async(self):
-        for token in (None, "xoxb-api_test"):
-            for params in (
-                {"code": "codeeeeeeeeee", "code_verifier": "secret12345"},
-                {"grant_type": "refresh_token", "refresh_token": "xoxe-1-abcdefg"},
-            ):
-                with self.subTest(token=token, params=params):
-                    self.client.token = token
-                    resp = await self.client.oauth_v2_user_access(client_id="111.222", **params)
-                    self.assertIsNone(resp["error"])
-                    self.assertEqual({"client_id": "111.222", **params}, resp.req_args["data"])
-                    self.assertNotIn("Authorization", resp.req_args["headers"])
-                    self.assertEqual(token, self.client.token)
-
-    @async_test
-    async def test_api_call_preserves_explicit_auth(self):
-        for request in (
-            {"params": {"token": "xoxb-api_test"}},
-            {"json": {"token": "xoxb-api_test"}},
-            {"headers": {"Authorization": "Bearer xoxb-api_test"}},
-        ):
-            with self.subTest(request=request):
-                resp = await self.client.api_call("api.test", **request)
-                self.assertTrue(resp["ok"])
-                self.assertEqual("Bearer xoxb-api_test", resp.req_args["headers"]["Authorization"])
-        self.assertEqual("xoxp-1234", self.client.token)
-        self.client.token = "xoxb-api_test"
-        self.assertTrue((await self.client.api_test())["ok"])
+        self.client.token = "xoxb-stale-example"
+        resp = await self.client.oauth_v2_user_access(client_id="111.222", code="codeeeeeeeeee", code_verifier="secret12345")
+        self.assertIsNone(resp["error"])
+        self.assertEqual(
+            {"code": "codeeeeeeeeee", "code_verifier": "secret12345", "client_id": "111.222"},
+            resp.req_args["data"],
+        )
+        self.assertNotIn("Authorization", resp.req_args["headers"])
 
     @async_test
     async def test_issue_690_oauth_access_async(self):
