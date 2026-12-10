@@ -1,11 +1,14 @@
 import copy
 import logging
 import warnings
-from typing import Any, Dict, List, Optional, Sequence, Set, Union
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Set, Union
 
 from slack_sdk.models import show_unknown_key_warning
 from slack_sdk.models.basic_objects import JsonObject, JsonValidator
 from slack_sdk.models.messages import Link
+
+if TYPE_CHECKING:
+    from .block_elements import ButtonElement
 
 ButtonStyles = {"danger", "primary"}
 DynamicSelectElementTypes = {"channels", "conversations", "users"}
@@ -30,7 +33,7 @@ class TextObject(JsonObject):
     @classmethod
     def parse(
         cls,
-        text: Union[str, Dict[str, Any], "TextObject"],
+        text: Optional[Union[str, Dict[str, Any], "TextObject"]],
         default_type: str = "mrkdwn",
     ) -> Optional["TextObject"]:
         if not text:
@@ -149,6 +152,36 @@ class MarkdownTextObject(TextObject):
     def direct_from_link(link: Link, title: str = "") -> Dict[str, Any]:
         """Transform a Link object directly into the required object shape to act as a MarkdownTextObject."""
         return MarkdownTextObject.from_link(link, title).to_dict()
+
+
+class ActionCellObject(JsonObject):
+    """action_cell typed object."""
+
+    type = "action_cell"
+    attributes = {"element", "fallback", "type"}
+
+    def __init__(
+        self,
+        *,
+        element: Union[Dict[str, Any], "ButtonElement"],
+        fallback: Optional[Union[Dict[str, Any], "RawNumberObject", "RawTextObject"]] = None,
+        **others: dict,
+    ):
+        """Defines an object containing a button element. Action cells can only be used in the data table block.
+
+        https://docs.slack.dev/reference/block-kit/blocks/data-table-block
+
+        Args:
+            element (required): A button element.
+            fallback: A raw_text or raw_number cell.
+        """
+        show_unknown_key_warning(self, others)
+        self.element = element
+        self.fallback = fallback
+
+    @JsonValidator("element attribute must be specified")
+    def _validate_element(self):
+        return self.element is not None
 
 
 class RawNumberObject(JsonObject):
@@ -433,7 +466,7 @@ class OptionGroup(JsonObject):
             options: A list of no more than 100 Option objects.
         """  # noqa prevent flake8 blowing up on the long URL
         # default_type=PlainTextObject.type is for backward-compatibility
-        self._label: Optional[TextObject] = TextObject.parse(label, default_type=PlainTextObject.type)  # type: ignore[arg-type] # noqa: E501
+        self._label: Optional[TextObject] = TextObject.parse(label, default_type=PlainTextObject.type)
         self.label: Optional[str] = self._label.text if self._label else None
         self.options = Option.parse_all(options)  # compatible with version 2.5
         show_unknown_key_warning(self, others)
@@ -493,7 +526,7 @@ class ConfirmObject(JsonObject):
     deny_max_length = 30
 
     @classmethod
-    def parse(cls, confirm: Union["ConfirmObject", Dict[str, Any]]):
+    def parse(cls, confirm: Optional[Union["ConfirmObject", Dict[str, Any]]]):
         if confirm:
             if isinstance(confirm, ConfirmObject):
                 return confirm
@@ -586,7 +619,7 @@ class DispatchActionConfig(JsonObject):
     attributes = {"trigger_actions_on"}
 
     @classmethod
-    def parse(cls, config: Union["DispatchActionConfig", Dict[str, Any]]):
+    def parse(cls, config: Optional[Union["DispatchActionConfig", Dict[str, Any]]]):
         if config:
             if isinstance(config, DispatchActionConfig):
                 return config
@@ -623,7 +656,7 @@ class FeedbackButtonObject(JsonObject):
     value_max_length = 2000
 
     @classmethod
-    def parse(cls, feedback_button: Union["FeedbackButtonObject", Dict[str, Any]]):
+    def parse(cls, feedback_button: Optional[Union["FeedbackButtonObject", Dict[str, Any]]]):
         if feedback_button:
             if isinstance(feedback_button, FeedbackButtonObject):
                 return feedback_button

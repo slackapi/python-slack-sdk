@@ -189,17 +189,7 @@ def _build_req_args(
 
 def _parse_web_class_objects(kwargs) -> None:
     def to_dict(obj: Union[Dict, Block, Attachment, Chunk, Metadata, EventAndEntityMetadata, EntityMetadata]):
-        if isinstance(obj, Block):
-            return obj.to_dict()
-        if isinstance(obj, Attachment):
-            return obj.to_dict()
-        if isinstance(obj, Chunk):
-            return obj.to_dict()
-        if isinstance(obj, Metadata):
-            return obj.to_dict()
-        if isinstance(obj, EventAndEntityMetadata):
-            return obj.to_dict()
-        if isinstance(obj, EntityMetadata):
+        if isinstance(obj, (Block, Attachment, Chunk, Metadata, EventAndEntityMetadata, EntityMetadata)):
             return obj.to_dict()
         return obj
 
@@ -220,11 +210,7 @@ def _parse_web_class_objects(kwargs) -> None:
         kwargs.update({"chunks": dict_chunks})
 
     metadata = kwargs.get("metadata", None)
-    if metadata is not None and (
-        isinstance(metadata, Metadata)
-        or isinstance(metadata, EntityMetadata)
-        or isinstance(metadata, EventAndEntityMetadata)
-    ):
+    if isinstance(metadata, (Metadata, EntityMetadata, EventAndEntityMetadata)):
         kwargs.update({"metadata": to_dict(metadata)})
 
 
@@ -305,7 +291,12 @@ def _warn_if_message_text_content_is_missing(endpoint: str, kwargs: Dict[str, An
     # if the value is already serialized as a single str value.
     if attachments is not None and isinstance(attachments, list):
         if not all(
-            [isinstance(attachment, dict) and len(attachment.get("fallback", "").strip()) > 0 for attachment in attachments]
+            [
+                isinstance(attachment, dict)
+                and isinstance(attachment.get("fallback"), str)
+                and len(attachment["fallback"].strip()) > 0
+                for attachment in attachments
+            ]
         ):
             warnings.warn(missing_text_message, UserWarning)
             warnings.warn(missing_fallback_message, UserWarning)
@@ -332,12 +323,22 @@ def _remove_none_values(d: dict) -> dict:
     return {k: v for k, v in d.items() if v is not None}
 
 
+MAX_V2_FILE_SIZE = 1 * 1024 * 1024 * 1024  # 1 GB in bytes (Slack files.upload limit)
+
+
 def _to_v2_file_upload_item(upload_file: Dict[str, Any]) -> Dict[str, Optional[Any]]:
     file = upload_file.get("file")
     content = upload_file.get("content")
     data: Optional[bytes] = None
     if file is not None:
         if isinstance(file, (str, os.PathLike)):  # filepath
+            file_size = os.path.getsize(os.fsencode(file))
+            if file_size > MAX_V2_FILE_SIZE:
+                filename = upload_file.get("filename") or os.path.basename(os.fspath(file))
+                raise SlackRequestError(
+                    f"Maximum upload file size is {MAX_V2_FILE_SIZE} bytes "
+                    f"(file size: {file_size} bytes for filename: {filename})"
+                )
             with open(os.fsencode(file), "rb") as readable:
                 data = readable.read()
         elif isinstance(file, bytes):
@@ -367,6 +368,11 @@ def _to_v2_file_upload_item(upload_file: Dict[str, Any]) -> Dict[str, Optional[A
     title = upload_file.get("title")
     if data is None:
         raise SlackRequestError(f"File content not found for filename: {filename}, title: {title}")
+
+    if len(data) > MAX_V2_FILE_SIZE:
+        raise SlackRequestError(
+            f"Maximum upload file size is {MAX_V2_FILE_SIZE} bytes (file size: {len(data)} bytes for filename: {filename})"
+        )
 
     if title is None:
         title = filename  # to be consistent with files.upload API
@@ -400,7 +406,7 @@ def _upload_file_via_v2_url(
         else:
             raise SlackRequestError(f"Invalid proxy detected: {proxy} must be a str value")
 
-    if logger.level <= logging.DEBUG:
+    if logger.isEnabledFor(logging.DEBUG):
         logger.debug(f"Sending a request: POST {url}")
 
     resp: Optional[HTTPResponse] = None
@@ -410,14 +416,15 @@ def _upload_file_via_v2_url(
     else:
         resp = urlopen(req, context=ssl, timeout=timeout)
 
-    charset = resp.headers.get_content_charset() or "utf-8"
-    # read the response body here
-    body: str = resp.read().decode(charset)
-    if logger.level <= logging.DEBUG:
-        message = f"Received the following response - status: {resp.status}, headers: {dict(resp.headers)}, body: {body}"
-        logger.debug(message)
+    with resp:
+        charset = resp.headers.get_content_charset() or "utf-8"
+        # read the response body here
+        body: str = resp.read().decode(charset)
+        if logger.isEnabledFor(logging.DEBUG):
+            message = f"Received the following response - status: {resp.status}, headers: {dict(resp.headers)}, body: {body}"
+            logger.debug(message)
 
-    return {"status": resp.status, "headers": resp.headers, "body": body}
+        return {"status": resp.status, "headers": resp.headers, "body": body}
 
 
 def _validate_for_legacy_client(

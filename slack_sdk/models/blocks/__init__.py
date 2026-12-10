@@ -8,6 +8,7 @@ To learn more about Block Kit, please check the following resources and tools:
 """
 
 from .basic_components import (
+    ActionCellObject,
     ButtonStyles,
     ConfirmObject,
     DynamicSelectElementTypes,
@@ -89,6 +90,7 @@ from .blocks import (
 )
 
 __all__ = [
+    "ActionCellObject",
     "ButtonStyles",
     "ConfirmObject",
     "DynamicSelectElementTypes",

@@ -24,7 +24,7 @@ class Chunk(JsonObject):
         self.type = type
 
     @classmethod
-    def parse(cls, chunk: Union[Dict, "Chunk"]) -> Optional["Chunk"]:
+    def parse(cls, chunk: Optional[Union[Dict, "Chunk"]]) -> Optional["Chunk"]:
         if chunk is None:
             return None
         elif isinstance(chunk, Chunk):

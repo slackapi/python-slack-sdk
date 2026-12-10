@@ -3,7 +3,7 @@
 
 # psycopg
 # Note: postgreSQL driver (sync).
-psycopg[binary]>=3.3.6,<4
+psycopg[binary]>=3.3.9,<4
 
 # asyncpg
 # Note: postgreSQL driver (async).

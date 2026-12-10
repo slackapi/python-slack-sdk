@@ -14,7 +14,6 @@ from slack_sdk.socket_mode.async_client import AsyncBaseSocketModeClient
 from slack_sdk.socket_mode.aiohttp import SocketModeClient
 from slack_sdk.web.async_client import AsyncWebClient
 from tests.slack_sdk.socket_mode.mock_socket_mode_server import (
-    request_socket_mode_server_disconnect,
     start_socket_mode_server,
     socket_mode_envelopes,
     socket_mode_hello_message,
@@ -22,7 +21,7 @@ from tests.slack_sdk.socket_mode.mock_socket_mode_server import (
 )
 from tests.slack_sdk.socket_mode.mock_web_api_handler import MockHandler
 from tests.mock_web_api_server import setup_mock_web_api_server_async, cleanup_mock_web_api_server_async
-from tests.slack_sdk_async.helpers import async_test
+from tests.helpers import async_test
 
 
 class TestInteractionsAiohttp(unittest.TestCase):
@@ -32,9 +31,10 @@ class TestInteractionsAiohttp(unittest.TestCase):
         setup_mock_web_api_server_async(self, MockHandler)
         self.web_client = AsyncWebClient(
             token="xoxb-api_test",
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
         )
-        start_socket_mode_server(self, 3001)
+        start_socket_mode_server(self)
+        self.thread.server.socket_mode_url = f"{self.sm_thread.server_url}/link"
 
     def tearDown(self):
         cleanup_mock_web_api_server_async(self)
@@ -68,7 +68,7 @@ class TestInteractionsAiohttp(unittest.TestCase):
         client.socket_mode_request_listeners.append(socket_mode_listener)
 
         try:
-            client.wss_uri = "ws://0.0.0.0:3001/link"
+            client.wss_uri = f"{self.sm_thread.server_url}/link"
             await client.connect()
             await asyncio.sleep(1)  # wait for the message receiver
 
@@ -128,11 +128,11 @@ class TestInteractionsAiohttp(unittest.TestCase):
         client.socket_mode_request_listeners.append(socket_mode_listener)
 
         try:
-            client.wss_uri = "ws://0.0.0.0:3001/link"
+            client.wss_uri = f"{self.sm_thread.server_url}/link"
             await client.connect()
             await asyncio.sleep(1)  # wait for the message receiver
 
-            request_socket_mode_server_disconnect(3001, 1)
+            self.sm_thread.request_disconnect()
 
             # Because we want to check the expected messages of new session,
             # we need to ensure we send messaged after disconnected.
@@ -186,7 +186,7 @@ class TestInteractionsAiohttp(unittest.TestCase):
         )
 
         try:
-            client.wss_uri = "ws://0.0.0.0:3001/link"
+            client.wss_uri = f"{self.sm_thread.server_url}/link"
             await client.connect()
             await asyncio.sleep(1)  # wait for the message receiver
             await client.send_message("foo")

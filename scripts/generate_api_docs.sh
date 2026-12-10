@@ -13,4 +13,6 @@ HOME="\$HOME" pdoc slack_sdk --html -o docs/reference
 cp -R docs/reference/slack_sdk/* docs/reference/
 rm -rf docs/reference/slack_sdk
 
-open docs/reference/index.html
+if [ -z "${CI:-}" ]; then
+  open docs/reference/index.html
+fi

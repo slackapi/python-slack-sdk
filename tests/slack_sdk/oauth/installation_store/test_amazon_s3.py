@@ -94,6 +94,19 @@ class TestAmazonS3(unittest.TestCase):
         bot = store.find_bot(enterprise_id="E111", team_id="T222")
         self.assertIsNone(bot)
 
+    def test_delete_installation_does_not_match_user_id_prefix(self):
+        store = self.build_store()
+        store.save(Installation(app_id="A111", team_id="T111", user_id="U1", user_token="xoxp-1"))
+        store.save(Installation(app_id="A111", team_id="T111", user_id="U12", user_token="xoxp-12"))
+
+        store.delete_installation(enterprise_id=None, team_id="T111", user_id="U1")
+        self.assertIsNone(store.find_installation(enterprise_id=None, team_id="T111", user_id="U1"))
+        installation = store.find_installation(enterprise_id=None, team_id="T111", user_id="U12")
+        self.assertIsNotNone(installation)
+        self.assertEqual(installation.user_token, "xoxp-12")
+        workspace_installation = store.find_installation(enterprise_id=None, team_id="T111")
+        self.assertEqual(workspace_installation.user_id, "U12")
+
     def test_org_installation(self):
         store = self.build_store()
         installation = Installation(
