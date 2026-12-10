@@ -2556,6 +2556,29 @@ class AsyncWebClient(AsyncBaseClient):
         )
         return await self.api_call("apps.auth.external.delete", params=kwargs)
 
+    async def apps_auth_external_get(
+        self,
+        *,
+        external_token_id: str,
+        force_refresh: Optional[bool] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Get the access token for the provided token ID.
+
+        https://docs.slack.dev/reference/methods/apps.auth.external.get
+
+        Args:
+            external_token_id: The id of the token you want to get the token for
+            force_refresh: Always refresh existing token before returning even when the token has not expired
+        """
+        kwargs.update(
+            {
+                "external_token_id": external_token_id,
+                "force_refresh": force_refresh,
+            }
+        )
+        return await self.api_call("apps.auth.external.get", params=kwargs)
+
     async def apps_connections_open(
         self,
         *,
