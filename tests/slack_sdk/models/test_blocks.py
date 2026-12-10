@@ -49,6 +49,7 @@ from slack_sdk.models.blocks import (
     RichTextQuoteElement,
     RichTextSectionElement,
     SectionBlock,
+    SlackIconObject,
     StaticSelectElement,
     TableBlock,
     TableBlockColumnSettings,
@@ -991,6 +992,25 @@ class TaskCardBlockTests(unittest.TestCase):
         self.assertDictEqual(input, TaskCardBlock(**input).to_dict())
         self.assertDictEqual(input, Block.parse(input).to_dict())
 
+    def test_icon(self):
+        input = {
+            "type": "task_card",
+            "task_id": "task_1",
+            "title": "Fetching weather data",
+            "status": "in_progress",
+            "icon": {"type": "icon", "name": "globe"},
+        }
+        self.assertDictEqual(input, TaskCardBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(Block.parse(input).icon, SlackIconObject)
+        block = TaskCardBlock(
+            task_id="task_1",
+            title="Fetching weather data",
+            status="in_progress",
+            icon=SlackIconObject(name="globe"),
+        )
+        self.assertDictEqual(input, block.to_dict())
+
 
 # ----------------------------------------------
 # Video
@@ -1538,6 +1558,20 @@ class RawTextObjectTests(unittest.TestCase):
         self.assertEqual(obj.attributes, {"text", "type"})
         # Should not have emoji attribute like PlainTextObject
         self.assertNotIn("emoji", obj.to_dict())
+
+
+class SlackIconObjectTests(unittest.TestCase):
+    def test_document(self):
+        input = {"type": "icon", "name": "star-filled"}
+        self.assertDictEqual(input, SlackIconObject(**input).to_dict())
+        self.assertDictEqual(input, SlackIconObject(name="star-filled").to_dict())
+
+    def test_new_icon_name(self):
+        self.assertDictEqual({"type": "icon", "name": "telescope"}, SlackIconObject(name="telescope").to_dict())
+
+    def test_name_validation(self):
+        with self.assertRaisesRegex(SlackObjectFormationError, re.escape("name attribute must be specified")):
+            SlackIconObject(name="").to_dict()
 
 
 # ----------------------------------------------
@@ -2215,6 +2249,23 @@ class CardBlockTests(unittest.TestCase):
             "body": {"type": "mrkdwn", "text": "Just body text"},
         }
         self.assertDictEqual(input, CardBlock(**input).to_dict())
+
+    def test_slack_icon(self):
+        input = {
+            "type": "card",
+            "title": {"type": "mrkdwn", "text": "Deploys"},
+            "slack_icon": {"type": "icon", "name": "rocket"},
+        }
+        self.assertDictEqual(input, CardBlock(**input).to_dict())
+        self.assertIsInstance(Block.parse(input).slack_icon, SlackIconObject)
+
+    def test_icon_and_slack_icon_exclusive(self):
+        with self.assertRaisesRegex(SlackObjectFormationError, "only one of icon or slack_icon can be present"):
+            CardBlock(
+                title="Deploys",
+                icon={"type": "image", "image_url": "https://example.com/icon.png", "alt_text": "Icon"},
+                slack_icon={"type": "icon", "name": "rocket"},
+            ).to_dict()
 
     def test_validation_at_least_one_field(self):
         with self.assertRaises(SlackObjectFormationError):

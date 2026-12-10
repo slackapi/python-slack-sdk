@@ -15,6 +15,7 @@ from .basic_components import (
     RawNumberObject,
     RawTextObject,
     SlackFile,
+    SlackIconObject,
     TableBlockColumnSettings,
     TextObject,
 )
@@ -838,6 +839,7 @@ class TaskCardBlock(Block):
                 "output",
                 "sources",
                 "status",
+                "icon",
             }
         )
 
@@ -851,6 +853,7 @@ class TaskCardBlock(Block):
         sources: Optional[Sequence[Union[UrlSourceElement, dict]]] = None,
         status: str,  # pending, in_progress, complete, error
         block_id: Optional[str] = None,
+        icon: Optional[Union[Dict[str, Any], SlackIconObject]] = None,
         **others: dict,
     ):
         """Displays a single task, representing a single action.
@@ -868,6 +871,7 @@ class TaskCardBlock(Block):
             output: Output of the task in the form of a single "rich_text" entity.
             sources: Array of URL source elements used to generate a response.
             status: The state of a task. Either "pending", "in_progress", "complete", or "error".
+            icon: Icon associated with the task.
         """
         super().__init__(type=self.type, block_id=block_id)
         show_unknown_key_warning(self, others)
@@ -878,6 +882,7 @@ class TaskCardBlock(Block):
         self.output = output
         self.sources = sources
         self.status = status
+        self.icon = SlackIconObject(**icon) if isinstance(icon, dict) else icon
 
     @JsonValidator("status must be an expected value (pending, in_progress, complete, or error)")
     def _validate_rows(self):
@@ -980,6 +985,7 @@ class CardBlock(Block):
                 "subtitle",
                 "body",
                 "actions",
+                "slack_icon",
             }
         )
 
@@ -993,6 +999,7 @@ class CardBlock(Block):
         subtitle: Optional[Union[str, dict, TextObject]] = None,
         body: Optional[Union[str, dict, TextObject]] = None,
         actions: Optional[Sequence[Union[dict, BlockElement]]] = None,
+        slack_icon: Optional[Union[Dict[str, Any], SlackIconObject]] = None,
         **others: dict,
     ):
         """Displays content in a card.
@@ -1009,6 +1016,9 @@ class CardBlock(Block):
             subtitle: Subtitle of the card. 150 characters max.
             body: Content of the card. 200 characters max.
             actions: Action buttons shown at the bottom of the card.
+            slack_icon: A Slack icon to be rendered next to the card's title and subtitle. Mutually exclusive
+                with icon, that is, only one of icon & slack_icon can be present as they render in the same
+                location on the card.
         """
         super().__init__(type=self.type, block_id=block_id)
         show_unknown_key_warning(self, others)
@@ -1019,10 +1029,15 @@ class CardBlock(Block):
         self.subtitle = TextObject.parse(subtitle, default_type=MarkdownTextObject.type)
         self.body = TextObject.parse(body, default_type=MarkdownTextObject.type)
         self.actions = BlockElement.parse_all(actions) if actions else None
+        self.slack_icon = SlackIconObject(**slack_icon) if isinstance(slack_icon, dict) else slack_icon
 
     @JsonValidator("At least one of hero_image, title, actions, or body is required")
     def _validate_content(self):
         return self.hero_image is not None or self.title is not None or self.actions is not None or self.body is not None
+
+    @JsonValidator("only one of icon or slack_icon can be present")
+    def _validate_icon_exclusive(self):
+        return self.icon is None or self.slack_icon is None
 
     @JsonValidator(f"title attribute cannot exceed {title_max_length} characters")
     def _validate_title_length(self):
