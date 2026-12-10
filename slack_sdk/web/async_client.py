@@ -2530,6 +2530,55 @@ class AsyncWebClient(AsyncBaseClient):
         kwargs.update({"error": error})
         return await self.api_call("api.test", params=kwargs)
 
+    async def apps_auth_external_delete(
+        self,
+        *,
+        app_id: Optional[str] = None,
+        provider_key: Optional[str] = None,
+        external_token_id: Optional[str] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Delete external auth tokens only on the Slack side.
+
+        https://docs.slack.dev/reference/methods/apps.auth.external.delete
+
+        Args:
+            app_id: The id of the app whose tokens you want to delete
+            provider_key: The provider key of the provider whose tokens you want to delete
+            external_token_id: The id of the token that you want to delete
+        """
+        kwargs.update(
+            {
+                "app_id": app_id,
+                "provider_key": provider_key,
+                "external_token_id": external_token_id,
+            }
+        )
+        return await self.api_call("apps.auth.external.delete", params=kwargs)
+
+    async def apps_auth_external_get(
+        self,
+        *,
+        external_token_id: str,
+        force_refresh: Optional[bool] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Get the access token for the provided token ID.
+
+        https://docs.slack.dev/reference/methods/apps.auth.external.get
+
+        Args:
+            external_token_id: The id of the token you want to get the token for
+            force_refresh: Always refresh existing token before returning even when the token has not expired
+        """
+        kwargs.update(
+            {
+                "external_token_id": external_token_id,
+                "force_refresh": force_refresh,
+            }
+        )
+        return await self.api_call("apps.auth.external.get", params=kwargs)
+
     async def apps_connections_open(
         self,
         *,
@@ -5578,6 +5627,53 @@ class AsyncWebClient(AsyncBaseClient):
             auth={"client_id": client_id, "client_secret": client_secret},
         )
 
+    async def oauth_v2_beginShortTokenRotation(
+        self,
+        *,
+        client_id: str,
+        client_secret: str,
+        token: str,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Call this to rotate the secret on an old API token with a short secret.
+
+        Must be paired with a call to oauth.v2.completeShortTokenRotation to confirm the change.
+
+        https://docs.slack.dev/reference/methods/oauth.v2.beginShortTokenRotation
+
+        Args:
+            client_id: Issued when you created your application. Must be the app the token being rotated was issued to.
+            client_secret: Issued when you created your application.
+            token: The xoxp token being rotated.
+        """
+        kwargs.update({"client_id": client_id, "client_secret": client_secret, "token": token})
+        return await self.api_call("oauth.v2.beginShortTokenRotation", params=kwargs)
+
+    async def oauth_v2_completeShortTokenRotation(
+        self,
+        *,
+        client_id: str,
+        client_secret: str,
+        token: str,
+        new_token: str,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Call this to finish rotating the secret on an old API token with a short secret.
+
+        Must be paired with a call to oauth.v2.beginShortTokenRotation to start the process.
+
+        https://docs.slack.dev/reference/methods/oauth.v2.completeShortTokenRotation
+
+        Args:
+            client_id: Issued when you created your application. Must be the app the token being rotated was issued to.
+            client_secret: Issued when you created your application.
+            token: The original short xoxp token being rotated (the one passed to oauth.v2.beginShortTokenRotation).
+              Authenticates the request.
+            new_token: The new xoxp token returned by oauth.v2.beginShortTokenRotation.
+        """
+        kwargs.update({"client_id": client_id, "client_secret": client_secret, "token": token, "new_token": new_token})
+        return await self.api_call("oauth.v2.completeShortTokenRotation", params=kwargs)
+
     async def oauth_v2_exchange(
         self,
         *,
@@ -6024,6 +6120,36 @@ class AsyncWebClient(AsyncBaseClient):
         )
         return await self.api_call("search.messages", http_verb="GET", params=kwargs)
 
+    async def slackbot_feedback_list(
+        self,
+        *,
+        since: int,
+        until: int,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """List the feedback people gave Slackbot in this org, newest first. Only the last 30 days are kept.
+
+        https://docs.slack.dev/reference/methods/slackbot.feedback.list
+
+        Args:
+            since: Start of the window in unix seconds, included. Must be within the last 30 days on the first page. Later
+              pages with a `cursor` keep the same `since`.
+            until: End of the window in unix seconds, included.
+            limit: Maximum number of feedback items to return. Must be between 1 and 200 both inclusive.
+            cursor: Set `cursor` to `next_cursor` returned by the previous call to get the next page.
+        """
+        kwargs.update(
+            {
+                "since": since,
+                "until": until,
+                "limit": limit,
+                "cursor": cursor,
+            }
+        )
+        return await self.api_call("slackbot.feedback.list", params=kwargs)
+
     async def slackbot_skills_create(
         self,
         *,
@@ -6373,6 +6499,40 @@ class AsyncWebClient(AsyncBaseClient):
         """
         kwargs.update({"skill_set_id": skill_set_id, "display_name": display_name, "description": description})
         return await self.api_call("slackbot.skillSets.update", params=kwargs)
+
+    async def slackbot_traces_list(
+        self,
+        *,
+        since: int,
+        until: int,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """List Slackbot traces in this org as OTLP JSON, oldest first. Only the last 30 days are kept.
+
+        Traces are loaded once a day, so a trace can take up to a day to show up. When pulling on a schedule, leave a gap
+        of a day or more between `until` and now.
+
+        https://docs.slack.dev/reference/methods/slackbot.traces.list
+
+        Args:
+            since: Start of the window in unix seconds, included. Must be within the last 30 days on the first page. Later
+              pages with a `cursor` keep the same `since`.
+            until: End of the window in unix seconds, included.
+            limit: Maximum number of spans to return. Must be between 1 and 1,000 both inclusive. A trace's spans can be
+              split across pages; OTel tools join them by `traceId`.
+            cursor: Set `cursor` to `next_cursor` returned by the previous call to get the next page.
+        """
+        kwargs.update(
+            {
+                "since": since,
+                "until": until,
+                "limit": limit,
+                "cursor": cursor,
+            }
+        )
+        return await self.api_call("slackbot.traces.list", params=kwargs)
 
     async def slackLists_access_delete(
         self,
