@@ -1,3 +1,4 @@
+import re
 import unittest
 from typing import List
 
@@ -1871,50 +1872,81 @@ class DataVisualizationBlockTests(unittest.TestCase):
     def test_chart_required_fields_validation(self):
         series = [{"name": "Revenue", "data": [{"label": "Q1", "value": 100}]}]
         axis_config = {"categories": ["Q1"]}
-        for chart in [
-            {"type": "pie"},
-            {"type": "pie", "segments": []},
-            {"type": "bar", "axis_config": axis_config},
-            {"type": "area", "series": [], "axis_config": axis_config},
-            {"type": "line", "series": series},
+        for chart, message in [
+            ({"type": "pie"}, "a pie chart requires 1 to 12 segments"),
+            ({"type": "pie", "segments": []}, "a pie chart requires 1 to 12 segments"),
+            ({"type": "bar", "axis_config": axis_config}, "a bar, area, or line chart requires 1 to 12 series"),
+            (
+                {"type": "area", "series": [], "axis_config": axis_config},
+                "a bar, area, or line chart requires 1 to 12 series",
+            ),
+            ({"type": "line", "series": series}, "a bar, area, or line chart requires axis_config"),
         ]:
-            with self.assertRaises(SlackObjectFormationError):
-                DataVisualizationBlock(title="Missing", chart=chart).to_dict()
+            with self.subTest(chart=chart):
+                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
+                    DataVisualizationBlock(title="Missing", chart=chart).to_dict()
 
     def test_chart_limits_validation(self):
-        segment = {"label": "A", "value": 1}
         axis_config = {"categories": ["Q1", "Q2"]}
         data = [{"label": "Q1", "value": 1}, {"label": "Q2", "value": 2}]
-        for chart in [
-            {"type": "pie", "segments": [segment] * 13},
-            {"type": "pie", "segments": [{"label": "a" * 21, "value": 1}]},
-            {"type": "pie", "segments": [{"label": "A", "value": 0}]},
-            {"type": "bar", "series": [{"name": "a" * 21, "data": data}], "axis_config": axis_config},
-            {
-                "type": "bar",
-                "series": [{"name": "A", "data": data}, {"name": "A", "data": data}],
-                "axis_config": axis_config,
-            },
-            {"type": "bar", "series": [{"name": "A", "data": data[:1]}], "axis_config": axis_config},
-            {
-                "type": "bar",
-                "series": [{"name": "A", "data": [{"label": "Q3", "value": 1}, data[1]]}],
-                "axis_config": axis_config,
-            },
-            {"type": "line", "series": [{"name": "A", "data": data}], "axis_config": {**axis_config, "x_label": "a" * 51}},
-            {
-                "type": "area",
-                "series": [{"name": "A", "data": [{"label": str(n), "value": n} for n in range(21)]}],
-                "axis_config": {"categories": [str(n) for n in range(21)]},
-            },
-            {
-                "type": "area",
-                "series": [{"name": "A", "data": [{"label": "a" * 21, "value": 1}]}],
-                "axis_config": {"categories": ["a" * 21]},
-            },
+        for chart, message in [
+            ({"type": "pie", "segments": [{"label": "A", "value": 1}] * 13}, "a pie chart requires 1 to 12 segments"),
+            (
+                {
+                    "type": "bar",
+                    "series": [{"name": "A", "data": data}, {"name": "A", "data": data}],
+                    "axis_config": axis_config,
+                },
+                "series names must be unique",
+            ),
+            (
+                {"type": "bar", "series": [{"name": "A", "data": data[:1]}], "axis_config": axis_config},
+                "each series must have exactly one data point for every axis_config category",
+            ),
+            (
+                {
+                    "type": "bar",
+                    "series": [{"name": "A", "data": [{"label": "Q3", "value": 1}, data[1]]}],
+                    "axis_config": axis_config,
+                },
+                "each series must have exactly one data point for every axis_config category",
+            ),
         ]:
-            with self.assertRaises(SlackObjectFormationError):
-                DataVisualizationBlock(title="Limits", chart=chart).to_dict()
+            with self.subTest(chart=chart):
+                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
+                    DataVisualizationBlock(title="Limits", chart=chart).to_dict()
+
+    def test_chart_objects_validation(self):
+        for obj, message in [
+            (DataVisualizationSegment(label="", value=1), "label attribute must be specified"),
+            (DataVisualizationSegment(label="a" * 21, value=1), "label attribute cannot exceed 20 characters"),
+            (DataVisualizationSegment(label="A", value=None), "value attribute must be specified"),
+            (DataVisualizationSegment(label="A", value=0), "value attribute must be greater than 0"),
+            (DataVisualizationDataPoint(label="", value=1), "label attribute must be specified"),
+            (DataVisualizationDataPoint(label="a" * 21, value=1), "label attribute cannot exceed 20 characters"),
+            (DataVisualizationDataPoint(label="Q1", value=None), "value attribute must be specified"),
+            (DataVisualizationSeries(name="", data=[{"label": "Q1", "value": 1}]), "name attribute must be specified"),
+            (
+                DataVisualizationSeries(name="a" * 21, data=[{"label": "Q1", "value": 1}]),
+                "name attribute cannot exceed 20 characters",
+            ),
+            (
+                DataVisualizationSeries(name="A", data=[{"label": str(n), "value": n} for n in range(21)]),
+                "data attribute must have 1 to 20 data points",
+            ),
+            (DataVisualizationAxisConfig(categories=["a" * 21]), "categories attribute cannot exceed 20 characters each"),
+            (
+                DataVisualizationAxisConfig(categories=["Q1"], x_label="a" * 51),
+                "x_label attribute cannot exceed 50 characters",
+            ),
+            (
+                DataVisualizationAxisConfig(categories=["Q1"], y_label="a" * 51),
+                "y_label attribute cannot exceed 50 characters",
+            ),
+        ]:
+            with self.subTest(obj=obj):
+                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
+                    obj.to_dict()
 
 
 class CardBlockTests(unittest.TestCase):

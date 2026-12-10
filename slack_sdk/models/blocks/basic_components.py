@@ -416,9 +416,17 @@ class DataVisualizationDataPoint(JsonObject):
         self.label = label
         self.value = value
 
+    @JsonValidator("label attribute must be specified")
+    def _validate_label(self):
+        return bool(self.label)
+
     @JsonValidator(f"label attribute cannot exceed {label_max_length} characters")
     def _validate_label_length(self):
-        return len(self.label) <= self.label_max_length
+        return self.label is None or len(self.label) <= self.label_max_length
+
+    @JsonValidator("value attribute must be specified")
+    def _validate_value_specified(self):
+        return self.value is not None
 
 
 class DataVisualizationSegment(JsonObject):
@@ -441,13 +449,21 @@ class DataVisualizationSegment(JsonObject):
         self.label = label
         self.value = value
 
+    @JsonValidator("label attribute must be specified")
+    def _validate_label(self):
+        return bool(self.label)
+
     @JsonValidator(f"label attribute cannot exceed {label_max_length} characters")
     def _validate_label_length(self):
-        return len(self.label) <= self.label_max_length
+        return self.label is None or len(self.label) <= self.label_max_length
+
+    @JsonValidator("value attribute must be specified")
+    def _validate_value_specified(self):
+        return self.value is not None
 
     @JsonValidator("value attribute must be greater than 0")
     def _validate_value(self):
-        return self.value > 0
+        return self.value is None or self.value > 0
 
 
 class DataVisualizationSeries(JsonObject):
@@ -478,9 +494,13 @@ class DataVisualizationSeries(JsonObject):
         self.name = name
         self.data = [DataVisualizationDataPoint(**d) if isinstance(d, dict) else d for d in data]
 
+    @JsonValidator("name attribute must be specified")
+    def _validate_name(self):
+        return bool(self.name)
+
     @JsonValidator(f"name attribute cannot exceed {name_max_length} characters")
     def _validate_name_length(self):
-        return len(self.name) <= self.name_max_length
+        return self.name is None or len(self.name) <= self.name_max_length
 
     @JsonValidator(f"data attribute must have 1 to {data_max_length} data points")
     def _validate_data(self):
