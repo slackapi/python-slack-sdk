@@ -2531,6 +2531,32 @@ class LegacyWebClient(LegacyBaseClient):
         kwargs.update({"error": error})
         return self.api_call("api.test", params=kwargs)
 
+    def apps_auth_external_delete(
+        self,
+        *,
+        app_id: Optional[str] = None,
+        provider_key: Optional[str] = None,
+        external_token_id: Optional[str] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Delete external auth tokens only on the Slack side.
+
+        https://docs.slack.dev/reference/methods/apps.auth.external.delete
+
+        Args:
+            app_id: The id of the app whose tokens you want to delete
+            provider_key: The provider key of the provider whose tokens you want to delete
+            external_token_id: The id of the token that you want to delete
+        """
+        kwargs.update(
+            {
+                "app_id": app_id,
+                "provider_key": provider_key,
+                "external_token_id": external_token_id,
+            }
+        )
+        return self.api_call("apps.auth.external.delete", params=kwargs)
+
     def apps_connections_open(
         self,
         *,
