@@ -39,3 +39,6 @@ logs/
 .pytype/
 *.db
 .env*
+
+# changesets
+node_modules/

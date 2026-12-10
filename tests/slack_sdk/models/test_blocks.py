@@ -1,8 +1,10 @@
+import re
 import unittest
 from typing import List
 
 from slack_sdk.errors import SlackObjectFormationError
 from slack_sdk.models.blocks import (
+    ActionCellObject,
     ActionsBlock,
     AlertBlock,
     AuthProviderBlock,
@@ -14,6 +16,13 @@ from slack_sdk.models.blocks import (
     ContainerBlock,
     ContextActionsBlock,
     ContextBlock,
+    DataTableBlock,
+    DataVisualizationAxisConfig,
+    DataVisualizationBlock,
+    DataVisualizationChart,
+    DataVisualizationDataPoint,
+    DataVisualizationSegment,
+    DataVisualizationSeries,
     DividerBlock,
     FileBlock,
     HeaderBlock,
@@ -1360,6 +1369,48 @@ class RichTextBlockTests(unittest.TestCase):
         self.assertIsNotNone(block_dict["elements"][3].get("elements"))
 
 
+class ActionCellObjectTests(unittest.TestCase):
+    def test_document(self):
+        input = {
+            "type": "action_cell",
+            "element": {
+                "type": "button",
+                "text": {
+                    "type": "plain_text",
+                    "text": "Mark done",
+                },
+                "action_id": "mark_done",
+                "value": "task_123",
+            },
+            "fallback": {
+                "type": "raw_text",
+                "text": "Open",
+            },
+        }
+        self.assertDictEqual(input, ActionCellObject(**input).to_dict())
+
+    def test_with_object_helpers(self):
+        obj = ActionCellObject(
+            element=ButtonElement(text="Mark done", action_id="mark_done", value="task_123"),
+            fallback=RawTextObject(text="Open"),
+        )
+        expected = {
+            "type": "action_cell",
+            "element": {
+                "type": "button",
+                "text": {"type": "plain_text", "text": "Mark done", "emoji": True},
+                "action_id": "mark_done",
+                "value": "task_123",
+            },
+            "fallback": {"type": "raw_text", "text": "Open"},
+        }
+        self.assertDictEqual(expected, obj.to_dict())
+
+    def test_element_validation(self):
+        with self.assertRaises(SlackObjectFormationError):
+            ActionCellObject(element=None).to_dict()
+
+
 # ----------------------------------------------
 # RawNumberObject
 # ----------------------------------------------
@@ -1367,29 +1418,24 @@ class RichTextBlockTests(unittest.TestCase):
 
 class RawNumberObjectTests(unittest.TestCase):
     def test_basic_creation(self):
-        """Test basic RawNumberObject creation"""
         obj = RawNumberObject(value=42, text="42")
         expected = {"type": "raw_number", "value": 42, "text": "42"}
         self.assertDictEqual(expected, obj.to_dict())
 
     def test_float_value(self):
-        """Test RawNumberObject accepts a float value"""
         obj = RawNumberObject(value=3.14, text="3.14")
         expected = {"type": "raw_number", "value": 3.14, "text": "3.14"}
         self.assertDictEqual(expected, obj.to_dict())
 
     def test_text_length_validation_min(self):
-        """Test that empty text fails validation"""
         with self.assertRaises(SlackObjectFormationError):
             RawNumberObject(value=0, text="").to_dict()
 
     def test_text_length_validation_at_min(self):
-        """Test that text with 1 character passes validation"""
         obj = RawNumberObject(value=1, text="1")
-        obj.to_dict()  # Should not raise
+        self.assertEqual(obj.to_dict()["text"], "1")
 
     def test_attributes(self):
-        """Test that RawNumberObject only has value, text, and type attributes"""
         obj = RawNumberObject(value=42, text="42")
         self.assertEqual(obj.attributes, {"value", "text", "type"})
 
@@ -1687,6 +1733,220 @@ class TableBlockTests(unittest.TestCase):
             ],
         }
         self.assertDictEqual(expected, block.to_dict())
+
+
+class DataVisualizationBlockTests(unittest.TestCase):
+    def test_document(self):
+        input = {
+            "type": "data_visualization",
+            "title": "My Favorite Candy Bars",
+            "chart": {
+                "type": "pie",
+                "segments": [
+                    {"label": "Kit Kat", "value": 45},
+                    {"label": "Twix", "value": 28},
+                    {"label": "Crunch", "value": 18},
+                    {"label": "Milky Way", "value": 9},
+                ],
+            },
+        }
+        self.assertDictEqual(input, DataVisualizationBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(DataVisualizationBlock(**input).chart.segments[0], DataVisualizationSegment)
+
+    def test_typed_objects(self):
+        block = DataVisualizationBlock(
+            title="Revenue",
+            chart=DataVisualizationChart(
+                type="bar",
+                series=[
+                    DataVisualizationSeries(
+                        name="Revenue",
+                        data=[
+                            DataVisualizationDataPoint(label="Q1", value=100),
+                            DataVisualizationDataPoint(label="Q2", value=150),
+                        ],
+                    ),
+                ],
+                axis_config=DataVisualizationAxisConfig(categories=["Q1", "Q2"], x_label="Quarter"),
+            ),
+        )
+        expected = {
+            "type": "data_visualization",
+            "title": "Revenue",
+            "chart": {
+                "type": "bar",
+                "series": [
+                    {
+                        "name": "Revenue",
+                        "data": [
+                            {"label": "Q1", "value": 100},
+                            {"label": "Q2", "value": 150},
+                        ],
+                    },
+                ],
+                "axis_config": {"categories": ["Q1", "Q2"], "x_label": "Quarter"},
+            },
+        }
+        self.assertDictEqual(expected, block.to_dict())
+
+    def test_bar_chart_with_block_id(self):
+        input = {
+            "type": "data_visualization",
+            "block_id": "data-viz-123",
+            "title": "Revenue vs cost",
+            "chart": {
+                "type": "bar",
+                "series": [
+                    {
+                        "name": "Revenue",
+                        "data": [
+                            {"label": "Q1", "value": 100},
+                            {"label": "Q2", "value": 150},
+                        ],
+                    },
+                    {
+                        "name": "Cost",
+                        "data": [
+                            {"label": "Q1", "value": 80},
+                            {"label": "Q2", "value": 90},
+                        ],
+                    },
+                ],
+                "axis_config": {
+                    "categories": ["Q1", "Q2"],
+                    "x_label": "Quarter",
+                    "y_label": "USD (thousands)",
+                },
+            },
+        }
+        self.assertDictEqual(input, DataVisualizationBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+
+    def test_line_chart(self):
+        input = {
+            "type": "data_visualization",
+            "title": "Net change",
+            "chart": {
+                "type": "line",
+                "series": [
+                    {
+                        "name": "Change",
+                        "data": [
+                            {"label": "Jan", "value": -10},
+                            {"label": "Feb", "value": 5},
+                        ],
+                    },
+                ],
+                "axis_config": {"categories": ["Jan", "Feb"]},
+            },
+        }
+        self.assertDictEqual(input, DataVisualizationBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+
+    def test_title_required(self):
+        with self.assertRaises(TypeError):
+            DataVisualizationBlock(chart={"type": "pie", "segments": [{"label": "A", "value": 1}]})
+
+    def test_chart_required(self):
+        with self.assertRaises(TypeError):
+            DataVisualizationBlock(title="No chart")
+
+    def test_title_length_validation(self):
+        chart = {"type": "pie", "segments": [{"label": "A", "value": 1}]}
+        with self.assertRaises(SlackObjectFormationError):
+            DataVisualizationBlock(title="a" * 51, chart=chart).to_dict()
+        DataVisualizationBlock(title="a" * 50, chart=chart).to_dict()
+
+    def test_chart_type_validation(self):
+        with self.assertRaises(SlackObjectFormationError):
+            DataVisualizationBlock(
+                title="Bad chart",
+                chart={"type": "scatter", "segments": [{"label": "A", "value": 1}]},
+            ).to_dict()
+
+    def test_title_empty_validation(self):
+        with self.assertRaises(SlackObjectFormationError):
+            DataVisualizationBlock(title="", chart={"type": "pie", "segments": [{"label": "A", "value": 1}]}).to_dict()
+
+    def test_chart_required_fields_validation(self):
+        series = [{"name": "Revenue", "data": [{"label": "Q1", "value": 100}]}]
+        axis_config = {"categories": ["Q1"]}
+        for chart, message in [
+            ({"type": "pie"}, "a pie chart requires 1 to 12 segments"),
+            ({"type": "pie", "segments": []}, "a pie chart requires 1 to 12 segments"),
+            ({"type": "bar", "axis_config": axis_config}, "a bar, area, or line chart requires 1 to 12 series"),
+            (
+                {"type": "area", "series": [], "axis_config": axis_config},
+                "a bar, area, or line chart requires 1 to 12 series",
+            ),
+            ({"type": "line", "series": series}, "a bar, area, or line chart requires axis_config"),
+        ]:
+            with self.subTest(chart=chart):
+                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
+                    DataVisualizationBlock(title="Missing", chart=chart).to_dict()
+
+    def test_chart_limits_validation(self):
+        axis_config = {"categories": ["Q1", "Q2"]}
+        data = [{"label": "Q1", "value": 1}, {"label": "Q2", "value": 2}]
+        for chart, message in [
+            ({"type": "pie", "segments": [{"label": "A", "value": 1}] * 13}, "a pie chart requires 1 to 12 segments"),
+            (
+                {
+                    "type": "bar",
+                    "series": [{"name": "A", "data": data}, {"name": "A", "data": data}],
+                    "axis_config": axis_config,
+                },
+                "series names must be unique",
+            ),
+            (
+                {"type": "bar", "series": [{"name": "A", "data": data[:1]}], "axis_config": axis_config},
+                "each series must have exactly one data point for every axis_config category",
+            ),
+            (
+                {
+                    "type": "bar",
+                    "series": [{"name": "A", "data": [{"label": "Q3", "value": 1}, data[1]]}],
+                    "axis_config": axis_config,
+                },
+                "each series must have exactly one data point for every axis_config category",
+            ),
+        ]:
+            with self.subTest(chart=chart):
+                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
+                    DataVisualizationBlock(title="Limits", chart=chart).to_dict()
+
+    def test_chart_objects_validation(self):
+        for obj, message in [
+            (DataVisualizationSegment(label="", value=1), "label attribute must be specified"),
+            (DataVisualizationSegment(label="a" * 21, value=1), "label attribute cannot exceed 20 characters"),
+            (DataVisualizationSegment(label="A", value=None), "value attribute must be specified"),
+            (DataVisualizationSegment(label="A", value=0), "value attribute must be greater than 0"),
+            (DataVisualizationDataPoint(label="", value=1), "label attribute must be specified"),
+            (DataVisualizationDataPoint(label="a" * 21, value=1), "label attribute cannot exceed 20 characters"),
+            (DataVisualizationDataPoint(label="Q1", value=None), "value attribute must be specified"),
+            (DataVisualizationSeries(name="", data=[{"label": "Q1", "value": 1}]), "name attribute must be specified"),
+            (
+                DataVisualizationSeries(name="a" * 21, data=[{"label": "Q1", "value": 1}]),
+                "name attribute cannot exceed 20 characters",
+            ),
+            (
+                DataVisualizationSeries(name="A", data=[{"label": str(n), "value": n} for n in range(21)]),
+                "data attribute must have 1 to 20 data points",
+            ),
+            (DataVisualizationAxisConfig(categories=["a" * 21]), "categories attribute cannot exceed 20 characters each"),
+            (
+                DataVisualizationAxisConfig(categories=["Q1"], x_label="a" * 51),
+                "x_label attribute cannot exceed 50 characters",
+            ),
+            (
+                DataVisualizationAxisConfig(categories=["Q1"], y_label="a" * 51),
+                "y_label attribute cannot exceed 50 characters",
+            ),
+        ]:
+            with self.subTest(obj=obj):
+                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
+                    obj.to_dict()
 
 
 class CardBlockTests(unittest.TestCase):
@@ -2120,3 +2380,102 @@ class AuthProviderBlockTests(unittest.TestCase):
                 is_connected=True,
                 accessory={"type": "button", "action_id": "connect", "text": {"type": "plain_text", "text": "Connect"}},
             ).validate_json()
+
+
+class DataTableBlockTests(unittest.TestCase):
+    def test_document(self):
+        input = {
+            "type": "data_table",
+            "caption": "Tasks",
+            "page_size": 25,
+            "row_header_column_index": 0,
+            "rows": [
+                [
+                    {"type": "raw_text", "text": "Task"},
+                    {"type": "raw_text", "text": "Points"},
+                    {"type": "raw_text", "text": "Action"},
+                ],
+                [
+                    {"type": "raw_text", "text": "Review the plan"},
+                    {"type": "raw_number", "value": 3, "text": "3"},
+                    {
+                        "type": "action_cell",
+                        "element": {
+                            "type": "button",
+                            "text": {
+                                "type": "plain_text",
+                                "text": "Mark done",
+                            },
+                            "action_id": "mark_done",
+                            "value": "task_123",
+                        },
+                        "fallback": {
+                            "type": "raw_text",
+                            "text": "Open",
+                        },
+                    },
+                ],
+            ],
+        }
+        self.assertDictEqual(input, DataTableBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(DataTableBlock(**input).rows[1][2], ActionCellObject)
+
+    def test_with_cell_object_helpers(self):
+        block = DataTableBlock(
+            caption="Tasks",
+            rows=[
+                [RawTextObject(text="Task"), RawTextObject(text="Points"), RawTextObject(text="Action")],
+                [
+                    RawTextObject(text="Review the plan"),
+                    RawNumberObject(value=3, text="3"),
+                    ActionCellObject(
+                        element=ButtonElement(text="Mark done", action_id="mark_done", value="task_123"),
+                        fallback=RawTextObject(text="Open"),
+                    ),
+                ],
+            ],
+        )
+        expected = {
+            "type": "data_table",
+            "caption": "Tasks",
+            "rows": [
+                [
+                    {"type": "raw_text", "text": "Task"},
+                    {"type": "raw_text", "text": "Points"},
+                    {"type": "raw_text", "text": "Action"},
+                ],
+                [
+                    {"type": "raw_text", "text": "Review the plan"},
+                    {"type": "raw_number", "value": 3, "text": "3"},
+                    {
+                        "type": "action_cell",
+                        "element": {
+                            "type": "button",
+                            "text": {"type": "plain_text", "text": "Mark done", "emoji": True},
+                            "action_id": "mark_done",
+                            "value": "task_123",
+                        },
+                        "fallback": {"type": "raw_text", "text": "Open"},
+                    },
+                ],
+            ],
+        }
+        self.assertDictEqual(expected, block.to_dict())
+
+    def test_caption_validation(self):
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(
+                caption="", rows=[[RawTextObject(text="Task")], [RawTextObject(text="Review the plan")]]
+            ).to_dict()
+
+    def test_rows_validation(self):
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=[]).to_dict()
+
+    def test_page_size_validation(self):
+        rows = [[RawTextObject(text="Task")], [RawTextObject(text="Review the plan")]]
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=rows, page_size=0).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=rows, page_size=101).to_dict()

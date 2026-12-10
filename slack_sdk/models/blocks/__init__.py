@@ -8,8 +8,14 @@ To learn more about Block Kit, please check the following resources and tools:
 """
 
 from .basic_components import (
+    ActionCellObject,
     ButtonStyles,
     ConfirmObject,
+    DataVisualizationAxisConfig,
+    DataVisualizationChart,
+    DataVisualizationDataPoint,
+    DataVisualizationSegment,
+    DataVisualizationSeries,
     DynamicSelectElementTypes,
     FeedbackButtonObject,
     MarkdownTextObject,
@@ -72,6 +78,8 @@ from .blocks import (
     ContainerBlock,
     ContextActionsBlock,
     ContextBlock,
+    DataTableBlock,
+    DataVisualizationBlock,
     DividerBlock,
     FileBlock,
     HeaderBlock,
@@ -87,8 +95,14 @@ from .blocks import (
 )
 
 __all__ = [
+    "ActionCellObject",
     "ButtonStyles",
     "ConfirmObject",
+    "DataVisualizationAxisConfig",
+    "DataVisualizationChart",
+    "DataVisualizationDataPoint",
+    "DataVisualizationSegment",
+    "DataVisualizationSeries",
     "DynamicSelectElementTypes",
     "FeedbackButtonObject",
     "MarkdownTextObject",
@@ -147,6 +161,8 @@ __all__ = [
     "ContainerBlock",
     "ContextActionsBlock",
     "ContextBlock",
+    "DataTableBlock",
+    "DataVisualizationBlock",
     "DividerBlock",
     "FileBlock",
     "HeaderBlock",

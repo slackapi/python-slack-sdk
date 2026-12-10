@@ -173,7 +173,7 @@ el.replaceWith(d);
         raw_body = json.dumps(body)
         headers[&#34;Content-Type&#34;] = &#34;application/json;charset=utf-8&#34;
 
-        if self.logger.level &lt;= logging.DEBUG:
+        if self.logger.isEnabledFor(logging.DEBUG):
             self.logger.debug(f&#34;Sending a request - url: {self.url}, body: {raw_body}, headers: {headers}&#34;)
 
         url = self.url
@@ -229,8 +229,8 @@ el.replaceWith(d);
                         response=retry_response,
                         error=e,
                     ):
-                        if self.logger.level &lt;= logging.DEBUG:
-                            self.logger.info(
+                        if self.logger.isEnabledFor(logging.DEBUG):
+                            self.logger.debug(
                                 f&#34;A retry handler found: {type(handler).__name__} for {req.method} {req.full_url} - {e}&#34;
                             )
                         handler.prepare_for_next_attempt(
@@ -239,6 +239,7 @@ el.replaceWith(d);
                             response=retry_response,
                             error=e,
                         )
+                        self.logger.info(f&#34;Going to retry the same request: {req.method} {req.full_url}&#34;)
                         break
 
                 if retry_state.next_attempt_requested is False:
@@ -257,8 +258,8 @@ el.replaceWith(d);
                         response=None,
                         error=err,
                     ):
-                        if self.logger.level &lt;= logging.DEBUG:
-                            self.logger.info(
+                        if self.logger.isEnabledFor(logging.DEBUG):
+                            self.logger.debug(
                                 f&#34;A retry handler found: {type(handler).__name__} for {req.method} {req.full_url} - {err}&#34;
                             )
                         handler.prepare_for_next_attempt(
@@ -297,16 +298,17 @@ el.replaceWith(d);
             http_resp = opener.open(req, timeout=self.timeout)
         else:
             http_resp = urlopen(req, context=self.ssl, timeout=self.timeout)
-        charset: str = http_resp.headers.get_content_charset() or &#34;utf-8&#34;
-        response_body: str = http_resp.read().decode(charset)
-        resp = WebhookResponse(
-            url=url,
-            status_code=http_resp.status,
-            body=response_body,
-            headers=http_resp.headers,  # type: ignore[arg-type]
-        )
-        _debug_log_response(self.logger, resp)
-        return resp</code></pre>
+        with http_resp:
+            charset: str = http_resp.headers.get_content_charset() or &#34;utf-8&#34;
+            response_body: str = http_resp.read().decode(charset)
+            resp = WebhookResponse(
+                url=url,
+                status_code=http_resp.status,
+                body=response_body,
+                headers=http_resp.headers,  # type: ignore[arg-type]
+            )
+            _debug_log_response(self.logger, resp)
+            return resp</code></pre>
 </details>
 <div class="desc"><p>API client for Incoming Webhooks and <code>response_url</code>.</p>
 <p><a href="https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/">https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/</a></p>

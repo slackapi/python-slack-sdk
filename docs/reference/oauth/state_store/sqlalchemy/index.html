@@ -68,7 +68,6 @@ el.replaceWith(d);
         return sqlalchemy.Table(
             table_name,
             metadata,
-            metadata,
             Column(&#34;id&#34;, Integer, primary_key=True, autoincrement=True),
             Column(&#34;state&#34;, String(200), nullable=False),
             Column(&#34;expire_at&#34;, DateTime, nullable=False),
@@ -264,7 +263,6 @@ def logger(self) -&gt; Logger:
     def build_oauth_states_table(cls, metadata: MetaData, table_name: str) -&gt; Table:
         return sqlalchemy.Table(
             table_name,
-            metadata,
             metadata,
             Column(&#34;id&#34;, Integer, primary_key=True, autoincrement=True),
             Column(&#34;state&#34;, String(200), nullable=False),
