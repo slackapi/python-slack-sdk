@@ -42,7 +42,6 @@ class TestWebClientCoverage(unittest.TestCase):
                 "users.setActive",
                 # automation platform token required ones
                 "apps.activities.list",
-                "apps.auth.external.get",
                 "apps.datastore.delete",
                 "apps.datastore.get",
                 "apps.datastore.put",
@@ -517,6 +516,9 @@ class TestWebClientCoverage(unittest.TestCase):
             elif method_name == "admin_workflows_unpublish":
                 self.api_methods_to_call.remove(method(workflow_ids=["W"])["method"])
                 await async_method(workflow_ids=["W"])
+            elif method_name == "apps_auth_external_get":
+                self.api_methods_to_call.remove(method(external_token_id="Et12345ABCDE")["method"])
+                await async_method(external_token_id="Et12345ABCDE")
             elif method_name == "apps_event_authorizations_list":
                 self.api_methods_to_call.remove(method(event_context="xxx")["method"])
                 await async_method(event_context="xxx")
