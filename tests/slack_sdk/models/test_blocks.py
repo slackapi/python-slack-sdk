@@ -2186,6 +2186,23 @@ class CardBlockTests(unittest.TestCase):
         }
         self.assertDictEqual(input, CardBlock(**input).to_dict())
 
+    def test_slack_icon(self):
+        input = {
+            "type": "card",
+            "title": {"type": "mrkdwn", "text": "Deploys"},
+            "slack_icon": {"type": "icon", "name": "rocket"},
+        }
+        self.assertDictEqual(input, CardBlock(**input).to_dict())
+        self.assertIsInstance(Block.parse(input).slack_icon, SlackIconObject)
+
+    def test_icon_and_slack_icon_exclusive(self):
+        with self.assertRaisesRegex(SlackObjectFormationError, "only one of icon or slack_icon can be present"):
+            CardBlock(
+                title="Deploys",
+                icon={"type": "image", "image_url": "https://example.com/icon.png", "alt_text": "Icon"},
+                slack_icon={"type": "icon", "name": "rocket"},
+            ).to_dict()
+
     def test_validation_at_least_one_field(self):
         with self.assertRaises(SlackObjectFormationError):
             CardBlock().validate_json()
