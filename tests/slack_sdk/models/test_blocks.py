@@ -1,5 +1,6 @@
 import re
 import unittest
+from unittest import mock
 from typing import List
 
 from slack_sdk.errors import SlackObjectFormationError
@@ -1994,7 +1995,9 @@ class LayoutBlockTests(unittest.TestCase):
             "rows": [{"items": [{"block": {"type": "progress_bar", "value": 40}}]}],
             "fallback": [{"type": "callout", "text": "Status"}],
         }
-        self.assertDictEqual(input, LayoutBlock(**input).to_dict())
+        with mock.patch.object(Block.logger, "warning") as warning:
+            self.assertDictEqual(input, LayoutBlock(**input).to_dict())
+        warning.assert_not_called()
 
     def test_document(self):
         input = {

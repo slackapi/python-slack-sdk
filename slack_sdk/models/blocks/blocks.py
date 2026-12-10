@@ -1475,7 +1475,14 @@ class LayoutBlock(Block):
         self.rows = [LayoutRow(**r) if isinstance(r, dict) else r for r in rows] if rows is not None else None
         self.is_label_visible = is_label_visible
         self.grid_lines = grid_lines
-        self.fallback = [Block.parse(b) or b for b in fallback] if fallback is not None else None
+        self.fallback = [self.parse_child(b) for b in fallback] if fallback is not None else None
+
+    @staticmethod
+    def parse_child(block: Union[Dict[str, Any], Block]) -> Union[Dict[str, Any], Block]:
+        """Parse a child block, keeping a type the SDK doesn't model yet as the given dict."""
+        if isinstance(block, dict) and block.get("type") not in {getattr(c, "type", None) for c in Block.__subclasses__()}:
+            return block
+        return Block.parse(block) or block
 
     @JsonValidator("label attribute must be specified")
     def _validate_label(self):
@@ -1520,7 +1527,7 @@ class LayoutItem(JsonObject):
             horizontal_alignment: One of start, center, or end. Omit for default fill behavior.
         """
         show_unknown_key_warning(self, others)
-        self.block = Block.parse(block) or block
+        self.block = LayoutBlock.parse_child(block)
         self.width = width
         self.horizontal_alignment = horizontal_alignment
 
