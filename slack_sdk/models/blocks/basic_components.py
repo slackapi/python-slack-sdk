@@ -282,6 +282,143 @@ class TableBlockColumnSettings(JsonObject):
         return None
 
 
+class DataVisualizationAxisConfig(JsonObject):
+    """Axis configuration for a bar, area, or line chart in a data visualization block."""
+
+    attributes = {"categories", "x_label", "y_label"}
+
+    def __init__(
+        self,
+        *,
+        categories: Sequence[str],
+        x_label: Optional[str] = None,
+        y_label: Optional[str] = None,
+        **others: dict,
+    ):
+        """X-axis categories and axis titles.
+
+        https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block
+
+        Args:
+            categories (required): Category labels for the x-axis. Defines valid labels and their left-to-right
+                display order. Each category label has a maximum of 20 characters.
+            x_label: Descriptive title displayed below the x-axis (e.g., "Time of Day"). Maximum of 50 characters.
+            y_label: Descriptive title displayed beside the y-axis (e.g., "Latency (ms)"). Maximum of 50 characters.
+        """
+        show_unknown_key_warning(self, others)
+        self.categories = categories
+        self.x_label = x_label
+        self.y_label = y_label
+
+
+class DataVisualizationChart(JsonObject):
+    """Chart for a data visualization block."""
+
+    attributes = {"type", "segments", "series", "axis_config"}
+    valid_types = {"pie", "bar", "area", "line"}
+
+    def __init__(
+        self,
+        *,
+        type: str,
+        segments: Optional[Sequence[Union[Dict[str, Any], "DataVisualizationSegment"]]] = None,
+        series: Optional[Sequence[Union[Dict[str, Any], "DataVisualizationSeries"]]] = None,
+        axis_config: Optional[Union[Dict[str, Any], "DataVisualizationAxisConfig"]] = None,
+        **others: dict,
+    ):
+        """The chart-specific payload. Must be one of the following: pie, bar, area, or line.
+
+        https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block
+
+        Args:
+            type (required): The type of chart: pie, bar, area, or line.
+            segments: Labeled slices that make up the pie. Min 1, max 12. Required for a pie chart.
+            series: Series to plot as bar groups, filled areas, or lines. Min 1, max 12.
+                Required for a bar, area, or line chart.
+            axis_config: X-axis categories and axis titles. Required for a bar, area, or line chart.
+        """
+        show_unknown_key_warning(self, others)
+        self.type = type
+        self.segments = (
+            [DataVisualizationSegment(**s) if isinstance(s, dict) else s for s in segments] if segments is not None else None
+        )
+        self.series = (
+            [DataVisualizationSeries(**s) if isinstance(s, dict) else s for s in series] if series is not None else None
+        )
+        self.axis_config = DataVisualizationAxisConfig(**axis_config) if isinstance(axis_config, dict) else axis_config
+
+    @JsonValidator("type must be a valid value (pie, bar, area, line)")
+    def _validate_type(self):
+        return self.type in self.valid_types
+
+
+class DataVisualizationDataPoint(JsonObject):
+    """Data point in a data series of a data visualization block."""
+
+    attributes = {"label", "value"}
+
+    def __init__(self, *, label: str, value: Union[int, float], **others: dict):
+        """A single data point of a data series.
+
+        https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block
+
+        Args:
+            label (required): The x-axis category this point belongs to. Must match one of the values in
+                axis_config.categories. Maximum of 20 characters.
+            value (required): Numeric y-axis value. Negative values are permitted.
+        """
+        show_unknown_key_warning(self, others)
+        self.label = label
+        self.value = value
+
+
+class DataVisualizationSegment(JsonObject):
+    """Segment of a pie chart in a data visualization block."""
+
+    attributes = {"label", "value"}
+
+    def __init__(self, *, label: str, value: Union[int, float], **others: dict):
+        """A single labeled slice of a pie chart.
+
+        https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block
+
+        Args:
+            label (required): Display name for this slice, shown in the legend and on hover. Maximum of 20 characters.
+            value (required): Numeric weight of this slice. Must be greater than 0. Rendered percentage is the value
+                divided by the sum of all segment values.
+        """
+        show_unknown_key_warning(self, others)
+        self.label = label
+        self.value = value
+
+
+class DataVisualizationSeries(JsonObject):
+    """Data series of a bar, area, or line chart in a data visualization block."""
+
+    attributes = {"name", "data"}
+
+    def __init__(
+        self,
+        *,
+        name: str,
+        data: Sequence[Union[Dict[str, Any], "DataVisualizationDataPoint"]],
+        **others: dict,
+    ):
+        """A single data series of a bar, area, or line chart.
+
+        https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block
+
+        Args:
+            name (required): Human-readable identifier displayed in the chart legend. Must be unique across all series
+                in the same chart. Maximum 20 characters.
+            data (required): Ordered data points. Min 1, max 20. Must contain exactly one entry for every label in
+                axis_config.categories.
+        """
+        show_unknown_key_warning(self, others)
+        self.name = name
+        self.data = [DataVisualizationDataPoint(**d) if isinstance(d, dict) else d for d in data]
+
+
 class Option(JsonObject):
     """Option object used in dialogs, legacy message actions (interactivity in attachments), and blocks.
 

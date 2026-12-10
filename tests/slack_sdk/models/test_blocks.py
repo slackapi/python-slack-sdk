@@ -16,7 +16,12 @@ from slack_sdk.models.blocks import (
     ContextActionsBlock,
     ContextBlock,
     DataTableBlock,
+    DataVisualizationAxisConfig,
     DataVisualizationBlock,
+    DataVisualizationChart,
+    DataVisualizationDataPoint,
+    DataVisualizationSegment,
+    DataVisualizationSeries,
     DividerBlock,
     FileBlock,
     HeaderBlock,
@@ -1734,18 +1739,57 @@ class DataVisualizationBlockTests(unittest.TestCase):
         """Test basic pie chart data visualization block from Slack documentation example"""
         input = {
             "type": "data_visualization",
-            "title": "Quarterly sales by region",
+            "title": "My Favorite Candy Bars",
             "chart": {
                 "type": "pie",
                 "segments": [
-                    {"label": "West", "value": 120},
-                    {"label": "East", "value": 95},
-                    {"label": "North", "value": 60},
+                    {"label": "Kit Kat", "value": 45},
+                    {"label": "Twix", "value": 28},
+                    {"label": "Crunch", "value": 18},
+                    {"label": "Milky Way", "value": 9},
                 ],
             },
         }
         self.assertDictEqual(input, DataVisualizationBlock(**input).to_dict())
         self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(DataVisualizationBlock(**input).chart.segments[0], DataVisualizationSegment)
+
+    def test_typed_objects(self):
+        """Test a bar chart built from typed chart objects"""
+        block = DataVisualizationBlock(
+            title="Revenue",
+            chart=DataVisualizationChart(
+                type="bar",
+                series=[
+                    DataVisualizationSeries(
+                        name="Revenue",
+                        data=[
+                            DataVisualizationDataPoint(label="Q1", value=100),
+                            DataVisualizationDataPoint(label="Q2", value=150),
+                        ],
+                    ),
+                ],
+                axis_config=DataVisualizationAxisConfig(categories=["Q1", "Q2"], x_label="Quarter"),
+            ),
+        )
+        expected = {
+            "type": "data_visualization",
+            "title": "Revenue",
+            "chart": {
+                "type": "bar",
+                "series": [
+                    {
+                        "name": "Revenue",
+                        "data": [
+                            {"label": "Q1", "value": 100},
+                            {"label": "Q2", "value": 150},
+                        ],
+                    },
+                ],
+                "axis_config": {"categories": ["Q1", "Q2"], "x_label": "Quarter"},
+            },
+        }
+        self.assertDictEqual(expected, block.to_dict())
 
     def test_bar_chart_with_block_id(self):
         """Test a bar chart with series, axis_config, and a block_id"""
@@ -1818,7 +1862,6 @@ class DataVisualizationBlockTests(unittest.TestCase):
         chart = {"type": "pie", "segments": [{"label": "A", "value": 1}]}
         with self.assertRaises(SlackObjectFormationError):
             DataVisualizationBlock(title="a" * 51, chart=chart).to_dict()
-        # Exactly 50 characters should pass
         DataVisualizationBlock(title="a" * 50, chart=chart).to_dict()
 
     def test_chart_type_validation(self):

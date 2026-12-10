@@ -9,6 +9,7 @@ from slack_sdk.models.basic_objects import JsonObject, JsonValidator
 from ...errors import SlackObjectFormationError
 from .basic_components import (
     ActionCellObject,
+    DataVisualizationChart,
     MarkdownTextObject,
     PlainTextObject,
     RawNumberObject,
@@ -1371,7 +1372,6 @@ class DataTableBlock(Block):
 class DataVisualizationBlock(Block):
     type = "data_visualization"
     title_max_length = 50
-    valid_chart_types = {"pie", "bar", "area", "line"}
 
     @property
     def attributes(self) -> Set[str]:  # type: ignore[override]
@@ -1381,7 +1381,7 @@ class DataVisualizationBlock(Block):
         self,
         *,
         title: str,
-        chart: Dict[str, Any],
+        chart: Union[Dict[str, Any], DataVisualizationChart],
         block_id: Optional[str] = None,
         **others: dict,
     ):
@@ -1398,7 +1398,7 @@ class DataVisualizationBlock(Block):
         show_unknown_key_warning(self, others)
 
         self.title = title
-        self.chart = chart
+        self.chart = DataVisualizationChart(**chart) if isinstance(chart, dict) else chart
 
     @JsonValidator("title attribute must be specified")
     def _validate_title(self):
@@ -1410,11 +1410,4 @@ class DataVisualizationBlock(Block):
 
     @JsonValidator("chart attribute must be specified")
     def _validate_chart(self):
-        return self.chart is not None and len(self.chart) > 0
-
-    @JsonValidator("chart type must be a valid value (pie, bar, area, line)")
-    def _validate_chart_type(self):
-        if not self.chart:
-            return True
-        chart_type = self.chart.get("type")
-        return chart_type is None or chart_type in self.valid_chart_types
+        return self.chart is not None
