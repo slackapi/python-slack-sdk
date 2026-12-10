@@ -34,7 +34,7 @@ class TestLegacyWebClientToken(unittest.TestCase):
                         self.assertNotIn("Authorization", resp.req_args["headers"])
                         self.assertEqual(token, client.token)
 
-    def test_api_call_without_client_token_preserves_explicit_auth(self):
+    def test_api_call_preserves_explicit_auth(self):
         for options in ({}, {"use_sync_aiohttp": True}, {"run_async": True}):
             client = LegacyWebClient(token="xoxb-api_test", base_url=self.thread.server_url, loop=self.loop, **options)
             for request in (
@@ -43,7 +43,7 @@ class TestLegacyWebClientToken(unittest.TestCase):
                 {"headers": {"Authorization": "Bearer xoxb-api_test"}},
             ):
                 with self.subTest(options=options, request=request):
-                    resp = client.api_call("api.test", include_client_token=False, **request)
+                    resp = client.api_call("api.test", **request)
                     if asyncio.isfuture(resp):
                         resp = self.loop.run_until_complete(resp)
                     self.assertTrue(resp["ok"])

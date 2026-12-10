@@ -156,16 +156,17 @@ class TestAsyncWebClient(unittest.TestCase):
                     self.assertEqual(token, self.client.token)
 
     @async_test
-    async def test_api_call_without_client_token_preserves_explicit_auth(self):
+    async def test_api_call_preserves_explicit_auth(self):
         for request in (
             {"params": {"token": "xoxb-api_test"}},
             {"json": {"token": "xoxb-api_test"}},
             {"headers": {"Authorization": "Bearer xoxb-api_test"}},
         ):
             with self.subTest(request=request):
-                resp = await self.client.api_call("api.test", include_client_token=False, **request)
+                resp = await self.client.api_call("api.test", **request)
                 self.assertTrue(resp["ok"])
                 self.assertEqual("Bearer xoxb-api_test", resp.req_args["headers"]["Authorization"])
+        self.assertEqual("xoxp-1234", self.client.token)
         self.client.token = "xoxb-api_test"
         self.assertTrue((await self.client.api_test())["ok"])
 

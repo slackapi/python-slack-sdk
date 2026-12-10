@@ -112,7 +112,6 @@ class LegacyBaseClient:
         json: Optional[dict] = None,
         headers: Optional[dict] = None,
         auth: Optional[dict] = None,
-        include_client_token: bool = True,
     ) -> Union[asyncio.Future, SlackResponse]:
         """Create a request and execute the API call to Slack.
 
@@ -132,8 +131,6 @@ class LegacyBaseClient:
                 e.g. {'key1': 'value1', 'key2': 'value2'}
             headers (dict): Additional request headers
             auth (dict): A dictionary that consists of client_id and client_secret
-            include_client_token (bool): Whether to include the client's token in the request. Defaults to True.
-
         Returns:
             (SlackResponse)
                 The server's response to an HTTP request. Data
@@ -159,7 +156,8 @@ class LegacyBaseClient:
                 headers["Authorization"] = auth.encode()
 
         req_args = _build_req_args(
-            token=self.token if include_client_token else None,
+            api_method=api_method,
+            token=self.token,
             http_verb=http_verb,
             files=files,
             data=data,

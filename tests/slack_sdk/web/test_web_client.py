@@ -200,16 +200,19 @@ class TestWebClient(unittest.TestCase):
                     self.assertNotIn("Authorization", resp.req_args["headers"])
                     self.assertEqual(token, self.client.token)
 
-    def test_api_call_without_client_token_preserves_explicit_auth(self):
+    def test_api_call_preserves_explicit_auth(self):
+        self.client.token = "xoxb-stale-example"
         for request in (
             {"params": {"token": "xoxb-api_test"}},
             {"json": {"token": "xoxb-api_test"}},
             {"headers": {"Authorization": "Bearer xoxb-api_test"}},
         ):
             with self.subTest(request=request):
-                resp = self.client.api_call("api.test", include_client_token=False, **request)
+                resp = self.client.api_call("api.test", **request)
                 self.assertTrue(resp["ok"])
                 self.assertEqual("Bearer xoxb-api_test", resp.req_args["headers"]["Authorization"])
+        self.assertEqual("xoxb-stale-example", self.client.token)
+        self.client.token = "xoxb-api_test"
         self.assertTrue(self.client.api_test()["ok"])
 
     def test_issue_690_oauth_access(self):
