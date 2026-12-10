@@ -42,7 +42,6 @@ class TestWebClientCoverage(unittest.TestCase):
                 "users.setActive",
                 # automation platform token required ones
                 "apps.activities.list",
-                "apps.auth.external.delete",
                 "apps.auth.external.get",
                 "apps.datastore.delete",
                 "apps.datastore.get",
