@@ -1005,62 +1005,6 @@ class SlackIconObject(JsonObject):
 
     type = "icon"
     attributes = {"name", "type"}
-    valid_names = {
-        "archive",
-        "book",
-        "bookmark",
-        "bot",
-        "bug",
-        "calendar",
-        "call",
-        "caret-left",
-        "caret-right",
-        "check",
-        "clipboard",
-        "code",
-        "comment",
-        "compass",
-        "copy",
-        "cube",
-        "download",
-        "edit",
-        "email",
-        "eye-closed",
-        "eye-open",
-        "file",
-        "flag",
-        "folder",
-        "gear",
-        "globe",
-        "heart",
-        "help",
-        "image",
-        "info",
-        "key",
-        "lightbulb",
-        "link",
-        "map",
-        "mobile",
-        "new-window",
-        "pin",
-        "plus",
-        "refine",
-        "refresh",
-        "rocket",
-        "save",
-        "screen",
-        "share",
-        "sparkle",
-        "star",
-        "star-filled",
-        "tag",
-        "thumbs-down",
-        "thumbs-up",
-        "trash",
-        "upload",
-        "user",
-        "warning",
-    }
 
     def __init__(self, *, name: str, **others: dict):
         """Defines an object containing Slack icon information to be used in a card block.
@@ -1080,7 +1024,3 @@ class SlackIconObject(JsonObject):
     @JsonValidator("name attribute must be specified")
     def _validate_name(self):
         return bool(self.name)
-
-    @JsonValidator("name must be a valid Slack icon name")
-    def _validate_name_value(self):
-        return not self.name or self.name in self.valid_names

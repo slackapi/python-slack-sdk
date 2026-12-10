@@ -1511,14 +1511,12 @@ class SlackIconObjectTests(unittest.TestCase):
         self.assertDictEqual(input, SlackIconObject(**input).to_dict())
         self.assertDictEqual(input, SlackIconObject(name="star-filled").to_dict())
 
+    def test_new_icon_name(self):
+        self.assertDictEqual({"type": "icon", "name": "telescope"}, SlackIconObject(name="telescope").to_dict())
+
     def test_name_validation(self):
-        for obj, message in [
-            (SlackIconObject(name=""), "name attribute must be specified"),
-            (SlackIconObject(name="unicorn"), "name must be a valid Slack icon name"),
-        ]:
-            with self.subTest(obj=obj):
-                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
-                    obj.to_dict()
+        with self.assertRaisesRegex(SlackObjectFormationError, re.escape("name attribute must be specified")):
+            SlackIconObject(name="").to_dict()
 
 
 # ----------------------------------------------
