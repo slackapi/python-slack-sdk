@@ -5676,8 +5676,8 @@ class WebClient(BaseClient):
 
         https://docs.slack.dev/reference/methods/oauth.v2.exchange
         """
-        kwargs.update({"client_id": client_id, "client_secret": client_secret, "token": token})
-        return self.api_call("oauth.v2.exchange", params=kwargs)
+        kwargs.update({"client_id": client_id, "client_secret": client_secret})
+        return self.api_call("oauth.v2.exchange", params={"token": token}, data=kwargs)
 
     def oauth_v2_user_access(
         self,

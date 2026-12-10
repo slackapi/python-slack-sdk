@@ -140,6 +140,14 @@ class TestAsyncWebClient(unittest.TestCase):
             )
 
     @async_test
+    async def test_oauth_v2_exchange_async_sends_secrets_in_the_body(self):
+        self.client.token = "xoxb-coverage"
+        resp = await self.client.oauth_v2_exchange(client_id="111.222", client_secret="secret", token="xoxb-coverage")
+        self.assertEqual({"client_id": "111.222", "client_secret": "secret"}, resp.req_args["data"])
+        self.assertFalse(resp.req_args["params"])
+        self.assertEqual("Bearer xoxb-coverage", resp.req_args["headers"]["Authorization"])
+
+    @async_test
     async def test_oauth_v2_user_access_without_client_secret_async(self):
         self.client.token = ""
         resp = await self.client.oauth_v2_user_access(client_id="111.222", code="codeeeeeeeeee", code_verifier="secret12345")
