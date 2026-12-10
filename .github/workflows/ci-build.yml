@@ -23,6 +23,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check the release includes every changeset
+        if: github.head_ref == 'changeset-release/main'
+        run: |
+          changesets=$(find .changeset -name '*.md' ! -name README.md)
+          if [ -n "$changesets" ]; then
+            echo "::error::main has a changeset this release PR doesn't include yet. Wait for the Release workflow to update it."
+            echo "$changesets"
+            exit 1
+          fi
       - name: Set up Python ${{ env.LATEST_SUPPORTED_PY }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
