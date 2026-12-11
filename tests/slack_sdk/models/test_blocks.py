@@ -1466,6 +1466,46 @@ class RichTextBlockTests(unittest.TestCase):
                 ):
                     RichTextElementParts.Canvas(file_id="F123ABC456", style=style).to_dict()
 
+    def test_canvas_user_mention_element(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [
+                        {
+                            "type": "canvas_user_mention",
+                            "user_id": "U123ABC456",
+                        }
+                    ],
+                }
+            ],
+        }
+        self.assertDictEqual(input, RichTextBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(Block.parse(input).elements[0].elements[0], RichTextElementParts.CanvasUserMention)
+
+    def test_canvas_user_mention_element_all_fields(self):
+        input = {
+            "type": "canvas_user_mention",
+            "user_id": "U123ABC456",
+            "thread_id": "1720710200.123456",
+            "style": {"bold": True, "highlight": True, "unlink": True},
+        }
+        self.assertDictEqual(input, RichTextElementParts.CanvasUserMention(**input).to_dict())
+
+    def test_canvas_user_mention_element_validation(self):
+        for element, message in [
+            (RichTextElementParts.CanvasUserMention(user_id=""), "user_id attribute must be specified"),
+            (
+                RichTextElementParts.CanvasUserMention(user_id="U123ABC456", style={"code": True}),
+                "style attribute cannot set code on a canvas_user_mention element",
+            ),
+        ]:
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
+                    element.to_dict()
+
     def test_message_mention_element(self):
         input = {
             "type": "rich_text",
