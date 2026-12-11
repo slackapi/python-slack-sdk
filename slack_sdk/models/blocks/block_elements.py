@@ -2056,19 +2056,21 @@ class RichTextPreformattedElement(RichTextElement):
 
     @property
     def attributes(self) -> Set[str]:  # type: ignore[override]
-        return super().attributes.union({"elements", "border"})
+        return super().attributes.union({"elements", "border", "language"})
 
     def __init__(
         self,
         *,
         elements: Sequence[Union[dict, RichTextElement]],
         border: Optional[int] = None,
+        language: Optional[str] = None,
         **others: dict,
     ):
         super().__init__(type=self.type)
         show_unknown_key_warning(self, others)
         self.elements = BlockElement.parse_all(elements)
         self.border = border
+        self.language = language
 
 
 class RichTextQuoteElement(RichTextElement):
