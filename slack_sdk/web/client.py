@@ -5636,8 +5636,8 @@ class WebClient(BaseClient):
             client_secret: Issued when you created your application.
             token: The xoxp token being rotated.
         """
-        kwargs.update({"client_id": client_id, "client_secret": client_secret, "token": token})
-        return self.api_call("oauth.v2.beginShortTokenRotation", params=kwargs)
+        kwargs.update({"client_id": client_id, "client_secret": client_secret})
+        return self.api_call("oauth.v2.beginShortTokenRotation", params={"token": token}, data=kwargs)
 
     def oauth_v2_completeShortTokenRotation(
         self,
@@ -5661,8 +5661,8 @@ class WebClient(BaseClient):
               Authenticates the request.
             new_token: The new xoxp token returned by oauth.v2.beginShortTokenRotation.
         """
-        kwargs.update({"client_id": client_id, "client_secret": client_secret, "token": token, "new_token": new_token})
-        return self.api_call("oauth.v2.completeShortTokenRotation", params=kwargs)
+        kwargs.update({"client_id": client_id, "client_secret": client_secret, "new_token": new_token})
+        return self.api_call("oauth.v2.completeShortTokenRotation", params={"token": token}, data=kwargs)
 
     def oauth_v2_exchange(
         self,

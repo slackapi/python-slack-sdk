@@ -140,6 +140,30 @@ class TestAsyncWebClient(unittest.TestCase):
             )
 
     @async_test
+    async def test_oauth_v2_short_token_rotation_async_sends_secrets_in_the_body(self):
+        self.client.token = "xoxb-coverage"
+        begin = await self.client.oauth_v2_beginShortTokenRotation(
+            client_id="111.222",
+            client_secret="secret",
+            token="xoxb-api_test",
+        )
+        self.assertEqual({"client_id": "111.222", "client_secret": "secret"}, begin.req_args["data"])
+        self.assertFalse(begin.req_args["params"])
+        self.assertEqual("Bearer xoxb-api_test", begin.req_args["headers"]["Authorization"])
+        complete = await self.client.oauth_v2_completeShortTokenRotation(
+            client_id="111.222",
+            client_secret="secret",
+            new_token="xoxp-new",
+            token="xoxb-api_test",
+        )
+        self.assertEqual(
+            {"client_id": "111.222", "client_secret": "secret", "new_token": "xoxp-new"},
+            complete.req_args["data"],
+        )
+        self.assertFalse(complete.req_args["params"])
+        self.assertEqual("Bearer xoxb-api_test", complete.req_args["headers"]["Authorization"])
+
+    @async_test
     async def test_oauth_v2_user_access_without_client_secret_async(self):
         self.client.token = "xoxb-stale-example"
         resp = await self.client.oauth_v2_user_access(client_id="111.222", code="codeeeeeeeeee", code_verifier="secret12345")
