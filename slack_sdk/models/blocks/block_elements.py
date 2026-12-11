@@ -2134,6 +2134,92 @@ class RichTextElementParts:
             }
             return {k: v for k, v in result.items() if v is not None}
 
+    class AttachmentMention(RichTextElement):
+        type = "attachment_mention"
+
+        @property
+        def attributes(self) -> Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    "url",
+                    "text",
+                    "app_id",
+                    "entity_id",
+                    "icon_url",
+                    "channel_id",
+                    "ts",
+                    "full_size_preview_enabled",
+                    "icon_name",
+                    "reference_object_type",
+                    "product_name",
+                    "style",
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            url: str,
+            text: Optional[str] = None,
+            app_id: Optional[str] = None,
+            entity_id: Optional[str] = None,
+            icon_url: Optional[str] = None,
+            channel_id: Optional[str] = None,
+            ts: Optional[str] = None,
+            full_size_preview_enabled: Optional[bool] = None,
+            icon_name: Optional[str] = None,
+            reference_object_type: Optional[str] = None,
+            product_name: Optional[str] = None,
+            style: Optional[Union[dict, "RichTextElementParts.TextStyle"]] = None,
+            **others: dict,
+        ):
+            """Renders a rich app attachment or entity reference.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/attachment-mention-element
+
+            Args:
+                url (required): The URL of the app attachment or entity to reference.
+                text: Fallback text if attachment not found.
+                app_id: The app ID that produced the unfurl. Used to fetch the app's profile for use in rendering.
+                entity_id: The Work Object entity ID when the attachment is a Work Object.
+                icon_url: An optional override of the icon URL. This will typically be used for adding the Work Object
+                    product icon, which can be different from the app's icon.
+                channel_id: The encoded channel ID where this attachment lives.
+                ts: The encoded message timestamp where this attachment lives.
+                full_size_preview_enabled: Whether the work object supports full size preview.
+                icon_name: An optional icon name identifier for the attachment (e.g., sf-account, sf-record, sf-list
+                    for Salesforce attachments).
+                reference_object_type: An optional type identifier for the referenced object (e.g., list_view, record
+                    for Salesforce attachments).
+                product_name: The product name for the Work Object (e.g., Google Docs, Google Sheets). Used to
+                    determine per-product click behavior preferences when the attachment is not available.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, underline, and unlink.
+            """
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.url = url
+            self.text = text
+            self.app_id = app_id
+            self.entity_id = entity_id
+            self.icon_url = icon_url
+            self.channel_id = channel_id
+            self.ts = ts
+            self.full_size_preview_enabled = full_size_preview_enabled
+            self.icon_name = icon_name
+            self.reference_object_type = reference_object_type
+            self.product_name = product_name
+            self.style = style
+
+        @JsonValidator("url attribute must be specified")
+        def _validate_url(self):
+            return bool(self.url)
+
+        @JsonValidator("style attribute cannot set code on an attachment_mention element")
+        def _validate_style_code(self):
+            code = self.style.get("code") if isinstance(self.style, dict) else getattr(self.style, "code", None)
+            return not code
+
     class Text(RichTextElement):
         type = "text"
 
