@@ -127,6 +127,18 @@ class TestAiohttp(unittest.TestCase):
             await client.close()
 
     @async_test
+    async def test_default_web_client_uses_proxy(self):
+        client = SocketModeClient(
+            app_token="xapp-A111-222-xyz",
+            proxy="http://proxy.example.com:3128",
+            auto_reconnect_enabled=False,
+        )
+        try:
+            self.assertEqual(client.web_client.proxy, "http://proxy.example.com:3128")
+        finally:
+            await client.close()
+
+    @async_test
     async def test_init_with_loop(self):
         client = SocketModeClient(
             app_token="xapp-A111-222-xyz",
