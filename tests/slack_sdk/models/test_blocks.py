@@ -1651,6 +1651,18 @@ class RichTextBlockTests(unittest.TestCase):
         self.assertIsInstance(block.elements[0], RichTextPreformattedElement)
         self.assertEqual(block.elements[0].language, "python")
 
+    def test_text_style_highlight_and_unlink(self):
+        element = RichTextElementParts.Text(
+            text="Hello",
+            style=RichTextElementParts.TextStyle(client_highlight=True, highlight=True, unlink=True),
+        )
+        expected = {
+            "type": "text",
+            "text": "Hello",
+            "style": {"client_highlight": True, "highlight": True, "unlink": True},
+        }
+        self.assertDictEqual(expected, element.to_dict())
+
     def test_work_object_mention_element(self):
         input = {
             "type": "rich_text",
