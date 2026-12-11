@@ -157,6 +157,28 @@ class TestWebClient(unittest.TestCase):
             response.req_args["params"],
         )
 
+    def test_apps_managedInstall(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.apps_managedInstall(
+            app_id="A12345",
+            team_ids=["T00000001", "T00000002"],
+            bot_scopes=["chat:write", "channels:read"],
+            user_scopes=["search:read"],
+            request_approval=True,
+            approval_request_reason="Needed for the support workflow",
+        )
+        self.assertEqual(
+            {
+                "app_id": "A12345",
+                "team_ids": "T00000001,T00000002",
+                "bot_scopes": "chat:write,channels:read",
+                "user_scopes": "search:read",
+                "request_approval": "1",
+                "approval_request_reason": "Needed for the support workflow",
+            },
+            response.req_args["params"],
+        )
+
     def test_bookmarks_list_include_folders(self):
         self.client.token = "xoxb-coverage"
         response = self.client.bookmarks_list(channel_id="C123")
