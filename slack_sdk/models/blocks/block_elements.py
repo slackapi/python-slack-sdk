@@ -2119,12 +2119,18 @@ class RichTextElementParts:
             strike: Optional[bool] = None,
             code: Optional[bool] = None,
             underline: Optional[bool] = None,
+            client_highlight: Optional[bool] = None,
+            highlight: Optional[bool] = None,
+            unlink: Optional[bool] = None,
         ):
             self.bold = bold
             self.italic = italic
             self.strike = strike
             self.code = code
             self.underline = underline
+            self.client_highlight = client_highlight
+            self.highlight = highlight
+            self.unlink = unlink
 
         def to_dict(self, *args) -> dict:
             result = {
@@ -2133,6 +2139,9 @@ class RichTextElementParts:
                 "strike": self.strike,
                 "code": self.code,
                 "underline": self.underline,
+                "client_highlight": self.client_highlight,
+                "highlight": self.highlight,
+                "unlink": self.unlink,
             }
             return {k: v for k, v in result.items() if v is not None}
 
