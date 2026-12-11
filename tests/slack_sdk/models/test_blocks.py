@@ -1634,6 +1634,23 @@ class RichTextBlockTests(unittest.TestCase):
         self.assertIsNotNone(block_dict["elements"][2].get("elements"))
         self.assertIsNotNone(block_dict["elements"][3].get("elements"))
 
+    def test_preformatted_element_language(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_preformatted",
+                    "elements": [{"type": "text", "text": 'print("Hello world")'}],
+                    "border": 0,
+                    "language": "python",
+                }
+            ],
+        }
+        block = RichTextBlock(**input)
+        self.assertDictEqual(input, block.to_dict())
+        self.assertIsInstance(block.elements[0], RichTextPreformattedElement)
+        self.assertEqual(block.elements[0].language, "python")
+
     def test_work_object_mention_element(self):
         input = {
             "type": "rich_text",
