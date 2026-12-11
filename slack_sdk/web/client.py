@@ -2569,6 +2569,29 @@ class WebClient(BaseClient):
         )
         return self.api_call("apps.auth.external.get", params=kwargs)
 
+    def apps_collaborators_add(
+        self,
+        *,
+        app_id: str,
+        user_id: str,
+        **kwargs,
+    ) -> SlackResponse:
+        """Add a collaborator to a managed app.
+
+        https://docs.slack.dev/reference/methods/apps.collaborators.add
+
+        Args:
+            app_id: The ID of the app to add the collaborator to.
+            user_id: The ID of the user to add as a collaborator.
+        """
+        kwargs.update(
+            {
+                "app_id": app_id,
+                "user_id": user_id,
+            }
+        )
+        return self.api_call("apps.collaborators.add", params=kwargs)
+
     def apps_connections_open(
         self,
         *,
