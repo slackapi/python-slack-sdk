@@ -166,9 +166,9 @@ class TestWebClient(unittest.TestCase):
 
     def test_oauth_v2_exchange(self):
         self.client.token = "xoxb-coverage"
-        resp = self.client.oauth_v2_exchange(client_id="111.222", client_secret="secret", token="xoxb-coverage")
+        resp = self.client.oauth_v2_exchange(client_id="111.222", client_secret="secret", token="xoxb-api_test")
         self.assertIsNone(resp["error"])
-        self.assertEqual("Bearer xoxb-coverage", resp.req_args["headers"]["Authorization"])
+        self.assertEqual("Bearer xoxb-api_test", resp.req_args["headers"]["Authorization"])
 
     def test_oauth_v2_access_without_client_secret(self):
         self.client.token = ""
