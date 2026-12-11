@@ -112,6 +112,40 @@ class TestWebClient(unittest.TestCase):
         self.client.conversations_list(exclude_archived="true")  # ok
         self.client.conversations_list(exclude_archived=True)  # ok
 
+    def test_apps_auth_external_delete(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.apps_auth_external_delete(
+            app_id="A12345",
+            provider_key="google_provider",
+            external_token_id="Et12345ABCDE",
+        )
+        self.assertEqual(
+            {"app_id": "A12345", "provider_key": "google_provider", "external_token_id": "Et12345ABCDE"},
+            response.req_args["params"],
+        )
+
+    def test_apps_auth_external_get(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.apps_auth_external_get(external_token_id="Et12345ABCDE")
+        self.assertEqual({"external_token_id": "Et12345ABCDE"}, response.req_args["params"])
+        for force, encoded in [(True, "1"), (False, "0")]:
+            response = self.client.apps_auth_external_get(external_token_id="Et12345ABCDE", force_refresh=force)
+            self.assertEqual(
+                {"external_token_id": "Et12345ABCDE", "force_refresh": encoded},
+                response.req_args["params"],
+            )
+
+    def test_bookmarks_list_include_folders(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.bookmarks_list(channel_id="C123")
+        self.assertEqual({"channel_id": "C123"}, response.req_args["params"])
+        for include, encoded in [(True, "1"), (False, "0")]:
+            response = self.client.bookmarks_list(channel_id="C123", include_folders=include)
+            self.assertEqual(
+                {"channel_id": "C123", "include_folders": encoded},
+                response.req_args["params"],
+            )
+
     def test_team_info_slackbot_availability(self):
         self.client.token = "xoxb-coverage"
         response = self.client.team_info(team="T123")
@@ -124,14 +158,30 @@ class TestWebClient(unittest.TestCase):
             )
 
     def test_issue_690_oauth_v2_access(self):
-        self.client.token = ""
+        self.client.token = "xoxb-stale-example"
         resp = self.client.oauth_v2_access(client_id="111.222", client_secret="secret", code="codeeeeeeeeee")
         self.assertIsNone(resp["error"])
         with self.assertRaises(err.SlackApiError):
             self.client.oauth_v2_access(client_id="999.999", client_secret="secret", code="codeeeeeeeeee")
 
+    def test_oauth_v2_exchange(self):
+        self.client.token = "xoxb-coverage"
+        resp = self.client.oauth_v2_exchange(client_id="111.222", client_secret="secret", token="xoxb-api_test")
+        self.assertIsNone(resp["error"])
+        self.assertEqual("Bearer xoxb-api_test", resp.req_args["headers"]["Authorization"])
+
+    def test_oauth_v2_access_without_client_secret(self):
+        self.client.token = "xoxb-stale-example"
+        resp = self.client.oauth_v2_access(client_id="111.222", code="codeeeeeeeeee", code_verifier="secret12345")
+        self.assertIsNone(resp["error"])
+        self.assertEqual(
+            {"code": "codeeeeeeeeee", "code_verifier": "secret12345", "client_id": "111.222"},
+            resp.req_args["params"],
+        )
+        self.assertNotIn("Authorization", resp.req_args["headers"])
+
     def test_oauth_v2_user_access(self):
-        self.client.token = ""
+        self.client.token = "xoxb-stale-example"
         resp = self.client.oauth_v2_user_access(
             client_id="111.222",
             client_secret="secret",
@@ -165,7 +215,7 @@ class TestWebClient(unittest.TestCase):
             self.client.oauth_v2_user_access(client_id="999.999", client_secret="secret", code="codeeeeeeeeee")
 
     def test_oauth_v2_user_access_without_client_secret(self):
-        self.client.token = ""
+        self.client.token = "xoxb-stale-example"
         resp = self.client.oauth_v2_user_access(client_id="111.222", code="codeeeeeeeeee", code_verifier="secret12345")
         self.assertIsNone(resp["error"])
         self.assertEqual(
@@ -314,9 +364,9 @@ class TestWebClient(unittest.TestCase):
     def test_api_calls_parse_the_response_body_once(self):
         response = {"status": 200, "headers": {}, "body": '{"ok": true}'}
         with patch.object(self.client, "_perform_urllib_http_request_internal", return_value=response):
-            with patch("slack_sdk.web.base_client.json.loads", wraps=json.loads) as loads:
+            with patch("slack_sdk.web.base_client.json", wraps=json) as base_client_json:
                 self.client.api_test()
-        self.assertEqual(1, loads.call_count)
+        self.assertEqual(1, base_client_json.loads.call_count)
 
     def test_pagination_parses_each_page_body_once(self):
         pages = [
@@ -324,9 +374,9 @@ class TestWebClient(unittest.TestCase):
             {"status": 200, "headers": {}, "body": '{"ok": true}'},
         ]
         with patch.object(self.client, "_perform_urllib_http_request_internal", side_effect=pages):
-            with patch("slack_sdk.web.base_client.json.loads", wraps=json.loads) as loads:
+            with patch("slack_sdk.web.base_client.json", wraps=json) as base_client_json:
                 self.assertEqual(2, len(list(self.client.conversations_list())))
-        self.assertEqual(2, loads.call_count)
+        self.assertEqual(2, base_client_json.loads.call_count)
 
     def test_non_json_response_body_raises_api_error(self):
         response = {"status": 200, "headers": {}, "body": "<!DOCTYPE html><html></html>"}

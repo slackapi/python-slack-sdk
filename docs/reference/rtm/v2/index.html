@@ -291,7 +291,8 @@ el.replaceWith(d);
 
     def disconnect(self):
         &#34;&#34;&#34;Disconnects the current session.&#34;&#34;&#34;
-        self.current_session.disconnect()
+        if self.current_session is not None:
+            self.current_session.disconnect()
 
     def close(self) -&gt; None:
         &#34;&#34;&#34;Closes this instance and cleans up underlying resources.
@@ -299,8 +300,16 @@ el.replaceWith(d);
         After calling this method, this instance is no longer usable.
         &#34;&#34;&#34;
         self.closed = True
+        self.auto_reconnect_enabled = False
+        self.current_session_state.terminated = True
         self.disconnect()
-        self.current_session.close()
+        if self.current_session is not None:
+            self.current_session.close()
+        self.current_session_runner.shutdown()
+        self.current_app_monitor.shutdown()
+        self.message_queue.put(None)
+        self.message_processor.shutdown()
+        self.message_workers.shutdown(wait=False)
 
     def start(self) -&gt; None:
         &#34;&#34;&#34;Establishes an RTM connection and blocks the current thread.&#34;&#34;&#34;
@@ -538,8 +547,16 @@ el.replaceWith(d);
     After calling this method, this instance is no longer usable.
     &#34;&#34;&#34;
     self.closed = True
+    self.auto_reconnect_enabled = False
+    self.current_session_state.terminated = True
     self.disconnect()
-    self.current_session.close()</code></pre>
+    if self.current_session is not None:
+        self.current_session.close()
+    self.current_session_runner.shutdown()
+    self.current_app_monitor.shutdown()
+    self.message_queue.put(None)
+    self.message_processor.shutdown()
+    self.message_workers.shutdown(wait=False)</code></pre>
 </details>
 <div class="desc"><p>Closes this instance and cleans up underlying resources.</p>
 <p>After calling this method, this instance is no longer usable.</p></div>
@@ -625,7 +642,8 @@ el.replaceWith(d);
 </summary>
 <pre><code class="python">def disconnect(self):
     &#34;&#34;&#34;Disconnects the current session.&#34;&#34;&#34;
-    self.current_session.disconnect()</code></pre>
+    if self.current_session is not None:
+        self.current_session.disconnect()</code></pre>
 </details>
 <div class="desc"><p>Disconnects the current session.</p></div>
 </dd>

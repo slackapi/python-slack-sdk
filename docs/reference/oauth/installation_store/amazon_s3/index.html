@@ -341,9 +341,10 @@ el.replaceWith(d);
         e_id = enterprise_id or none
         t_id = team_id or none
         workspace_path = f&#34;{self.client_id}/{e_id}-{t_id}&#34;
+        prefix = f&#34;{workspace_path}/installer-{user_id}-&#34; if user_id else f&#34;{workspace_path}/installer-&#34;
         objects = self.s3_client.list_objects(
             Bucket=self.bucket_name,
-            Prefix=f&#34;{workspace_path}/installer-{user_id or &#39;&#39;}&#34;,
+            Prefix=prefix,
         )
         deleted_keys = []
         for content in objects.get(&#34;Contents&#34;, []):

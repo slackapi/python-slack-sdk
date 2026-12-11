@@ -2414,8 +2414,10 @@ class WebClient(BaseClient):
         type: Optional[str] = None,
         view_key: Optional[str] = None,
         content: Optional[str] = None,
+        file_id: Optional[str] = None,
         blocks: Optional[Sequence[Union[Dict, Block]]] = None,
         canvas_id: Optional[str] = None,
+        list_id: Optional[str] = None,
         access_level: Optional[str] = None,
         agent_content_hash: Optional[str] = None,
         pr_url: Optional[str] = None,
@@ -2435,8 +2437,10 @@ class WebClient(BaseClient):
                 "type": type,
                 "view_key": view_key,
                 "content": content,
+                "file_id": file_id,
                 "blocks": blocks,
                 "canvas_id": canvas_id,
+                "list_id": list_id,
                 "access_level": access_level,
                 "agent_content_hash": agent_content_hash,
                 "pr_url": pr_url,
@@ -2515,6 +2519,55 @@ class WebClient(BaseClient):
         """
         kwargs.update({"error": error})
         return self.api_call("api.test", params=kwargs)
+
+    def apps_auth_external_delete(
+        self,
+        *,
+        app_id: Optional[str] = None,
+        provider_key: Optional[str] = None,
+        external_token_id: Optional[str] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """Delete external auth tokens only on the Slack side.
+
+        https://docs.slack.dev/reference/methods/apps.auth.external.delete
+
+        Args:
+            app_id: The id of the app whose tokens you want to delete
+            provider_key: The provider key of the provider whose tokens you want to delete
+            external_token_id: The id of the token that you want to delete
+        """
+        kwargs.update(
+            {
+                "app_id": app_id,
+                "provider_key": provider_key,
+                "external_token_id": external_token_id,
+            }
+        )
+        return self.api_call("apps.auth.external.delete", params=kwargs)
+
+    def apps_auth_external_get(
+        self,
+        *,
+        external_token_id: str,
+        force_refresh: Optional[bool] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """Get the access token for the provided token ID.
+
+        https://docs.slack.dev/reference/methods/apps.auth.external.get
+
+        Args:
+            external_token_id: The id of the token you want to get the token for
+            force_refresh: Always refresh existing token before returning even when the token has not expired
+        """
+        kwargs.update(
+            {
+                "external_token_id": external_token_id,
+                "force_refresh": force_refresh,
+            }
+        )
+        return self.api_call("apps.auth.external.get", params=kwargs)
 
     def apps_connections_open(
         self,
@@ -3007,13 +3060,14 @@ class WebClient(BaseClient):
         self,
         *,
         channel_id: str,
+        include_folders: Optional[bool] = None,
         **kwargs,
     ) -> SlackResponse:
         """List bookmark for the channel.
 
         https://docs.slack.dev/reference/methods/bookmarks.list
         """
-        kwargs.update({"channel_id": channel_id})
+        kwargs.update({"channel_id": channel_id, "include_folders": include_folders})
         return self.api_call("bookmarks.list", http_verb="POST", params=kwargs)
 
     def bookmarks_remove(
@@ -5497,10 +5551,11 @@ class WebClient(BaseClient):
         self,
         *,
         client_id: str,
-        client_secret: str,
+        client_secret: Optional[str] = None,
         # This field is required when processing the OAuth redirect URL requests
         # while it's absent for token rotation
         code: Optional[str] = None,
+        code_verifier: Optional[str] = None,
         redirect_uri: Optional[str] = None,
         # This field is required for token rotation
         grant_type: Optional[str] = None,
@@ -5511,15 +5566,29 @@ class WebClient(BaseClient):
         """Exchanges a temporary OAuth verifier code for an access token.
 
         https://docs.slack.dev/reference/methods/oauth.v2.access
+
+        Args:
+            client_id: Issued when you created your application.
+            client_secret: Issued when you created your application.
+            code: The `code` param returned via the OAuth callback.
+            code_verifier: The code_verifier param used to generate the code_challenge originally. Used for PKCE.
+            redirect_uri: This must match the originally submitted URI (if one was sent).
+            grant_type: The `grant_type` param as described in the OAuth spec.
+            refresh_token: The `refresh_token` param as described in the OAuth spec.
         """
         if redirect_uri is not None:
             kwargs.update({"redirect_uri": redirect_uri})
         if code is not None:
             kwargs.update({"code": code})
+        if code_verifier is not None:
+            kwargs.update({"code_verifier": code_verifier})
         if grant_type is not None:
             kwargs.update({"grant_type": grant_type})
         if refresh_token is not None:
             kwargs.update({"refresh_token": refresh_token})
+        if client_secret is None:
+            kwargs.update({"client_id": client_id})
+            return self.api_call("oauth.v2.access", data=kwargs)
         return self.api_call(
             "oauth.v2.access",
             data=kwargs,
@@ -5548,6 +5617,53 @@ class WebClient(BaseClient):
             auth={"client_id": client_id, "client_secret": client_secret},
         )
 
+    def oauth_v2_beginShortTokenRotation(
+        self,
+        *,
+        client_id: str,
+        client_secret: str,
+        token: str,
+        **kwargs,
+    ) -> SlackResponse:
+        """Call this to rotate the secret on an old API token with a short secret.
+
+        Must be paired with a call to oauth.v2.completeShortTokenRotation to confirm the change.
+
+        https://docs.slack.dev/reference/methods/oauth.v2.beginShortTokenRotation
+
+        Args:
+            client_id: Issued when you created your application. Must be the app the token being rotated was issued to.
+            client_secret: Issued when you created your application.
+            token: The xoxp token being rotated.
+        """
+        kwargs.update({"client_id": client_id, "client_secret": client_secret})
+        return self.api_call("oauth.v2.beginShortTokenRotation", params={"token": token}, data=kwargs)
+
+    def oauth_v2_completeShortTokenRotation(
+        self,
+        *,
+        client_id: str,
+        client_secret: str,
+        token: str,
+        new_token: str,
+        **kwargs,
+    ) -> SlackResponse:
+        """Call this to finish rotating the secret on an old API token with a short secret.
+
+        Must be paired with a call to oauth.v2.beginShortTokenRotation to start the process.
+
+        https://docs.slack.dev/reference/methods/oauth.v2.completeShortTokenRotation
+
+        Args:
+            client_id: Issued when you created your application. Must be the app the token being rotated was issued to.
+            client_secret: Issued when you created your application.
+            token: The original short xoxp token being rotated (the one passed to oauth.v2.beginShortTokenRotation).
+              Authenticates the request.
+            new_token: The new xoxp token returned by oauth.v2.beginShortTokenRotation.
+        """
+        kwargs.update({"client_id": client_id, "client_secret": client_secret, "new_token": new_token})
+        return self.api_call("oauth.v2.completeShortTokenRotation", params={"token": token}, data=kwargs)
+
     def oauth_v2_exchange(
         self,
         *,
@@ -5560,8 +5676,8 @@ class WebClient(BaseClient):
 
         https://docs.slack.dev/reference/methods/oauth.v2.exchange
         """
-        kwargs.update({"client_id": client_id, "client_secret": client_secret, "token": token})
-        return self.api_call("oauth.v2.exchange", params=kwargs)
+        kwargs.update({"client_id": client_id, "client_secret": client_secret})
+        return self.api_call("oauth.v2.exchange", params={"token": token}, data=kwargs)
 
     def oauth_v2_user_access(
         self,
@@ -5994,6 +6110,36 @@ class WebClient(BaseClient):
         )
         return self.api_call("search.messages", http_verb="GET", params=kwargs)
 
+    def slackbot_feedback_list(
+        self,
+        *,
+        since: int,
+        until: int,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """List the feedback people gave Slackbot in this org, newest first. Only the last 30 days are kept.
+
+        https://docs.slack.dev/reference/methods/slackbot.feedback.list
+
+        Args:
+            since: Start of the window in unix seconds, included. Must be within the last 30 days on the first page. Later
+              pages with a `cursor` keep the same `since`.
+            until: End of the window in unix seconds, included.
+            limit: Maximum number of feedback items to return. Must be between 1 and 200 both inclusive.
+            cursor: Set `cursor` to `next_cursor` returned by the previous call to get the next page.
+        """
+        kwargs.update(
+            {
+                "since": since,
+                "until": until,
+                "limit": limit,
+                "cursor": cursor,
+            }
+        )
+        return self.api_call("slackbot.feedback.list", params=kwargs)
+
     def slackbot_skills_create(
         self,
         *,
@@ -6343,6 +6489,40 @@ class WebClient(BaseClient):
         """
         kwargs.update({"skill_set_id": skill_set_id, "display_name": display_name, "description": description})
         return self.api_call("slackbot.skillSets.update", params=kwargs)
+
+    def slackbot_traces_list(
+        self,
+        *,
+        since: int,
+        until: int,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """List Slackbot traces in this org as OTLP JSON, oldest first. Only the last 30 days are kept.
+
+        Traces are loaded once a day, so a trace can take up to a day to show up. When pulling on a schedule, leave a gap
+        of a day or more between `until` and now.
+
+        https://docs.slack.dev/reference/methods/slackbot.traces.list
+
+        Args:
+            since: Start of the window in unix seconds, included. Must be within the last 30 days on the first page. Later
+              pages with a `cursor` keep the same `since`.
+            until: End of the window in unix seconds, included.
+            limit: Maximum number of spans to return. Must be between 1 and 1,000 both inclusive. A trace's spans can be
+              split across pages; OTel tools join them by `traceId`.
+            cursor: Set `cursor` to `next_cursor` returned by the previous call to get the next page.
+        """
+        kwargs.update(
+            {
+                "since": since,
+                "until": until,
+                "limit": limit,
+                "cursor": cursor,
+            }
+        )
+        return self.api_call("slackbot.traces.list", params=kwargs)
 
     def slackLists_access_delete(
         self,
@@ -6841,6 +7021,107 @@ class WebClient(BaseClient):
         https://docs.slack.dev/reference/methods/team.preferences.list
         """
         return self.api_call("team.preferences.list", params=kwargs)
+
+    def todos_create(
+        self,
+        *,
+        title: Optional[str] = None,
+        date_due: Optional[int] = None,
+        channel_id: Optional[str] = None,
+        message_ts: Optional[str] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """Creates a to-do for the calling user, either a free-text to-do or one sourced from a Slack message.
+
+        https://docs.slack.dev/reference/methods/todos.create
+
+        Args:
+            title: Plain-text title for the to-do, between 1 and 500 characters. Required for a free-text to-do. Optional
+              for a message-sourced to-do (`channel_id` + `message_ts`), whose title is the source message's preview
+              text; a `title` passed with one is ignored.
+            date_due: When the to-do is due, as a Unix timestamp in seconds. Omit to create a to-do with no due date.
+              Timestamps below 2 are reserved internally and are rejected, and so are timestamps above 4294967295 (a
+              timestamp in milliseconds, usually).
+            channel_id: Channel of the source message. Provide together with message_ts to create a message-sourced
+              to-do; omit both for a free-text to-do.
+            message_ts: Timestamp of the source message. Provide together with `channel_id`; passing only one of the two
+              returns `invalid_arguments`.
+        """
+        kwargs.update({"title": title, "date_due": date_due, "channel_id": channel_id, "message_ts": message_ts})
+        return self.api_call("todos.create", params=kwargs)
+
+    def todos_list(
+        self,
+        *,
+        status: Optional[str] = None,
+        sort_by: Optional[str] = None,
+        sort_direction: Optional[str] = None,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """Returns the user's to-dos: saved messages and files, manually created to-dos, and Salesforce task to-dos.
+
+        https://docs.slack.dev/reference/methods/todos.list
+
+        Args:
+            status: Filter to-dos by status. Defaults to pending.
+            sort_by: Sort order for to-dos. One of `date_due`, `date_created`. Defaults to date_due.
+            sort_direction: Sort direction. `asc` or `desc`. Defaults to asc.
+            limit: Number of to-dos per page, between 1 and 50. Defaults to 20.
+            cursor: Paginate through collections of data by setting the cursor parameter to a next_cursor attribute
+              returned by a previous request.
+        """
+        kwargs.update(
+            {
+                "status": status,
+                "sort_by": sort_by,
+                "sort_direction": sort_direction,
+                "limit": limit,
+                "cursor": cursor,
+            }
+        )
+        return self.api_call("todos.list", params=kwargs)
+
+    def todos_update(
+        self,
+        *,
+        todo_id: str,
+        status: Optional[str] = None,
+        title: Optional[str] = None,
+        date_due: Optional[int] = None,
+        date_snoozed_until: Optional[int] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """Updates one of the user's to-dos: mark it complete, reschedule it, snooze it, or retitle a manual to-do.
+
+        A Salesforce task to-do can only be snoozed or woken with this method.
+
+        https://docs.slack.dev/reference/methods/todos.update
+
+        Args:
+            todo_id: The to-do to update, as returned in the `id` field of a `todos.list` entry.
+            status: New status for the to-do. `snoozed` also requires `date_snoozed_until`. `pending` un-completes a
+              completed to-do and wakes a snoozed one. Omit to leave the status unchanged.
+            title: New plain-text title, up to 500 characters. Only a manual to-do (`source_type` of `manual`) carries a
+              title of its own; a message- or file-sourced to-do takes its title from the source message or file, so
+              passing `title` for one returns `title_not_editable`. Omit to leave the title unchanged.
+            date_due: New due date as a Unix timestamp in seconds. Pass `0` to clear the due date: the to-do stays a
+              to-do and keeps appearing in `todos.list`, just without a `date_due`. Omit to leave the due date unchanged.
+            date_snoozed_until: Unix timestamp in seconds for when a snoozed to-do resurfaces. Required when `status`
+              is `snoozed`. On its own, without a `status`, it re-snoozes an already snoozed to-do to a new time.
+              Ignored when `status` is `pending` (which wakes the to-do) or `completed`.
+        """
+        kwargs.update(
+            {
+                "todo_id": todo_id,
+                "status": status,
+                "title": title,
+                "date_due": date_due,
+                "date_snoozed_until": date_snoozed_until,
+            }
+        )
+        return self.api_call("todos.update", params=kwargs)
 
     def usergroups_create(
         self,

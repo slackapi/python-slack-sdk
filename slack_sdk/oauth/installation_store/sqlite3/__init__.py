@@ -503,7 +503,7 @@ class SQLite3InstallationStore(InstallationStore, AsyncInstallationStore):
                                 bot_refresh_token,
                                 bot_token_expires_at
                             from
-                                slack_installations
+                                slack_bots
                             where
                                 client_id = ?
                                 and

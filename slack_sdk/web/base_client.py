@@ -152,6 +152,7 @@ class BaseClient:
         headers = headers or {}
         headers.update(self.headers)
         req_args = _build_req_args(
+            api_method=api_method,
             token=self.token,
             http_verb=http_verb,
             files=files,  # type: ignore[arg-type]
@@ -286,7 +287,7 @@ class BaseClient:
                         request_data.update({k: v})
 
             request_headers = self._build_urllib_request_headers(
-                token=token or self.token,  # type: ignore[arg-type]
+                token=token,
                 has_json=json_body is not None,
                 has_files=files is not None,
                 additional_headers=additional_headers,
@@ -563,7 +564,7 @@ class BaseClient:
         raise SlackRequestError(f"Invalid URL detected: {url}")
 
     def _build_urllib_request_headers(
-        self, token: str, has_json: bool, has_files: bool, additional_headers: dict
+        self, token: Optional[str], has_json: bool, has_files: bool, additional_headers: dict
     ) -> Dict[str, str]:
         headers = {"Content-Type": "application/x-www-form-urlencoded"}
         headers.update(self.headers)

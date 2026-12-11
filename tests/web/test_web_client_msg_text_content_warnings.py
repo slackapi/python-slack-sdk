@@ -14,6 +14,16 @@ class TestWebClientMessageTextContentWarnings(unittest.TestCase):
         cleanup_mock_web_api_server(self)
         warnings.resetwarnings()
 
+    def assert_no_message_content_warnings(self, warning_list):
+        # catch_warnings(record=True) records warnings from every thread, so leftovers from earlier
+        # tests (e.g. lingering threads or garbage collection) can land here. Only assert on our own warnings.
+        content_warnings = [
+            (w.category.__name__, str(w.message), f"{w.filename}:{w.lineno}")
+            for w in warning_list
+            if issubclass(w.category, UserWarning) and "argument is missing in the request payload" in str(w.message)
+        ]
+        self.assertEqual(content_warnings, [])
+
     def test_missing_text_warning_chat_postMessage(self):
         client = WebClient(base_url=self.thread.server_url, token="xoxb-api_test")
         with self.assertWarnsRegex(UserWarning, "`text` argument is missing"):
@@ -74,7 +84,7 @@ class TestWebClientMessageTextContentWarnings(unittest.TestCase):
             warnings.simplefilter("always")
             resp = client.chat_postMessage(channel="C111", markdown_text="# hello")
 
-        self.assertEqual(warning_list, [])
+        self.assert_no_message_content_warnings(warning_list)
         self.assertIsNone(resp["error"])
 
     def test_no_warning_when_markdown_text_is_provided_chat_postEphemeral(self):
@@ -83,7 +93,7 @@ class TestWebClientMessageTextContentWarnings(unittest.TestCase):
             warnings.simplefilter("always")
             resp = client.chat_postEphemeral(channel="C111", user="U111", markdown_text="# hello")
 
-        self.assertEqual(warning_list, [])
+        self.assert_no_message_content_warnings(warning_list)
         self.assertIsNone(resp["error"])
 
     def test_no_warning_when_markdown_text_is_provided_chat_scheduleMessage(self):
@@ -92,7 +102,7 @@ class TestWebClientMessageTextContentWarnings(unittest.TestCase):
             warnings.simplefilter("always")
             resp = client.chat_scheduleMessage(channel="C111", post_at="299876400", markdown_text="# hello")
 
-        self.assertEqual(warning_list, [])
+        self.assert_no_message_content_warnings(warning_list)
         self.assertIsNone(resp["error"])
 
     def test_no_warning_when_markdown_text_is_provided_chat_update(self):
@@ -101,5 +111,5 @@ class TestWebClientMessageTextContentWarnings(unittest.TestCase):
             warnings.simplefilter("always")
             resp = client.chat_update(channel="C111", ts="111.222", markdown_text="# hello")
 
-        self.assertEqual(warning_list, [])
+        self.assert_no_message_content_warnings(warning_list)
         self.assertIsNone(resp["error"])

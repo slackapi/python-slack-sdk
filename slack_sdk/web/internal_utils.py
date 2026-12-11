@@ -131,6 +131,7 @@ def _set_default_params(target: dict, default_params: dict) -> None:
 
 def _build_req_args(
     *,
+    api_method: str,
     token: Optional[str],
     http_verb: str,
     files: dict,
@@ -163,7 +164,9 @@ def _build_req_args(
     if json is not None and isinstance(json, dict):
         _set_default_params(json, default_params)
 
-    token = token
+    # These methods use client credentials instead of the client's access token.
+    if api_method.lstrip("/") in {"oauth.access", "oauth.v2.access", "oauth.v2.user.access", "openid.connect.token"}:
+        token = None
     if params is not None and "token" in params:
         token = params.pop("token")
     if json is not None and "token" in json:
@@ -291,7 +294,12 @@ def _warn_if_message_text_content_is_missing(endpoint: str, kwargs: Dict[str, An
     # if the value is already serialized as a single str value.
     if attachments is not None and isinstance(attachments, list):
         if not all(
-            [isinstance(attachment, dict) and len(attachment.get("fallback", "").strip()) > 0 for attachment in attachments]
+            [
+                isinstance(attachment, dict)
+                and isinstance(attachment.get("fallback"), str)
+                and len(attachment["fallback"].strip()) > 0
+                for attachment in attachments
+            ]
         ):
             warnings.warn(missing_text_message, UserWarning)
             warnings.warn(missing_fallback_message, UserWarning)

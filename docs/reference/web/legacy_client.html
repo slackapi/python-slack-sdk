@@ -2444,8 +2444,10 @@ el.replaceWith(d);
         type: Optional[str] = None,
         view_key: Optional[str] = None,
         content: Optional[str] = None,
+        file_id: Optional[str] = None,
         blocks: Optional[Sequence[Union[Dict, Block]]] = None,
         canvas_id: Optional[str] = None,
+        list_id: Optional[str] = None,
         access_level: Optional[str] = None,
         agent_content_hash: Optional[str] = None,
         pr_url: Optional[str] = None,
@@ -2465,8 +2467,10 @@ el.replaceWith(d);
                 &#34;type&#34;: type,
                 &#34;view_key&#34;: view_key,
                 &#34;content&#34;: content,
+                &#34;file_id&#34;: file_id,
                 &#34;blocks&#34;: blocks,
                 &#34;canvas_id&#34;: canvas_id,
+                &#34;list_id&#34;: list_id,
                 &#34;access_level&#34;: access_level,
                 &#34;agent_content_hash&#34;: agent_content_hash,
                 &#34;pr_url&#34;: pr_url,
@@ -3037,13 +3041,14 @@ el.replaceWith(d);
         self,
         *,
         channel_id: str,
+        include_folders: Optional[bool] = None,
         **kwargs,
     ) -&gt; Union[Future, SlackResponse]:
         &#34;&#34;&#34;List bookmark for the channel.
 
         https://docs.slack.dev/reference/methods/bookmarks.list
         &#34;&#34;&#34;
-        kwargs.update({&#34;channel_id&#34;: channel_id})
+        kwargs.update({&#34;channel_id&#34;: channel_id, &#34;include_folders&#34;: include_folders})
         return self.api_call(&#34;bookmarks.list&#34;, http_verb=&#34;POST&#34;, params=kwargs)
 
     def bookmarks_remove(
@@ -5451,10 +5456,11 @@ el.replaceWith(d);
         self,
         *,
         client_id: str,
-        client_secret: str,
+        client_secret: Optional[str] = None,
         # This field is required when processing the OAuth redirect URL requests
         # while it&#39;s absent for token rotation
         code: Optional[str] = None,
+        code_verifier: Optional[str] = None,
         redirect_uri: Optional[str] = None,
         # This field is required for token rotation
         grant_type: Optional[str] = None,
@@ -5465,15 +5471,29 @@ el.replaceWith(d);
         &#34;&#34;&#34;Exchanges a temporary OAuth verifier code for an access token.
 
         https://docs.slack.dev/reference/methods/oauth.v2.access
+
+        Args:
+            client_id: Issued when you created your application.
+            client_secret: Issued when you created your application.
+            code: The `code` param returned via the OAuth callback.
+            code_verifier: The code_verifier param used to generate the code_challenge originally. Used for PKCE.
+            redirect_uri: This must match the originally submitted URI (if one was sent).
+            grant_type: The `grant_type` param as described in the OAuth spec.
+            refresh_token: The `refresh_token` param as described in the OAuth spec.
         &#34;&#34;&#34;
         if redirect_uri is not None:
             kwargs.update({&#34;redirect_uri&#34;: redirect_uri})
         if code is not None:
             kwargs.update({&#34;code&#34;: code})
+        if code_verifier is not None:
+            kwargs.update({&#34;code_verifier&#34;: code_verifier})
         if grant_type is not None:
             kwargs.update({&#34;grant_type&#34;: grant_type})
         if refresh_token is not None:
             kwargs.update({&#34;refresh_token&#34;: refresh_token})
+        if client_secret is None:
+            kwargs.update({&#34;client_id&#34;: client_id})
+            return self.api_call(&#34;oauth.v2.access&#34;, data=kwargs)
         return self.api_call(
             &#34;oauth.v2.access&#34;,
             data=kwargs,
@@ -6795,6 +6815,107 @@ el.replaceWith(d);
         https://docs.slack.dev/reference/methods/team.preferences.list
         &#34;&#34;&#34;
         return self.api_call(&#34;team.preferences.list&#34;, params=kwargs)
+
+    def todos_create(
+        self,
+        *,
+        title: Optional[str] = None,
+        date_due: Optional[int] = None,
+        channel_id: Optional[str] = None,
+        message_ts: Optional[str] = None,
+        **kwargs,
+    ) -&gt; Union[Future, SlackResponse]:
+        &#34;&#34;&#34;Creates a to-do for the calling user, either a free-text to-do or one sourced from a Slack message.
+
+        https://docs.slack.dev/reference/methods/todos.create
+
+        Args:
+            title: Plain-text title for the to-do, between 1 and 500 characters. Required for a free-text to-do. Optional
+              for a message-sourced to-do (`channel_id` + `message_ts`), whose title is the source message&#39;s preview
+              text; a `title` passed with one is ignored.
+            date_due: When the to-do is due, as a Unix timestamp in seconds. Omit to create a to-do with no due date.
+              Timestamps below 2 are reserved internally and are rejected, and so are timestamps above 4294967295 (a
+              timestamp in milliseconds, usually).
+            channel_id: Channel of the source message. Provide together with message_ts to create a message-sourced
+              to-do; omit both for a free-text to-do.
+            message_ts: Timestamp of the source message. Provide together with `channel_id`; passing only one of the two
+              returns `invalid_arguments`.
+        &#34;&#34;&#34;
+        kwargs.update({&#34;title&#34;: title, &#34;date_due&#34;: date_due, &#34;channel_id&#34;: channel_id, &#34;message_ts&#34;: message_ts})
+        return self.api_call(&#34;todos.create&#34;, params=kwargs)
+
+    def todos_list(
+        self,
+        *,
+        status: Optional[str] = None,
+        sort_by: Optional[str] = None,
+        sort_direction: Optional[str] = None,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+        **kwargs,
+    ) -&gt; Union[Future, SlackResponse]:
+        &#34;&#34;&#34;Returns the user&#39;s to-dos: saved messages and files, manually created to-dos, and Salesforce task to-dos.
+
+        https://docs.slack.dev/reference/methods/todos.list
+
+        Args:
+            status: Filter to-dos by status. Defaults to pending.
+            sort_by: Sort order for to-dos. One of `date_due`, `date_created`. Defaults to date_due.
+            sort_direction: Sort direction. `asc` or `desc`. Defaults to asc.
+            limit: Number of to-dos per page, between 1 and 50. Defaults to 20.
+            cursor: Paginate through collections of data by setting the cursor parameter to a next_cursor attribute
+              returned by a previous request.
+        &#34;&#34;&#34;
+        kwargs.update(
+            {
+                &#34;status&#34;: status,
+                &#34;sort_by&#34;: sort_by,
+                &#34;sort_direction&#34;: sort_direction,
+                &#34;limit&#34;: limit,
+                &#34;cursor&#34;: cursor,
+            }
+        )
+        return self.api_call(&#34;todos.list&#34;, params=kwargs)
+
+    def todos_update(
+        self,
+        *,
+        todo_id: str,
+        status: Optional[str] = None,
+        title: Optional[str] = None,
+        date_due: Optional[int] = None,
+        date_snoozed_until: Optional[int] = None,
+        **kwargs,
+    ) -&gt; Union[Future, SlackResponse]:
+        &#34;&#34;&#34;Updates one of the user&#39;s to-dos: mark it complete, reschedule it, snooze it, or retitle a manual to-do.
+
+        A Salesforce task to-do can only be snoozed or woken with this method.
+
+        https://docs.slack.dev/reference/methods/todos.update
+
+        Args:
+            todo_id: The to-do to update, as returned in the `id` field of a `todos.list` entry.
+            status: New status for the to-do. `snoozed` also requires `date_snoozed_until`. `pending` un-completes a
+              completed to-do and wakes a snoozed one. Omit to leave the status unchanged.
+            title: New plain-text title, up to 500 characters. Only a manual to-do (`source_type` of `manual`) carries a
+              title of its own; a message- or file-sourced to-do takes its title from the source message or file, so
+              passing `title` for one returns `title_not_editable`. Omit to leave the title unchanged.
+            date_due: New due date as a Unix timestamp in seconds. Pass `0` to clear the due date: the to-do stays a
+              to-do and keeps appearing in `todos.list`, just without a `date_due`. Omit to leave the due date unchanged.
+            date_snoozed_until: Unix timestamp in seconds for when a snoozed to-do resurfaces. Required when `status`
+              is `snoozed`. On its own, without a `status`, it re-snoozes an already snoozed to-do to a new time.
+              Ignored when `status` is `pending` (which wakes the to-do) or `completed`.
+        &#34;&#34;&#34;
+        kwargs.update(
+            {
+                &#34;todo_id&#34;: todo_id,
+                &#34;status&#34;: status,
+                &#34;title&#34;: title,
+                &#34;date_due&#34;: date_due,
+                &#34;date_snoozed_until&#34;: date_snoozed_until,
+            }
+        )
+        return self.api_call(&#34;todos.update&#34;, params=kwargs)
 
     def usergroups_create(
         self,
@@ -11123,7 +11244,7 @@ stored once. Omit for other permission types.</dd>
 <p><a href="https://docs.slack.dev/reference/methods/agents.conversations.setProperties">https://docs.slack.dev/reference/methods/agents.conversations.setProperties</a></p></div>
 </dd>
 <dt id="slack_sdk.web.legacy_client.LegacyWebClient.agents_conversations_setView"><code class="name flex">
-<span>def <span class="ident">agents_conversations_setView</span></span>(<span>self,<br>*,<br>channel_id: str,<br>type: str | None = None,<br>view_key: str | None = None,<br>content: str | None = None,<br>blocks: Sequence[Dict | <a title="slack_sdk.models.blocks.blocks.Block" href="../models/blocks/blocks.html#slack_sdk.models.blocks.blocks.Block">Block</a>] | None = None,<br>canvas_id: str | None = None,<br>access_level: str | None = None,<br>agent_content_hash: str | None = None,<br>pr_url: str | None = None,<br>base_branch: str | None = None,<br>head_branch: str | None = None,<br>name: str | None = None,<br>csp: Dict | None = None,<br>**kwargs) ‑> _asyncio.Future | <a title="slack_sdk.web.legacy_slack_response.LegacySlackResponse" href="legacy_slack_response.html#slack_sdk.web.legacy_slack_response.LegacySlackResponse">LegacySlackResponse</a></span>
+<span>def <span class="ident">agents_conversations_setView</span></span>(<span>self,<br>*,<br>channel_id: str,<br>type: str | None = None,<br>view_key: str | None = None,<br>content: str | None = None,<br>file_id: str | None = None,<br>blocks: Sequence[Dict | <a title="slack_sdk.models.blocks.blocks.Block" href="../models/blocks/blocks.html#slack_sdk.models.blocks.blocks.Block">Block</a>] | None = None,<br>canvas_id: str | None = None,<br>list_id: str | None = None,<br>access_level: str | None = None,<br>agent_content_hash: str | None = None,<br>pr_url: str | None = None,<br>base_branch: str | None = None,<br>head_branch: str | None = None,<br>name: str | None = None,<br>csp: Dict | None = None,<br>**kwargs) ‑> _asyncio.Future | <a title="slack_sdk.web.legacy_slack_response.LegacySlackResponse" href="legacy_slack_response.html#slack_sdk.web.legacy_slack_response.LegacySlackResponse">LegacySlackResponse</a></span>
 </code></dt>
 <dd>
 <details class="source">
@@ -11137,8 +11258,10 @@ stored once. Omit for other permission types.</dd>
     type: Optional[str] = None,
     view_key: Optional[str] = None,
     content: Optional[str] = None,
+    file_id: Optional[str] = None,
     blocks: Optional[Sequence[Union[Dict, Block]]] = None,
     canvas_id: Optional[str] = None,
+    list_id: Optional[str] = None,
     access_level: Optional[str] = None,
     agent_content_hash: Optional[str] = None,
     pr_url: Optional[str] = None,
@@ -11158,8 +11281,10 @@ stored once. Omit for other permission types.</dd>
             &#34;type&#34;: type,
             &#34;view_key&#34;: view_key,
             &#34;content&#34;: content,
+            &#34;file_id&#34;: file_id,
             &#34;blocks&#34;: blocks,
             &#34;canvas_id&#34;: canvas_id,
+            &#34;list_id&#34;: list_id,
             &#34;access_level&#34;: access_level,
             &#34;agent_content_hash&#34;: agent_content_hash,
             &#34;pr_url&#34;: pr_url,
@@ -12036,7 +12161,7 @@ to the app's owner.</dd>
 <p><a href="https://docs.slack.dev/reference/methods/bookmarks.edit">https://docs.slack.dev/reference/methods/bookmarks.edit</a></p></div>
 </dd>
 <dt id="slack_sdk.web.legacy_client.LegacyWebClient.bookmarks_list"><code class="name flex">
-<span>def <span class="ident">bookmarks_list</span></span>(<span>self, *, channel_id: str, **kwargs) ‑> _asyncio.Future | <a title="slack_sdk.web.legacy_slack_response.LegacySlackResponse" href="legacy_slack_response.html#slack_sdk.web.legacy_slack_response.LegacySlackResponse">LegacySlackResponse</a></span>
+<span>def <span class="ident">bookmarks_list</span></span>(<span>self, *, channel_id: str, include_folders: bool | None = None, **kwargs) ‑> _asyncio.Future | <a title="slack_sdk.web.legacy_slack_response.LegacySlackResponse" href="legacy_slack_response.html#slack_sdk.web.legacy_slack_response.LegacySlackResponse">LegacySlackResponse</a></span>
 </code></dt>
 <dd>
 <details class="source">
@@ -12047,13 +12172,14 @@ to the app's owner.</dd>
     self,
     *,
     channel_id: str,
+    include_folders: Optional[bool] = None,
     **kwargs,
 ) -&gt; Union[Future, SlackResponse]:
     &#34;&#34;&#34;List bookmark for the channel.
 
     https://docs.slack.dev/reference/methods/bookmarks.list
     &#34;&#34;&#34;
-    kwargs.update({&#34;channel_id&#34;: channel_id})
+    kwargs.update({&#34;channel_id&#34;: channel_id, &#34;include_folders&#34;: include_folders})
     return self.api_call(&#34;bookmarks.list&#34;, http_verb=&#34;POST&#34;, params=kwargs)</code></pre>
 </details>
 <div class="desc"><p>List bookmark for the channel.</p>
@@ -15873,7 +15999,7 @@ and <a href="https://docs.slack.dev/reference/methods/files.info">https://docs.s
 <p><a href="https://docs.slack.dev/reference/methods/oauth.access">https://docs.slack.dev/reference/methods/oauth.access</a></p></div>
 </dd>
 <dt id="slack_sdk.web.legacy_client.LegacyWebClient.oauth_v2_access"><code class="name flex">
-<span>def <span class="ident">oauth_v2_access</span></span>(<span>self,<br>*,<br>client_id: str,<br>client_secret: str,<br>code: str | None = None,<br>redirect_uri: str | None = None,<br>grant_type: str | None = None,<br>refresh_token: str | None = None,<br>**kwargs) ‑> _asyncio.Future | <a title="slack_sdk.web.legacy_slack_response.LegacySlackResponse" href="legacy_slack_response.html#slack_sdk.web.legacy_slack_response.LegacySlackResponse">LegacySlackResponse</a></span>
+<span>def <span class="ident">oauth_v2_access</span></span>(<span>self,<br>*,<br>client_id: str,<br>client_secret: str | None = None,<br>code: str | None = None,<br>code_verifier: str | None = None,<br>redirect_uri: str | None = None,<br>grant_type: str | None = None,<br>refresh_token: str | None = None,<br>**kwargs) ‑> _asyncio.Future | <a title="slack_sdk.web.legacy_slack_response.LegacySlackResponse" href="legacy_slack_response.html#slack_sdk.web.legacy_slack_response.LegacySlackResponse">LegacySlackResponse</a></span>
 </code></dt>
 <dd>
 <details class="source">
@@ -15884,10 +16010,11 @@ and <a href="https://docs.slack.dev/reference/methods/files.info">https://docs.s
     self,
     *,
     client_id: str,
-    client_secret: str,
+    client_secret: Optional[str] = None,
     # This field is required when processing the OAuth redirect URL requests
     # while it&#39;s absent for token rotation
     code: Optional[str] = None,
+    code_verifier: Optional[str] = None,
     redirect_uri: Optional[str] = None,
     # This field is required for token rotation
     grant_type: Optional[str] = None,
@@ -15898,15 +16025,29 @@ and <a href="https://docs.slack.dev/reference/methods/files.info">https://docs.s
     &#34;&#34;&#34;Exchanges a temporary OAuth verifier code for an access token.
 
     https://docs.slack.dev/reference/methods/oauth.v2.access
+
+    Args:
+        client_id: Issued when you created your application.
+        client_secret: Issued when you created your application.
+        code: The `code` param returned via the OAuth callback.
+        code_verifier: The code_verifier param used to generate the code_challenge originally. Used for PKCE.
+        redirect_uri: This must match the originally submitted URI (if one was sent).
+        grant_type: The `grant_type` param as described in the OAuth spec.
+        refresh_token: The `refresh_token` param as described in the OAuth spec.
     &#34;&#34;&#34;
     if redirect_uri is not None:
         kwargs.update({&#34;redirect_uri&#34;: redirect_uri})
     if code is not None:
         kwargs.update({&#34;code&#34;: code})
+    if code_verifier is not None:
+        kwargs.update({&#34;code_verifier&#34;: code_verifier})
     if grant_type is not None:
         kwargs.update({&#34;grant_type&#34;: grant_type})
     if refresh_token is not None:
         kwargs.update({&#34;refresh_token&#34;: refresh_token})
+    if client_secret is None:
+        kwargs.update({&#34;client_id&#34;: client_id})
+        return self.api_call(&#34;oauth.v2.access&#34;, data=kwargs)
     return self.api_call(
         &#34;oauth.v2.access&#34;,
         data=kwargs,
@@ -15914,7 +16055,25 @@ and <a href="https://docs.slack.dev/reference/methods/files.info">https://docs.s
     )</code></pre>
 </details>
 <div class="desc"><p>Exchanges a temporary OAuth verifier code for an access token.</p>
-<p><a href="https://docs.slack.dev/reference/methods/oauth.v2.access">https://docs.slack.dev/reference/methods/oauth.v2.access</a></p></div>
+<p><a href="https://docs.slack.dev/reference/methods/oauth.v2.access">https://docs.slack.dev/reference/methods/oauth.v2.access</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>client_id</code></strong></dt>
+<dd>Issued when you created your application.</dd>
+<dt><strong><code>client_secret</code></strong></dt>
+<dd>Issued when you created your application.</dd>
+<dt><strong><code>code</code></strong></dt>
+<dd>The <code>code</code> param returned via the OAuth callback.</dd>
+<dt><strong><code>code_verifier</code></strong></dt>
+<dd>The code_verifier param used to generate the code_challenge originally. Used for PKCE.</dd>
+<dt><strong><code>redirect_uri</code></strong></dt>
+<dd>This must match the originally submitted URI (if one was sent).</dd>
+<dt><strong><code>grant_type</code></strong></dt>
+<dd>The <code>grant_type</code> param as described in the OAuth spec.</dd>
+<dt><strong><code>refresh_token</code></strong></dt>
+<dd>The <code>refresh_token</code> param as described in the OAuth spec.</dd>
+</dl></div>
 </dd>
 <dt id="slack_sdk.web.legacy_client.LegacyWebClient.oauth_v2_exchange"><code class="name flex">
 <span>def <span class="ident">oauth_v2_exchange</span></span>(<span>self, *, token: str, client_id: str, client_secret: str, **kwargs) ‑> _asyncio.Future | <a title="slack_sdk.web.legacy_slack_response.LegacySlackResponse" href="legacy_slack_response.html#slack_sdk.web.legacy_slack_response.LegacySlackResponse">LegacySlackResponse</a></span>
@@ -18049,6 +18208,194 @@ returned by a previous request's <code>response_metadata</code>. Must be used wi
 <div class="desc"><p>Retrieve a team's profile.</p>
 <p><a href="https://docs.slack.dev/reference/methods/team.profile.get">https://docs.slack.dev/reference/methods/team.profile.get</a></p></div>
 </dd>
+<dt id="slack_sdk.web.legacy_client.LegacyWebClient.todos_create"><code class="name flex">
+<span>def <span class="ident">todos_create</span></span>(<span>self,<br>*,<br>title: str | None = None,<br>date_due: int | None = None,<br>channel_id: str | None = None,<br>message_ts: str | None = None,<br>**kwargs) ‑> _asyncio.Future | <a title="slack_sdk.web.legacy_slack_response.LegacySlackResponse" href="legacy_slack_response.html#slack_sdk.web.legacy_slack_response.LegacySlackResponse">LegacySlackResponse</a></span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def todos_create(
+    self,
+    *,
+    title: Optional[str] = None,
+    date_due: Optional[int] = None,
+    channel_id: Optional[str] = None,
+    message_ts: Optional[str] = None,
+    **kwargs,
+) -&gt; Union[Future, SlackResponse]:
+    &#34;&#34;&#34;Creates a to-do for the calling user, either a free-text to-do or one sourced from a Slack message.
+
+    https://docs.slack.dev/reference/methods/todos.create
+
+    Args:
+        title: Plain-text title for the to-do, between 1 and 500 characters. Required for a free-text to-do. Optional
+          for a message-sourced to-do (`channel_id` + `message_ts`), whose title is the source message&#39;s preview
+          text; a `title` passed with one is ignored.
+        date_due: When the to-do is due, as a Unix timestamp in seconds. Omit to create a to-do with no due date.
+          Timestamps below 2 are reserved internally and are rejected, and so are timestamps above 4294967295 (a
+          timestamp in milliseconds, usually).
+        channel_id: Channel of the source message. Provide together with message_ts to create a message-sourced
+          to-do; omit both for a free-text to-do.
+        message_ts: Timestamp of the source message. Provide together with `channel_id`; passing only one of the two
+          returns `invalid_arguments`.
+    &#34;&#34;&#34;
+    kwargs.update({&#34;title&#34;: title, &#34;date_due&#34;: date_due, &#34;channel_id&#34;: channel_id, &#34;message_ts&#34;: message_ts})
+    return self.api_call(&#34;todos.create&#34;, params=kwargs)</code></pre>
+</details>
+<div class="desc"><p>Creates a to-do for the calling user, either a free-text to-do or one sourced from a Slack message.</p>
+<p><a href="https://docs.slack.dev/reference/methods/todos.create">https://docs.slack.dev/reference/methods/todos.create</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>title</code></strong></dt>
+<dd>Plain-text title for the to-do, between 1 and 500 characters. Required for a free-text to-do. Optional
+for a message-sourced to-do (<code>channel_id</code> + <code>message_ts</code>), whose title is the source message's preview
+text; a <code>title</code> passed with one is ignored.</dd>
+<dt><strong><code>date_due</code></strong></dt>
+<dd>When the to-do is due, as a Unix timestamp in seconds. Omit to create a to-do with no due date.
+Timestamps below 2 are reserved internally and are rejected, and so are timestamps above 4294967295 (a
+timestamp in milliseconds, usually).</dd>
+<dt><strong><code>channel_id</code></strong></dt>
+<dd>Channel of the source message. Provide together with message_ts to create a message-sourced
+to-do; omit both for a free-text to-do.</dd>
+<dt><strong><code>message_ts</code></strong></dt>
+<dd>Timestamp of the source message. Provide together with <code>channel_id</code>; passing only one of the two
+returns <code>invalid_arguments</code>.</dd>
+</dl></div>
+</dd>
+<dt id="slack_sdk.web.legacy_client.LegacyWebClient.todos_list"><code class="name flex">
+<span>def <span class="ident">todos_list</span></span>(<span>self,<br>*,<br>status: str | None = None,<br>sort_by: str | None = None,<br>sort_direction: str | None = None,<br>limit: int | None = None,<br>cursor: str | None = None,<br>**kwargs) ‑> _asyncio.Future | <a title="slack_sdk.web.legacy_slack_response.LegacySlackResponse" href="legacy_slack_response.html#slack_sdk.web.legacy_slack_response.LegacySlackResponse">LegacySlackResponse</a></span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def todos_list(
+    self,
+    *,
+    status: Optional[str] = None,
+    sort_by: Optional[str] = None,
+    sort_direction: Optional[str] = None,
+    limit: Optional[int] = None,
+    cursor: Optional[str] = None,
+    **kwargs,
+) -&gt; Union[Future, SlackResponse]:
+    &#34;&#34;&#34;Returns the user&#39;s to-dos: saved messages and files, manually created to-dos, and Salesforce task to-dos.
+
+    https://docs.slack.dev/reference/methods/todos.list
+
+    Args:
+        status: Filter to-dos by status. Defaults to pending.
+        sort_by: Sort order for to-dos. One of `date_due`, `date_created`. Defaults to date_due.
+        sort_direction: Sort direction. `asc` or `desc`. Defaults to asc.
+        limit: Number of to-dos per page, between 1 and 50. Defaults to 20.
+        cursor: Paginate through collections of data by setting the cursor parameter to a next_cursor attribute
+          returned by a previous request.
+    &#34;&#34;&#34;
+    kwargs.update(
+        {
+            &#34;status&#34;: status,
+            &#34;sort_by&#34;: sort_by,
+            &#34;sort_direction&#34;: sort_direction,
+            &#34;limit&#34;: limit,
+            &#34;cursor&#34;: cursor,
+        }
+    )
+    return self.api_call(&#34;todos.list&#34;, params=kwargs)</code></pre>
+</details>
+<div class="desc"><p>Returns the user's to-dos: saved messages and files, manually created to-dos, and Salesforce task to-dos.</p>
+<p><a href="https://docs.slack.dev/reference/methods/todos.list">https://docs.slack.dev/reference/methods/todos.list</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>status</code></strong></dt>
+<dd>Filter to-dos by status. Defaults to pending.</dd>
+<dt><strong><code>sort_by</code></strong></dt>
+<dd>Sort order for to-dos. One of <code>date_due</code>, <code>date_created</code>. Defaults to date_due.</dd>
+<dt><strong><code>sort_direction</code></strong></dt>
+<dd>Sort direction. <code>asc</code> or <code>desc</code>. Defaults to asc.</dd>
+<dt><strong><code>limit</code></strong></dt>
+<dd>Number of to-dos per page, between 1 and 50. Defaults to 20.</dd>
+<dt><strong><code>cursor</code></strong></dt>
+<dd>Paginate through collections of data by setting the cursor parameter to a next_cursor attribute
+returned by a previous request.</dd>
+</dl></div>
+</dd>
+<dt id="slack_sdk.web.legacy_client.LegacyWebClient.todos_update"><code class="name flex">
+<span>def <span class="ident">todos_update</span></span>(<span>self,<br>*,<br>todo_id: str,<br>status: str | None = None,<br>title: str | None = None,<br>date_due: int | None = None,<br>date_snoozed_until: int | None = None,<br>**kwargs) ‑> _asyncio.Future | <a title="slack_sdk.web.legacy_slack_response.LegacySlackResponse" href="legacy_slack_response.html#slack_sdk.web.legacy_slack_response.LegacySlackResponse">LegacySlackResponse</a></span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">def todos_update(
+    self,
+    *,
+    todo_id: str,
+    status: Optional[str] = None,
+    title: Optional[str] = None,
+    date_due: Optional[int] = None,
+    date_snoozed_until: Optional[int] = None,
+    **kwargs,
+) -&gt; Union[Future, SlackResponse]:
+    &#34;&#34;&#34;Updates one of the user&#39;s to-dos: mark it complete, reschedule it, snooze it, or retitle a manual to-do.
+
+    A Salesforce task to-do can only be snoozed or woken with this method.
+
+    https://docs.slack.dev/reference/methods/todos.update
+
+    Args:
+        todo_id: The to-do to update, as returned in the `id` field of a `todos.list` entry.
+        status: New status for the to-do. `snoozed` also requires `date_snoozed_until`. `pending` un-completes a
+          completed to-do and wakes a snoozed one. Omit to leave the status unchanged.
+        title: New plain-text title, up to 500 characters. Only a manual to-do (`source_type` of `manual`) carries a
+          title of its own; a message- or file-sourced to-do takes its title from the source message or file, so
+          passing `title` for one returns `title_not_editable`. Omit to leave the title unchanged.
+        date_due: New due date as a Unix timestamp in seconds. Pass `0` to clear the due date: the to-do stays a
+          to-do and keeps appearing in `todos.list`, just without a `date_due`. Omit to leave the due date unchanged.
+        date_snoozed_until: Unix timestamp in seconds for when a snoozed to-do resurfaces. Required when `status`
+          is `snoozed`. On its own, without a `status`, it re-snoozes an already snoozed to-do to a new time.
+          Ignored when `status` is `pending` (which wakes the to-do) or `completed`.
+    &#34;&#34;&#34;
+    kwargs.update(
+        {
+            &#34;todo_id&#34;: todo_id,
+            &#34;status&#34;: status,
+            &#34;title&#34;: title,
+            &#34;date_due&#34;: date_due,
+            &#34;date_snoozed_until&#34;: date_snoozed_until,
+        }
+    )
+    return self.api_call(&#34;todos.update&#34;, params=kwargs)</code></pre>
+</details>
+<div class="desc"><p>Updates one of the user's to-dos: mark it complete, reschedule it, snooze it, or retitle a manual to-do.</p>
+<p>A Salesforce task to-do can only be snoozed or woken with this method.</p>
+<p><a href="https://docs.slack.dev/reference/methods/todos.update">https://docs.slack.dev/reference/methods/todos.update</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>todo_id</code></strong></dt>
+<dd>The to-do to update, as returned in the <code>id</code> field of a <code>todos.list</code> entry.</dd>
+<dt><strong><code>status</code></strong></dt>
+<dd>New status for the to-do. <code>snoozed</code> also requires <code>date_snoozed_until</code>. <code>pending</code> un-completes a
+completed to-do and wakes a snoozed one. Omit to leave the status unchanged.</dd>
+<dt><strong><code>title</code></strong></dt>
+<dd>New plain-text title, up to 500 characters. Only a manual to-do (<code>source_type</code> of <code>manual</code>) carries a
+title of its own; a message- or file-sourced to-do takes its title from the source message or file, so
+passing <code>title</code> for one returns <code>title_not_editable</code>. Omit to leave the title unchanged.</dd>
+<dt><strong><code>date_due</code></strong></dt>
+<dd>New due date as a Unix timestamp in seconds. Pass <code>0</code> to clear the due date: the to-do stays a
+to-do and keeps appearing in <code>todos.list</code>, just without a <code>date_due</code>. Omit to leave the due date unchanged.</dd>
+<dt><strong><code>date_snoozed_until</code></strong></dt>
+<dd>Unix timestamp in seconds for when a snoozed to-do resurfaces. Required when <code>status</code>
+is <code>snoozed</code>. On its own, without a <code>status</code>, it re-snoozes an already snoozed to-do to a new time.
+Ignored when <code>status</code> is <code>pending</code> (which wakes the to-do) or <code>completed</code>.</dd>
+</dl></div>
+</dd>
 <dt id="slack_sdk.web.legacy_client.LegacyWebClient.tooling_tokens_rotate"><code class="name flex">
 <span>def <span class="ident">tooling_tokens_rotate</span></span>(<span>self, *, refresh_token: str, **kwargs) ‑> _asyncio.Future | <a title="slack_sdk.web.legacy_slack_response.LegacySlackResponse" href="legacy_slack_response.html#slack_sdk.web.legacy_slack_response.LegacySlackResponse">LegacySlackResponse</a></span>
 </code></dt>
@@ -19374,6 +19721,9 @@ to learn more about updating views and avoiding race conditions with the hash ar
 <li><code><a title="slack_sdk.web.legacy_client.LegacyWebClient.team_integrationLogs" href="#slack_sdk.web.legacy_client.LegacyWebClient.team_integrationLogs">team_integrationLogs</a></code></li>
 <li><code><a title="slack_sdk.web.legacy_client.LegacyWebClient.team_preferences_list" href="#slack_sdk.web.legacy_client.LegacyWebClient.team_preferences_list">team_preferences_list</a></code></li>
 <li><code><a title="slack_sdk.web.legacy_client.LegacyWebClient.team_profile_get" href="#slack_sdk.web.legacy_client.LegacyWebClient.team_profile_get">team_profile_get</a></code></li>
+<li><code><a title="slack_sdk.web.legacy_client.LegacyWebClient.todos_create" href="#slack_sdk.web.legacy_client.LegacyWebClient.todos_create">todos_create</a></code></li>
+<li><code><a title="slack_sdk.web.legacy_client.LegacyWebClient.todos_list" href="#slack_sdk.web.legacy_client.LegacyWebClient.todos_list">todos_list</a></code></li>
+<li><code><a title="slack_sdk.web.legacy_client.LegacyWebClient.todos_update" href="#slack_sdk.web.legacy_client.LegacyWebClient.todos_update">todos_update</a></code></li>
 <li><code><a title="slack_sdk.web.legacy_client.LegacyWebClient.tooling_tokens_rotate" href="#slack_sdk.web.legacy_client.LegacyWebClient.tooling_tokens_rotate">tooling_tokens_rotate</a></code></li>
 <li><code><a title="slack_sdk.web.legacy_client.LegacyWebClient.usergroups_create" href="#slack_sdk.web.legacy_client.LegacyWebClient.usergroups_create">usergroups_create</a></code></li>
 <li><code><a title="slack_sdk.web.legacy_client.LegacyWebClient.usergroups_disable" href="#slack_sdk.web.legacy_client.LegacyWebClient.usergroups_disable">usergroups_disable</a></code></li>

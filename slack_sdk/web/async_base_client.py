@@ -156,6 +156,7 @@ class AsyncBaseClient:
         headers = headers or {}
         headers.update(self.headers)
         req_args = _build_req_args(
+            api_method=api_method,
             token=self.token,
             http_verb=http_verb,
             files=files,  # type: ignore[arg-type]
