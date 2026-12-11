@@ -2649,3 +2649,82 @@ class RichTextElementParts:
             show_unknown_key_warning(self, others)
             self.value = value
             self.style = style
+
+    class WorkObjectMention(RichTextElement):
+        type = "work_object_mention"
+
+        @property
+        def attributes(self) -> Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    "entity_id",
+                    "app_id",
+                    "text",
+                    "url",
+                    "icon_url",
+                    "full_size_preview_enabled",
+                    "product_name",
+                    "style",
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            entity_id: str,
+            app_id: str,
+            text: str,
+            url: str,
+            icon_url: Optional[str] = None,
+            full_size_preview_enabled: Optional[bool] = None,
+            product_name: Optional[str] = None,
+            style: Optional[Union[dict, "RichTextElementParts.TextStyle"]] = None,
+            **others: dict,
+        ):
+            """Renders as a Work Object reference.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/work-object-mention-element
+
+            Args:
+                entity_id (required): The ID of the Work Object entity.
+                app_id (required): The ID of the app associated with the Work Object.
+                text (required): The display text for the Work Object reference.
+                url (required): The URL of the Work Object.
+                icon_url: Optional product icon URL for the Work Object.
+                full_size_preview_enabled: Whether the Work Object supports full size preview.
+                product_name: The product name for the Work Object. Used to determine per-product click behavior
+                    preferences.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, unlink, and underline.
+            """
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.entity_id = entity_id
+            self.app_id = app_id
+            self.text = text
+            self.url = url
+            self.icon_url = icon_url
+            self.full_size_preview_enabled = full_size_preview_enabled
+            self.product_name = product_name
+            self.style = style
+
+        @JsonValidator("entity_id attribute must be specified")
+        def _validate_entity_id(self):
+            return bool(self.entity_id)
+
+        @JsonValidator("app_id attribute must be specified")
+        def _validate_app_id(self):
+            return bool(self.app_id)
+
+        @JsonValidator("text attribute must be specified")
+        def _validate_text(self):
+            return bool(self.text)
+
+        @JsonValidator("url attribute must be specified")
+        def _validate_url(self):
+            return bool(self.url)
+
+        @JsonValidator("style attribute cannot set code on a work_object_mention element")
+        def _validate_style_code(self):
+            code = self.style.get("code") if isinstance(self.style, dict) else getattr(self.style, "code", None)
+            return not code
