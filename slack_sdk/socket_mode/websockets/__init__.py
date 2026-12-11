@@ -11,7 +11,7 @@ import logging
 from asyncio import Future, Lock
 from logging import Logger
 from asyncio import Queue
-from typing import Union, Optional, List, Callable, Awaitable
+from typing import Union, Optional, List, Set, Callable, Awaitable
 
 import websockets
 from websockets.exceptions import WebSocketException
@@ -68,6 +68,7 @@ class SocketModeClient(AsyncBaseSocketModeClient):
 
     message_receiver: Optional[Future]
     message_processor: Future
+    message_listener_tasks: Set[Future]
 
     ping_interval: float
     trace_enabled: bool
@@ -109,6 +110,7 @@ class SocketModeClient(AsyncBaseSocketModeClient):
         self.trace_enabled = trace_enabled
         self.wss_uri = None
         self.message_queue = Queue()
+        self.message_listener_tasks = set()
         self.message_listeners = []
         self.socket_mode_request_listeners = []
         self.current_session = None

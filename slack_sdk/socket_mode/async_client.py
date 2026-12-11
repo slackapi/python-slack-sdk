@@ -4,7 +4,7 @@ import logging
 from asyncio import Queue, Lock
 from asyncio.futures import Future
 from logging import Logger
-from typing import Dict, Union, Any, Optional, List, Callable, Awaitable
+from typing import Dict, Union, Any, Optional, List, Set, Callable, Awaitable
 
 from slack_sdk.errors import SlackApiError
 from slack_sdk.socket_mode.async_listeners import (
@@ -39,6 +39,7 @@ class AsyncBaseSocketModeClient:
             Callable[["AsyncBaseSocketModeClient", SocketModeRequest], Awaitable[None]],
         ]
     ]
+    message_listener_tasks: Set[Future]
 
     async def issue_new_wss_url(self) -> str:
         try:
@@ -135,7 +136,9 @@ class AsyncBaseSocketModeClient:
             message: dict = {}
             if raw_message.startswith("{"):
                 message = json.loads(raw_message)
-            _: Future[None] = asyncio.ensure_future(self.run_message_listeners(message, raw_message))
+            task = asyncio.ensure_future(self.run_message_listeners(message, raw_message))
+            self.message_listener_tasks.add(task)
+            task.add_done_callback(self.message_listener_tasks.discard)
 
     async def run_message_listeners(self, message: dict, raw_message: str) -> None:
         session_id = await self.session_id()

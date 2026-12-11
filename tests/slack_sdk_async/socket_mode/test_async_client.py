@@ -1,5 +1,8 @@
 import asyncio
+import gc
+import logging
 import unittest
+import weakref
 from unittest.mock import patch
 
 from slack_sdk.socket_mode.async_client import AsyncBaseSocketModeClient
@@ -8,6 +11,12 @@ from tests.helpers import async_test
 
 class _FakeSocketModeClient(AsyncBaseSocketModeClient):
     def __init__(self):
+        self.logger = logging.getLogger(__name__)
+        self.closed = False
+        self.message_queue = asyncio.Queue()
+        self.message_listeners = []
+        self.socket_mode_request_listeners = []
+        self.message_listener_tasks = set()
         self.connect_operation_lock = asyncio.Lock()
         self.trace_enabled = False
         self.wss_uri = "wss://example.com/original"
@@ -124,3 +133,29 @@ class TestAsyncBaseSocketModeClient(unittest.TestCase):
             client.connect_operation_lock.locked(),
             "the connect lock was not released after a forced reconnect",
         )
+
+    @async_test
+    async def test_running_message_listener_survives_garbage_collection(self):
+        client = _FakeSocketModeClient()
+        awaited = []
+        handled = []
+
+        async def listener(client, message, raw_message):
+            future = asyncio.get_running_loop().create_future()
+            awaited.append(weakref.ref(future))
+            await future
+            handled.append(raw_message)
+
+        client.message_listeners.append(listener)
+        await client.enqueue_message('{"type": "events_api"}')
+        await client.process_message()
+        await asyncio.sleep(0)
+
+        gc.collect()
+        future = awaited[0]()
+        self.assertIsNotNone(future, "the running message listener was garbage-collected")
+
+        future.set_result(None)
+        await asyncio.gather(*client.message_listener_tasks)
+        self.assertEqual(handled, ['{"type": "events_api"}'])
+        self.assertEqual(client.message_listener_tasks, set(), "a finished listener task was kept")
