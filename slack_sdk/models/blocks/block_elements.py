@@ -2305,6 +2305,56 @@ class RichTextElementParts:
             code = self.style.get("code") if isinstance(self.style, dict) else getattr(self.style, "code", None)
             return not code
 
+    class CanvasMessageUnfurl(RichTextElement):
+        type = "canvas_message_unfurl"
+
+        @property
+        def attributes(self) -> Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    "root_message_ts",
+                    "root_message_channel",
+                    "style",
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            root_message_ts: str,
+            root_message_channel: str,
+            style: Optional[Union[dict, "RichTextElementParts.TextStyle"]] = None,
+            **others: dict,
+        ):
+            """Renders as an inline preview of a message inside a canvas message.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/canvas-message-unfurl-element
+
+            Args:
+                root_message_ts (required): The timestamp of the root message.
+                root_message_channel (required): The channel the root message was posted in.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, and underline.
+            """
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.root_message_ts = root_message_ts
+            self.root_message_channel = root_message_channel
+            self.style = style
+
+        @JsonValidator("root_message_ts attribute must be specified")
+        def _validate_root_message_ts(self):
+            return bool(self.root_message_ts)
+
+        @JsonValidator("root_message_channel attribute must be specified")
+        def _validate_root_message_channel(self):
+            return bool(self.root_message_channel)
+
+        @JsonValidator("style attribute cannot set code on a canvas_message_unfurl element")
+        def _validate_style_code(self):
+            code = self.style.get("code") if isinstance(self.style, dict) else getattr(self.style, "code", None)
+            return not code
+
     class CanvasUserMention(RichTextElement):
         type = "canvas_user_mention"
 

@@ -1466,6 +1466,56 @@ class RichTextBlockTests(unittest.TestCase):
                 ):
                     RichTextElementParts.Canvas(file_id="F123ABC456", style=style).to_dict()
 
+    def test_canvas_message_unfurl_element(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [
+                        {
+                            "type": "canvas_message_unfurl",
+                            "root_message_ts": "1783613573",
+                            "root_message_channel": "CABCDEFGHI",
+                        }
+                    ],
+                }
+            ],
+        }
+        self.assertDictEqual(input, RichTextBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(Block.parse(input).elements[0].elements[0], RichTextElementParts.CanvasMessageUnfurl)
+
+    def test_canvas_message_unfurl_element_all_fields(self):
+        input = {
+            "type": "canvas_message_unfurl",
+            "root_message_ts": "1783613573",
+            "root_message_channel": "CABCDEFGHI",
+            "style": {"bold": True, "highlight": True, "underline": True},
+        }
+        self.assertDictEqual(input, RichTextElementParts.CanvasMessageUnfurl(**input).to_dict())
+
+    def test_canvas_message_unfurl_element_validation(self):
+        for element, message in [
+            (
+                RichTextElementParts.CanvasMessageUnfurl(root_message_ts="", root_message_channel="CABCDEFGHI"),
+                "root_message_ts attribute must be specified",
+            ),
+            (
+                RichTextElementParts.CanvasMessageUnfurl(root_message_ts="1783613573", root_message_channel=""),
+                "root_message_channel attribute must be specified",
+            ),
+            (
+                RichTextElementParts.CanvasMessageUnfurl(
+                    root_message_ts="1783613573", root_message_channel="CABCDEFGHI", style={"code": True}
+                ),
+                "style attribute cannot set code on a canvas_message_unfurl element",
+            ),
+        ]:
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
+                    element.to_dict()
+
     def test_canvas_user_mention_element(self):
         input = {
             "type": "rich_text",
