@@ -1711,6 +1711,68 @@ class RichTextBlockTests(unittest.TestCase):
                 with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
                     element.to_dict()
 
+    def test_workflow_mention_element(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [
+                        {
+                            "type": "workflow_mention",
+                            "workflow_id": "Wf123ABC456",
+                            "function_trigger_id": "Ft123ABC456",
+                            "text": "Run workflow",
+                        }
+                    ],
+                }
+            ],
+        }
+        self.assertDictEqual(input, RichTextBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(Block.parse(input).elements[0].elements[0], RichTextElementParts.WorkflowMention)
+
+    def test_workflow_mention_element_all_fields(self):
+        input = {
+            "type": "workflow_mention",
+            "workflow_id": "Wf123ABC456",
+            "function_trigger_id": "Ft123ABC456",
+            "text": "Run workflow",
+            "url": "https://slack.com/shortcuts/Ft123ABC456/abc123",
+            "channel_id": "C123ABC456",
+            "ts": "1234567890.123456",
+            "style": {"bold": True, "highlight": True, "unlink": True},
+        }
+        self.assertDictEqual(input, RichTextElementParts.WorkflowMention(**input).to_dict())
+
+    def test_workflow_mention_element_validation(self):
+        for element, message in [
+            (
+                RichTextElementParts.WorkflowMention(workflow_id="", function_trigger_id="Ft123ABC456", text="Run workflow"),
+                "workflow_id attribute must be specified",
+            ),
+            (
+                RichTextElementParts.WorkflowMention(workflow_id="Wf123ABC456", function_trigger_id="", text="Run workflow"),
+                "function_trigger_id attribute must be specified",
+            ),
+            (
+                RichTextElementParts.WorkflowMention(workflow_id="Wf123ABC456", function_trigger_id="Ft123ABC456", text=""),
+                "text attribute must be specified",
+            ),
+            (
+                RichTextElementParts.WorkflowMention(
+                    workflow_id="Wf123ABC456",
+                    function_trigger_id="Ft123ABC456",
+                    text="Run workflow",
+                    style={"code": True},
+                ),
+                "style attribute cannot set code on a workflow_mention element",
+            ),
+        ]:
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
+                    element.to_dict()
+
 
 class ActionCellObjectTests(unittest.TestCase):
     def test_document(self):

@@ -2728,3 +2728,73 @@ class RichTextElementParts:
         def _validate_style_code(self):
             code = self.style.get("code") if isinstance(self.style, dict) else getattr(self.style, "code", None)
             return not code
+
+    class WorkflowMention(RichTextElement):
+        type = "workflow_mention"
+
+        @property
+        def attributes(self) -> Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    "workflow_id",
+                    "function_trigger_id",
+                    "text",
+                    "url",
+                    "channel_id",
+                    "ts",
+                    "style",
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            workflow_id: str,
+            function_trigger_id: str,
+            text: str,
+            url: Optional[str] = None,
+            channel_id: Optional[str] = None,
+            ts: Optional[str] = None,
+            style: Optional[Union[dict, "RichTextElementParts.TextStyle"]] = None,
+            **others: dict,
+        ):
+            """Renders as a link to a workflow.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/workflow-mention-element
+
+            Args:
+                workflow_id (required): The ID of the workflow to link to.
+                function_trigger_id (required): The ID of the function trigger for the workflow.
+                text (required): The display text for the workflow link.
+                url: URL of the workflow.
+                channel_id: The encoded channel ID where this workflow mention lives.
+                ts: The encoded message timestamp where this workflow mention lives.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, unlink, and underline.
+            """
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.workflow_id = workflow_id
+            self.function_trigger_id = function_trigger_id
+            self.text = text
+            self.url = url
+            self.channel_id = channel_id
+            self.ts = ts
+            self.style = style
+
+        @JsonValidator("workflow_id attribute must be specified")
+        def _validate_workflow_id(self):
+            return bool(self.workflow_id)
+
+        @JsonValidator("function_trigger_id attribute must be specified")
+        def _validate_function_trigger_id(self):
+            return bool(self.function_trigger_id)
+
+        @JsonValidator("text attribute must be specified")
+        def _validate_text(self):
+            return bool(self.text)
+
+        @JsonValidator("style attribute cannot set code on a workflow_mention element")
+        def _validate_style_code(self):
+            code = self.style.get("code") if isinstance(self.style, dict) else getattr(self.style, "code", None)
+            return not code
