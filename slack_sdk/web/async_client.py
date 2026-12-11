@@ -2683,6 +2683,24 @@ class AsyncWebClient(AsyncBaseClient):
         kwargs.update({"token": app_token})
         return await self.api_call("apps.connections.open", http_verb="POST", params=kwargs)
 
+    async def apps_disconnectManager(
+        self,
+        *,
+        app_id: str,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Disconnect the manager app from a managed app so it is no longer managed.
+
+        The managed app's developer regains full control.
+
+        https://docs.slack.dev/reference/methods/apps.disconnectManager
+
+        Args:
+            app_id: The ID of the managed app to disconnect from its manager.
+        """
+        kwargs.update({"app_id": app_id})
+        return await self.api_call("apps.disconnectManager", params=kwargs)
+
     async def apps_event_authorizations_list(
         self,
         *,
