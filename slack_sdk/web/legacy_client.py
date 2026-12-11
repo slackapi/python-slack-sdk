@@ -2689,6 +2689,39 @@ class LegacyWebClient(LegacyBaseClient):
         kwargs.update({"app_id": app_id, "permissions": permissions})
         return self.api_call("apps.managed.permissions.set", params=kwargs)
 
+    def apps_managed_teamAccess_revoke(
+        self,
+        *,
+        app_id: str,
+        team_ids: Union[str, Sequence[str]],
+        exclude_future_workspaces: Optional[bool] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Revoke a managed app's access to workspaces in an org.
+
+        The app stays installed on the org, and only the workspace grants named in `team_ids` are removed.
+
+        https://docs.slack.dev/reference/methods/apps.managed.teamAccess.revoke
+
+        Args:
+            app_id: Encoded ID of the managed app to revoke workspace access from. Must be an app the calling manager app
+                manages.
+            team_ids: The workspaces to revoke the app's access on. Workspace IDs only: an enterprise ID is rejected, so this
+                method can never revoke the app across the whole org, and it never clears the org-wide install or the setting
+                that grants workspaces created later. A workspace the app has no grant on is accepted and ignored, so the
+                same request can safely be sent again.
+            exclude_future_workspaces: Set to `true` to also stop the app being granted automatically on workspaces created
+                later. An org-wide `apps.managedInstall` marks the app for that, and revoking workspaces does not undo it, so
+                an app revoked everywhere otherwise comes back on the next workspace the org creates. Applied before any
+                grant is removed, so a failed request leaves the app's current grants untouched and is safe to retry.
+        """
+        kwargs.update({"app_id": app_id, "exclude_future_workspaces": exclude_future_workspaces})
+        if isinstance(team_ids, (list, tuple)):
+            kwargs.update({"team_ids": ",".join(team_ids)})
+        else:
+            kwargs.update({"team_ids": team_ids})
+        return self.api_call("apps.managed.teamAccess.revoke", params=kwargs)
+
     def apps_uninstall(
         self,
         *,
