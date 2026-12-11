@@ -158,7 +158,7 @@ class TestWebClient(unittest.TestCase):
             )
 
     def test_issue_690_oauth_v2_access(self):
-        self.client.token = ""
+        self.client.token = "xoxb-stale-example"
         resp = self.client.oauth_v2_access(client_id="111.222", client_secret="secret", code="codeeeeeeeeee")
         self.assertIsNone(resp["error"])
         with self.assertRaises(err.SlackApiError):
@@ -171,7 +171,7 @@ class TestWebClient(unittest.TestCase):
         self.assertEqual("Bearer xoxb-api_test", resp.req_args["headers"]["Authorization"])
 
     def test_oauth_v2_access_without_client_secret(self):
-        self.client.token = ""
+        self.client.token = "xoxb-stale-example"
         resp = self.client.oauth_v2_access(client_id="111.222", code="codeeeeeeeeee", code_verifier="secret12345")
         self.assertIsNone(resp["error"])
         self.assertEqual(
@@ -181,7 +181,7 @@ class TestWebClient(unittest.TestCase):
         self.assertNotIn("Authorization", resp.req_args["headers"])
 
     def test_oauth_v2_user_access(self):
-        self.client.token = ""
+        self.client.token = "xoxb-stale-example"
         resp = self.client.oauth_v2_user_access(
             client_id="111.222",
             client_secret="secret",
@@ -215,7 +215,7 @@ class TestWebClient(unittest.TestCase):
             self.client.oauth_v2_user_access(client_id="999.999", client_secret="secret", code="codeeeeeeeeee")
 
     def test_oauth_v2_user_access_without_client_secret(self):
-        self.client.token = ""
+        self.client.token = "xoxb-stale-example"
         resp = self.client.oauth_v2_user_access(client_id="111.222", code="codeeeeeeeeee", code_verifier="secret12345")
         self.assertIsNone(resp["error"])
         self.assertEqual(

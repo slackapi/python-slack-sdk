@@ -92,7 +92,7 @@ class TestAsyncWebClient(unittest.TestCase):
 
     @async_test
     async def test_issue_690_oauth_v2_access_async(self):
-        self.client.token = ""
+        self.client.token = "xoxb-stale-example"
         resp = await self.client.oauth_v2_access(
             client_id="111.222",
             client_secret="secret",
@@ -108,7 +108,7 @@ class TestAsyncWebClient(unittest.TestCase):
 
     @async_test
     async def test_oauth_v2_access_without_client_secret_async(self):
-        self.client.token = ""
+        self.client.token = "xoxb-stale-example"
         resp = await self.client.oauth_v2_access(client_id="111.222", code="codeeeeeeeeee", code_verifier="secret12345")
         self.assertIsNone(resp["error"])
         self.assertEqual(
@@ -119,7 +119,7 @@ class TestAsyncWebClient(unittest.TestCase):
 
     @async_test
     async def test_oauth_v2_user_access_async(self):
-        self.client.token = ""
+        self.client.token = "xoxb-stale-example"
         resp = await self.client.oauth_v2_user_access(
             client_id="111.222",
             client_secret="secret",
@@ -173,7 +173,7 @@ class TestAsyncWebClient(unittest.TestCase):
 
     @async_test
     async def test_oauth_v2_user_access_without_client_secret_async(self):
-        self.client.token = ""
+        self.client.token = "xoxb-stale-example"
         resp = await self.client.oauth_v2_user_access(client_id="111.222", code="codeeeeeeeeee", code_verifier="secret12345")
         self.assertIsNone(resp["error"])
         self.assertEqual(

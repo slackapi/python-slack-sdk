@@ -131,6 +131,7 @@ def _set_default_params(target: dict, default_params: dict) -> None:
 
 def _build_req_args(
     *,
+    api_method: str,
     token: Optional[str],
     http_verb: str,
     files: dict,
@@ -163,7 +164,9 @@ def _build_req_args(
     if json is not None and isinstance(json, dict):
         _set_default_params(json, default_params)
 
-    token = token
+    # These methods use client credentials instead of the client's access token.
+    if api_method.lstrip("/") in {"oauth.access", "oauth.v2.access", "oauth.v2.user.access", "openid.connect.token"}:
+        token = None
     if params is not None and "token" in params:
         token = params.pop("token")
     if json is not None and "token" in json:
