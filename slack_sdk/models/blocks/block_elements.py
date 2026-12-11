@@ -2355,6 +2355,52 @@ class RichTextElementParts:
             code = self.style.get("code") if isinstance(self.style, dict) else getattr(self.style, "code", None)
             return not code
 
+    class CanvasUserMention(RichTextElement):
+        type = "canvas_user_mention"
+
+        @property
+        def attributes(self) -> Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    "user_id",
+                    "thread_id",
+                    "style",
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            user_id: str,
+            thread_id: Optional[str] = None,
+            style: Optional[Union[dict, "RichTextElementParts.TextStyle"]] = None,
+            **others: dict,
+        ):
+            """Renders as a user mention in canvas content.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/canvas-user-mention-element
+
+            Args:
+                user_id (required): The ID of the user to mention within canvas content.
+                thread_id: The ID of the thread.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, underline, and unlink.
+            """
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.user_id = user_id
+            self.thread_id = thread_id
+            self.style = style
+
+        @JsonValidator("user_id attribute must be specified")
+        def _validate_user_id(self):
+            return bool(self.user_id)
+
+        @JsonValidator("style attribute cannot set code on a canvas_user_mention element")
+        def _validate_style_code(self):
+            code = self.style.get("code") if isinstance(self.style, dict) else getattr(self.style, "code", None)
+            return not code
+
     class Channel(RichTextElement):
         type = "channel"
 
