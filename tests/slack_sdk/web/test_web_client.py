@@ -147,6 +147,11 @@ class TestWebClient(unittest.TestCase):
         response = self.client.apps_collaborators_list(app_id="A12345", limit=100)
         self.assertEqual({"app_id": "A12345", "limit": 100}, response.req_args["params"])
 
+    def test_apps_collaborators_remove(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.apps_collaborators_remove(app_id="A12345", user_id="U12345")
+        self.assertEqual({"app_id": "A12345", "user_id": "U12345"}, response.req_args["params"])
+
     def test_bookmarks_list_include_folders(self):
         self.client.token = "xoxb-coverage"
         response = self.client.bookmarks_list(channel_id="C123")
