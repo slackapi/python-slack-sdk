@@ -2134,6 +2134,92 @@ class RichTextElementParts:
             }
             return {k: v for k, v in result.items() if v is not None}
 
+    class AttachmentMention(RichTextElement):
+        type = "attachment_mention"
+
+        @property
+        def attributes(self) -> Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    "url",
+                    "text",
+                    "app_id",
+                    "entity_id",
+                    "icon_url",
+                    "channel_id",
+                    "ts",
+                    "full_size_preview_enabled",
+                    "icon_name",
+                    "reference_object_type",
+                    "product_name",
+                    "style",
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            url: str,
+            text: Optional[str] = None,
+            app_id: Optional[str] = None,
+            entity_id: Optional[str] = None,
+            icon_url: Optional[str] = None,
+            channel_id: Optional[str] = None,
+            ts: Optional[str] = None,
+            full_size_preview_enabled: Optional[bool] = None,
+            icon_name: Optional[str] = None,
+            reference_object_type: Optional[str] = None,
+            product_name: Optional[str] = None,
+            style: Optional[Union[dict, "RichTextElementParts.TextStyle"]] = None,
+            **others: dict,
+        ):
+            """Renders a rich app attachment or entity reference.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/attachment-mention-element
+
+            Args:
+                url (required): The URL of the app attachment or entity to reference.
+                text: Fallback text if attachment not found.
+                app_id: The app ID that produced the unfurl. Used to fetch the app's profile for use in rendering.
+                entity_id: The Work Object entity ID when the attachment is a Work Object.
+                icon_url: An optional override of the icon URL. This will typically be used for adding the Work Object
+                    product icon, which can be different from the app's icon.
+                channel_id: The encoded channel ID where this attachment lives.
+                ts: The encoded message timestamp where this attachment lives.
+                full_size_preview_enabled: Whether the work object supports full size preview.
+                icon_name: An optional icon name identifier for the attachment (e.g., sf-account, sf-record, sf-list
+                    for Salesforce attachments).
+                reference_object_type: An optional type identifier for the referenced object (e.g., list_view, record
+                    for Salesforce attachments).
+                product_name: The product name for the Work Object (e.g., Google Docs, Google Sheets). Used to
+                    determine per-product click behavior preferences when the attachment is not available.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, underline, and unlink.
+            """
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.url = url
+            self.text = text
+            self.app_id = app_id
+            self.entity_id = entity_id
+            self.icon_url = icon_url
+            self.channel_id = channel_id
+            self.ts = ts
+            self.full_size_preview_enabled = full_size_preview_enabled
+            self.icon_name = icon_name
+            self.reference_object_type = reference_object_type
+            self.product_name = product_name
+            self.style = style
+
+        @JsonValidator("url attribute must be specified")
+        def _validate_url(self):
+            return bool(self.url)
+
+        @JsonValidator("style attribute cannot set code on an attachment_mention element")
+        def _validate_style_code(self):
+            code = self.style.get("code") if isinstance(self.style, dict) else getattr(self.style, "code", None)
+            return not code
+
     class Text(RichTextElement):
         type = "text"
 
@@ -2219,6 +2305,102 @@ class RichTextElementParts:
             code = self.style.get("code") if isinstance(self.style, dict) else getattr(self.style, "code", None)
             return not code
 
+    class CanvasMessageUnfurl(RichTextElement):
+        type = "canvas_message_unfurl"
+
+        @property
+        def attributes(self) -> Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    "root_message_ts",
+                    "root_message_channel",
+                    "style",
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            root_message_ts: str,
+            root_message_channel: str,
+            style: Optional[Union[dict, "RichTextElementParts.TextStyle"]] = None,
+            **others: dict,
+        ):
+            """Renders as an inline preview of a message inside a canvas message.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/canvas-message-unfurl-element
+
+            Args:
+                root_message_ts (required): The timestamp of the root message.
+                root_message_channel (required): The channel the root message was posted in.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, and underline.
+            """
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.root_message_ts = root_message_ts
+            self.root_message_channel = root_message_channel
+            self.style = style
+
+        @JsonValidator("root_message_ts attribute must be specified")
+        def _validate_root_message_ts(self):
+            return bool(self.root_message_ts)
+
+        @JsonValidator("root_message_channel attribute must be specified")
+        def _validate_root_message_channel(self):
+            return bool(self.root_message_channel)
+
+        @JsonValidator("style attribute cannot set code on a canvas_message_unfurl element")
+        def _validate_style_code(self):
+            code = self.style.get("code") if isinstance(self.style, dict) else getattr(self.style, "code", None)
+            return not code
+
+    class CanvasUserMention(RichTextElement):
+        type = "canvas_user_mention"
+
+        @property
+        def attributes(self) -> Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    "user_id",
+                    "thread_id",
+                    "style",
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            user_id: str,
+            thread_id: Optional[str] = None,
+            style: Optional[Union[dict, "RichTextElementParts.TextStyle"]] = None,
+            **others: dict,
+        ):
+            """Renders as a user mention in canvas content.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/canvas-user-mention-element
+
+            Args:
+                user_id (required): The ID of the user to mention within canvas content.
+                thread_id: The ID of the thread.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, underline, and unlink.
+            """
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.user_id = user_id
+            self.thread_id = thread_id
+            self.style = style
+
+        @JsonValidator("user_id attribute must be specified")
+        def _validate_user_id(self):
+            return bool(self.user_id)
+
+        @JsonValidator("style attribute cannot set code on a canvas_user_mention element")
+        def _validate_style_code(self):
+            code = self.style.get("code") if isinstance(self.style, dict) else getattr(self.style, "code", None)
+            return not code
+
     class Channel(RichTextElement):
         type = "channel"
 
@@ -2300,6 +2482,72 @@ class RichTextElementParts:
             self.url = url
             self.text = text
             self.style = style
+
+    class MessageMention(RichTextElement):
+        type = "message_mention"
+
+        @property
+        def attributes(self) -> Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    "channel_id",
+                    "message_ts",
+                    "author_id",
+                    "thread_ts",
+                    "style",
+                    "text",
+                    "url",
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            channel_id: str,
+            message_ts: str,
+            author_id: Optional[str] = None,
+            thread_ts: Optional[str] = None,
+            style: Optional[Union[dict, "RichTextElementParts.TextStyle"]] = None,
+            text: Optional[str] = None,
+            url: Optional[str] = None,
+            **others: dict,
+        ):
+            """Renders as a link to a Slack message.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/message-mention-element
+
+            Args:
+                channel_id (required): The ID of the channel containing the message.
+                message_ts (required): The timestamp of the message to link to.
+                author_id: ID of the author of the message.
+                thread_ts: Timestamp of when the message mention occurred.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, underline, and unlink.
+                text: Text representing the message.
+                url: URL of the message.
+            """
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.channel_id = channel_id
+            self.message_ts = message_ts
+            self.author_id = author_id
+            self.thread_ts = thread_ts
+            self.style = style
+            self.text = text
+            self.url = url
+
+        @JsonValidator("channel_id attribute must be specified")
+        def _validate_channel_id(self):
+            return bool(self.channel_id)
+
+        @JsonValidator("message_ts attribute must be specified")
+        def _validate_message_ts(self):
+            return bool(self.message_ts)
+
+        @JsonValidator("style attribute cannot set code on a message_mention element")
+        def _validate_style_code(self):
+            code = self.style.get("code") if isinstance(self.style, dict) else getattr(self.style, "code", None)
+            return not code
 
     class Team(RichTextElement):
         type = "team"

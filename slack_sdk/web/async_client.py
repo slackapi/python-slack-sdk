@@ -5686,8 +5686,8 @@ class AsyncWebClient(AsyncBaseClient):
 
         https://docs.slack.dev/reference/methods/oauth.v2.exchange
         """
-        kwargs.update({"client_id": client_id, "client_secret": client_secret, "token": token})
-        return await self.api_call("oauth.v2.exchange", params=kwargs)
+        kwargs.update({"client_id": client_id, "client_secret": client_secret})
+        return await self.api_call("oauth.v2.exchange", params={"token": token}, data=kwargs)
 
     async def oauth_v2_user_access(
         self,
