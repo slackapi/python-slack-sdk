@@ -162,6 +162,18 @@ class TestWebClient(unittest.TestCase):
         response = self.client.apps_disconnectManager(app_id="A12345")
         self.assertEqual({"app_id": "A12345"}, response.req_args["params"])
 
+    def test_apps_managed_teamAccess_revoke(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.apps_managed_teamAccess_revoke(
+            app_id="A12345",
+            team_ids=["T00000001", "T00000002"],
+            exclude_future_workspaces=True,
+        )
+        self.assertEqual(
+            {"app_id": "A12345", "team_ids": "T00000001,T00000002", "exclude_future_workspaces": "1"},
+            response.req_args["params"],
+        )
+
     def test_bookmarks_list_include_folders(self):
         self.client.token = "xoxb-coverage"
         response = self.client.bookmarks_list(channel_id="C123")
