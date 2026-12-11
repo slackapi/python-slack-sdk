@@ -1,6 +1,5 @@
 import os
 import unittest
-import pytest
 
 from slack_sdk.web import WebClient
 from tests.slack_sdk.web.mock_web_api_handler import MockHandler
@@ -10,18 +9,14 @@ from tests.mock_web_api_server import setup_mock_web_api_server, cleanup_mock_we
 class TestWebClient(unittest.TestCase):
     def setUp(self):
         setup_mock_web_api_server(self, MockHandler)
+        self.skip_deprecation = os.environ.pop("SLACKCLIENT_SKIP_DEPRECATION", None)
 
     def tearDown(self):
+        if self.skip_deprecation is not None:
+            os.environ["SLACKCLIENT_SKIP_DEPRECATION"] = self.skip_deprecation
         cleanup_mock_web_api_server(self)
 
-    # You can enable this test to verify if the warning can be printed as expected
-    @pytest.mark.skip()
     def test_stars_deprecation(self):
-        env_value = os.environ.get("SLACKCLIENT_SKIP_DEPRECATION")
-        try:
-            os.environ.pop("SLACKCLIENT_SKIP_DEPRECATION")
-            client = WebClient(base_url=self.thread.server_url)
-            client.stars_list(token="xoxb-api_test")
-        finally:
-            if env_value is not None:
-                os.environ.update({"SLACKCLIENT_SKIP_DEPRECATION": env_value})
+        client = WebClient(base_url=self.thread.server_url, token="xoxb-api_test")
+        with self.assertWarnsRegex(UserWarning, r"stars.list is deprecated. Please use the todos.\* methods instead."):
+            client.stars_list()
