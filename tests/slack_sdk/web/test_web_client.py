@@ -135,6 +135,23 @@ class TestWebClient(unittest.TestCase):
                 response.req_args["params"],
             )
 
+    def test_apps_collaborators_add(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.apps_collaborators_add(app_id="A12345", user_id="U12345")
+        self.assertEqual({"app_id": "A12345", "user_id": "U12345"}, response.req_args["params"])
+
+    def test_apps_collaborators_list(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.apps_collaborators_list(app_id="A12345")
+        self.assertEqual({"app_id": "A12345"}, response.req_args["params"])
+        response = self.client.apps_collaborators_list(app_id="A12345", limit=100)
+        self.assertEqual({"app_id": "A12345", "limit": 100}, response.req_args["params"])
+
+    def test_apps_collaborators_remove(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.apps_collaborators_remove(app_id="A12345", user_id="U12345")
+        self.assertEqual({"app_id": "A12345", "user_id": "U12345"}, response.req_args["params"])
+
     def test_apps_connectManager(self):
         self.client.token = "xoxb-coverage"
         response = self.client.apps_connectManager(app_id="A12345")
