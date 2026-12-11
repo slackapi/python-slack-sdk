@@ -421,31 +421,35 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         https://docs.slack.dev/reference/block-kit/blocks/auth-provider-block
 
         Args:
-            value (required): A unique identifier for this provider within the app. Included in interaction
-                payloads and used to derive the connect button&#39;s action_id as auth_provider_connect_&lt;value&gt;.
-                Maximum length for this field is 150 characters.
-            name (required): The provider&#39;s display name, in the form of a plain_text text object.
-                Maximum length for the text in this field is 75 characters.
-            is_connected (required): Whether the user is connected to this provider. Slack stores this value
-                for the user, so it must be set explicitly.
-            description: A description of the provider, in the form of a plain_text text object.
-                Maximum length for the text in this field is 150 characters.
-            icon_url: An HTTPS URL for the provider&#39;s icon. Defaults to the app&#39;s avatar if omitted.
-                Maximum length for this field is 3000 characters.
-            auth_url: The HTTPS URL opened when the user clicks Connect. Its host must be listed in the
-                app manifest&#39;s features.user_connections.auth_hosts, or be a subdomain of one.
-                Maximum length for this field is 3000 characters.
-            disconnect_url: The HTTPS URL opened when the user clicks Disconnect. Its host must be listed in
-                the app manifest&#39;s features.user_connections.auth_hosts, or be a subdomain of one.
-                Maximum length for this field is 3000 characters.
-            connected_identity: The display name of the connected account, in the form of a plain_text text object.
-                Shown when is_connected is true.
-                Maximum length for the text in this field is 75 characters.
-            connected_context: Additional context about the connection, such as an organization or workspace name,
-                in the form of a plain_text text object.
-                Maximum length for the text in this field is 75 characters.
-            accessory: An overflow menu element shown when the user is connected.
-            fallback: A list of blocks rendered in place of this block by clients that don&#39;t support it.
+            value (required): Unique identifier for this provider within the app. Sent as the value of the Connect
+                button and the standalone Disconnect button in interaction payloads, which identifies the provider.
+                Their action_ids are always auth_provider_connect and auth_provider_disconnect. A Disconnect folded
+                into your accessory overflow menu arrives on that overflow&#39;s action_id instead. Maximum 150 characters.
+            name (required): Human-readable name of the provider. Must be plain_text. Maximum 75 characters.
+            is_connected (required): Whether this provider is currently connected or disconnected. Slack records this
+                state for the user, so an omitted value would be indistinguishable from an explicit false and silently
+                mark the user as disconnected.
+            description: Brief description of what this connection enables. Shown only while the user isn&#39;t
+                connected. Must be plain_text. Maximum 150 characters.
+            icon_url: URL for the provider icon image. Must be HTTPs format. Falls back to the app&#39;s avatar when
+                absent. If the image fails to load, Slack shows a default icon. Maximum 3,000 characters.
+            auth_url: OAuth redirect URL opened when the user clicks Connect. Must be HTTPs format on a host listed in
+                features.user_connections.auth_hosts, or localhost while you develop. Maximum 3,000 characters.
+            disconnect_url: URL opened when the user clicks Disconnect. Must be HTTPs format on a host listed in
+                features.user_connections.auth_hosts, or localhost while you develop. Maximum 3,000 characters.
+            connected_identity: Display name of the connected account, shown when is_connected is true. Slack keeps
+                it for up to an hour to show your views and never saves it with a view, so send it every time you
+                publish or update a view, and republish a Home tab to keep showing it. Must be plain_text.
+                Maximum 75 characters.
+            connected_context: Additional context about the connection, such as an org, tenant, or workspace name.
+                Kept the same way as connected_identity. Must be plain_text. Maximum 75 characters.
+            accessory: Overflow menu shown when connected (e.g., Switch accounts). Slack adds Disconnect as its first
+                option, so up to four of your own options are shown. Picking Disconnect arrives on this overflow&#39;s
+                action_id with a selected_option.value of auth_provider_disconnect and no provider value. Options of
+                your own that use that value are dropped. Don&#39;t use auth_provider_connect or auth_provider_disconnect
+                as the overflow&#39;s action_id.
+            fallback: Stable blocks rendered by clients that don&#39;t recognize auth_provider, spliced into the parent
+                blocks array.
             block_id: A unique identifier for a block. If not specified, a block_id will be generated.
         &#34;&#34;&#34;
         super().__init__(type=self.type, block_id=block_id)
@@ -519,41 +523,45 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 <dt>Args</dt>
 <dt>-----=</dt>
 <dt><strong><code>value</code></strong> :&ensp;<code>required</code></dt>
-<dd>A unique identifier for this provider within the app. Included in interaction
-payloads and used to derive the connect button's action_id as auth_provider_connect_<value>.
-Maximum length for this field is 150 characters.</dd>
+<dd>Unique identifier for this provider within the app. Sent as the value of the Connect
+button and the standalone Disconnect button in interaction payloads, which identifies the provider.
+Their action_ids are always auth_provider_connect and auth_provider_disconnect. A Disconnect folded
+into your accessory overflow menu arrives on that overflow's action_id instead. Maximum 150 characters.</dd>
 <dt><strong><code>name</code></strong> :&ensp;<code>required</code></dt>
-<dd>The provider's display name, in the form of a plain_text text object.
-Maximum length for the text in this field is 75 characters.</dd>
+<dd>Human-readable name of the provider. Must be plain_text. Maximum 75 characters.</dd>
 <dt><strong><code>is_connected</code></strong> :&ensp;<code>required</code></dt>
-<dd>Whether the user is connected to this provider. Slack stores this value
-for the user, so it must be set explicitly.</dd>
+<dd>Whether this provider is currently connected or disconnected. Slack records this
+state for the user, so an omitted value would be indistinguishable from an explicit false and silently
+mark the user as disconnected.</dd>
 <dt><strong><code>description</code></strong></dt>
-<dd>A description of the provider, in the form of a plain_text text object.
-Maximum length for the text in this field is 150 characters.</dd>
+<dd>Brief description of what this connection enables. Shown only while the user isn't
+connected. Must be plain_text. Maximum 150 characters.</dd>
 <dt><strong><code>icon_url</code></strong></dt>
-<dd>An HTTPS URL for the provider's icon. Defaults to the app's avatar if omitted.
-Maximum length for this field is 3000 characters.</dd>
+<dd>URL for the provider icon image. Must be HTTPs format. Falls back to the app's avatar when
+absent. If the image fails to load, Slack shows a default icon. Maximum 3,000 characters.</dd>
 <dt><strong><code>auth_url</code></strong></dt>
-<dd>The HTTPS URL opened when the user clicks Connect. Its host must be listed in the
-app manifest's features.user_connections.auth_hosts, or be a subdomain of one.
-Maximum length for this field is 3000 characters.</dd>
+<dd>OAuth redirect URL opened when the user clicks Connect. Must be HTTPs format on a host listed in
+features.user_connections.auth_hosts, or localhost while you develop. Maximum 3,000 characters.</dd>
 <dt><strong><code>disconnect_url</code></strong></dt>
-<dd>The HTTPS URL opened when the user clicks Disconnect. Its host must be listed in
-the app manifest's features.user_connections.auth_hosts, or be a subdomain of one.
-Maximum length for this field is 3000 characters.</dd>
+<dd>URL opened when the user clicks Disconnect. Must be HTTPs format on a host listed in
+features.user_connections.auth_hosts, or localhost while you develop. Maximum 3,000 characters.</dd>
 <dt><strong><code>connected_identity</code></strong></dt>
-<dd>The display name of the connected account, in the form of a plain_text text object.
-Shown when is_connected is true.
-Maximum length for the text in this field is 75 characters.</dd>
+<dd>Display name of the connected account, shown when is_connected is true. Slack keeps
+it for up to an hour to show your views and never saves it with a view, so send it every time you
+publish or update a view, and republish a Home tab to keep showing it. Must be plain_text.
+Maximum 75 characters.</dd>
 <dt><strong><code>connected_context</code></strong></dt>
-<dd>Additional context about the connection, such as an organization or workspace name,
-in the form of a plain_text text object.
-Maximum length for the text in this field is 75 characters.</dd>
+<dd>Additional context about the connection, such as an org, tenant, or workspace name.
+Kept the same way as connected_identity. Must be plain_text. Maximum 75 characters.</dd>
 <dt><strong><code>accessory</code></strong></dt>
-<dd>An overflow menu element shown when the user is connected.</dd>
+<dd>Overflow menu shown when connected (e.g., Switch accounts). Slack adds Disconnect as its first
+option, so up to four of your own options are shown. Picking Disconnect arrives on this overflow's
+action_id with a selected_option.value of auth_provider_disconnect and no provider value. Options of
+your own that use that value are dropped. Don't use auth_provider_connect or auth_provider_disconnect
+as the overflow's action_id.</dd>
 <dt><strong><code>fallback</code></strong></dt>
-<dd>A list of blocks rendered in place of this block by clients that don't support it.</dd>
+<dd>Stable blocks rendered by clients that don't recognize auth_provider, spliced into the parent
+blocks array.</dd>
 <dt><strong><code>block_id</code></strong></dt>
 <dd>A unique identifier for a block. If not specified, a block_id will be generated.</dd>
 </dl></div>
@@ -735,6 +743,10 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
                     return AuthProviderBlock(**block)
                 elif type == DataTableBlock.type:
                     return DataTableBlock(**block)
+                elif type == DataVisualizationBlock.type:
+                    return DataVisualizationBlock(**block)
+                elif type == LayoutBlock.type:
+                    return LayoutBlock(**block)
                 else:
                     cls.logger.warning(f&#34;Unknown block detected and skipped ({block})&#34;)
                     return None
@@ -765,11 +777,13 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 <li><a title="slack_sdk.models.blocks.blocks.ContextActionsBlock" href="blocks.html#slack_sdk.models.blocks.blocks.ContextActionsBlock">ContextActionsBlock</a></li>
 <li><a title="slack_sdk.models.blocks.blocks.ContextBlock" href="blocks.html#slack_sdk.models.blocks.blocks.ContextBlock">ContextBlock</a></li>
 <li><a title="slack_sdk.models.blocks.blocks.DataTableBlock" href="blocks.html#slack_sdk.models.blocks.blocks.DataTableBlock">DataTableBlock</a></li>
+<li><a title="slack_sdk.models.blocks.blocks.DataVisualizationBlock" href="blocks.html#slack_sdk.models.blocks.blocks.DataVisualizationBlock">DataVisualizationBlock</a></li>
 <li><a title="slack_sdk.models.blocks.blocks.DividerBlock" href="blocks.html#slack_sdk.models.blocks.blocks.DividerBlock">DividerBlock</a></li>
 <li><a title="slack_sdk.models.blocks.blocks.FileBlock" href="blocks.html#slack_sdk.models.blocks.blocks.FileBlock">FileBlock</a></li>
 <li><a title="slack_sdk.models.blocks.blocks.HeaderBlock" href="blocks.html#slack_sdk.models.blocks.blocks.HeaderBlock">HeaderBlock</a></li>
 <li><a title="slack_sdk.models.blocks.blocks.ImageBlock" href="blocks.html#slack_sdk.models.blocks.blocks.ImageBlock">ImageBlock</a></li>
 <li><a title="slack_sdk.models.blocks.blocks.InputBlock" href="blocks.html#slack_sdk.models.blocks.blocks.InputBlock">InputBlock</a></li>
+<li><a title="slack_sdk.models.blocks.blocks.LayoutBlock" href="blocks.html#slack_sdk.models.blocks.blocks.LayoutBlock">LayoutBlock</a></li>
 <li><a title="slack_sdk.models.blocks.blocks.MarkdownBlock" href="blocks.html#slack_sdk.models.blocks.blocks.MarkdownBlock">MarkdownBlock</a></li>
 <li><a title="slack_sdk.models.blocks.blocks.PlanBlock" href="blocks.html#slack_sdk.models.blocks.blocks.PlanBlock">PlanBlock</a></li>
 <li><a title="slack_sdk.models.blocks.blocks.RichTextBlock" href="blocks.html#slack_sdk.models.blocks.blocks.RichTextBlock">RichTextBlock</a></li>
@@ -1275,7 +1289,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 </dd>
 <dt id="slack_sdk.models.blocks.CardBlock"><code class="flex name class">
 <span>class <span class="ident">CardBlock</span></span>
-<span>(</span><span>*,<br>block_id: str | None = None,<br>hero_image: dict | <a title="slack_sdk.models.blocks.block_elements.ImageElement" href="block_elements.html#slack_sdk.models.blocks.block_elements.ImageElement">ImageElement</a> | None = None,<br>icon: dict | <a title="slack_sdk.models.blocks.block_elements.ImageElement" href="block_elements.html#slack_sdk.models.blocks.block_elements.ImageElement">ImageElement</a> | None = None,<br>title: str | dict | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None = None,<br>subtitle: str | dict | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None = None,<br>body: str | dict | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None = None,<br>actions: Sequence[dict | <a title="slack_sdk.models.blocks.block_elements.BlockElement" href="block_elements.html#slack_sdk.models.blocks.block_elements.BlockElement">BlockElement</a>] | None = None,<br>**others: dict)</span>
+<span>(</span><span>*,<br>block_id: str | None = None,<br>hero_image: dict | <a title="slack_sdk.models.blocks.block_elements.ImageElement" href="block_elements.html#slack_sdk.models.blocks.block_elements.ImageElement">ImageElement</a> | None = None,<br>icon: dict | <a title="slack_sdk.models.blocks.block_elements.ImageElement" href="block_elements.html#slack_sdk.models.blocks.block_elements.ImageElement">ImageElement</a> | None = None,<br>title: str | dict | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None = None,<br>subtitle: str | dict | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None = None,<br>body: str | dict | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None = None,<br>actions: Sequence[dict | <a title="slack_sdk.models.blocks.block_elements.BlockElement" href="block_elements.html#slack_sdk.models.blocks.block_elements.BlockElement">BlockElement</a>] | None = None,<br>slack_icon: Dict[str, Any] | <a title="slack_sdk.models.blocks.basic_components.SlackIconObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.SlackIconObject">SlackIconObject</a> | None = None,<br>**others: dict)</span>
 </code></dt>
 <dd>
 <details class="source">
@@ -1298,6 +1312,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
                 &#34;subtitle&#34;,
                 &#34;body&#34;,
                 &#34;actions&#34;,
+                &#34;slack_icon&#34;,
             }
         )
 
@@ -1311,6 +1326,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         subtitle: Optional[Union[str, dict, TextObject]] = None,
         body: Optional[Union[str, dict, TextObject]] = None,
         actions: Optional[Sequence[Union[dict, BlockElement]]] = None,
+        slack_icon: Optional[Union[Dict[str, Any], SlackIconObject]] = None,
         **others: dict,
     ):
         &#34;&#34;&#34;Displays content in a card.
@@ -1327,6 +1343,9 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
             subtitle: Subtitle of the card. 150 characters max.
             body: Content of the card. 200 characters max.
             actions: Action buttons shown at the bottom of the card.
+            slack_icon: A Slack icon to be rendered next to the card&#39;s title and subtitle. Mutually exclusive
+                with icon, that is, only one of icon &amp; slack_icon can be present as they render in the same
+                location on the card.
         &#34;&#34;&#34;
         super().__init__(type=self.type, block_id=block_id)
         show_unknown_key_warning(self, others)
@@ -1337,10 +1356,15 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         self.subtitle = TextObject.parse(subtitle, default_type=MarkdownTextObject.type)
         self.body = TextObject.parse(body, default_type=MarkdownTextObject.type)
         self.actions = BlockElement.parse_all(actions) if actions else None
+        self.slack_icon = SlackIconObject(**slack_icon) if isinstance(slack_icon, dict) else slack_icon
 
     @JsonValidator(&#34;At least one of hero_image, title, actions, or body is required&#34;)
     def _validate_content(self):
         return self.hero_image is not None or self.title is not None or self.actions is not None or self.body is not None
+
+    @JsonValidator(&#34;only one of icon or slack_icon can be present&#34;)
+    def _validate_icon_exclusive(self):
+        return self.icon is None or self.slack_icon is None
 
     @JsonValidator(f&#34;title attribute cannot exceed {title_max_length} characters&#34;)
     def _validate_title_length(self):
@@ -1377,6 +1401,10 @@ The alt_text property has a max length of 2000 characters.</dd>
 <dd>Content of the card. 200 characters max.</dd>
 <dt><strong><code>actions</code></strong></dt>
 <dd>Action buttons shown at the bottom of the card.</dd>
+<dt><strong><code>slack_icon</code></strong></dt>
+<dd>A Slack icon to be rendered next to the card's title and subtitle. Mutually exclusive
+with icon, that is, only one of icon &amp; slack_icon can be present as they render in the same
+location on the card.</dd>
 </dl></div>
 <h3>Ancestors</h3>
 <ul class="hlist">
@@ -1421,6 +1449,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
             &#34;subtitle&#34;,
             &#34;body&#34;,
             &#34;actions&#34;,
+            &#34;slack_icon&#34;,
         }
     )</code></pre>
 </details>
@@ -3003,6 +3032,10 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
     type = &#34;data_table&#34;
     page_size_min = 1
     page_size_max = 100
+    rows_min = 2
+    rows_max = 201
+    columns_min = 1
+    columns_max = 20
 
     @property
     def attributes(self) -&gt; Set[str]:  # type: ignore[override]
@@ -3057,7 +3090,34 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 
     @JsonValidator(f&#34;page_size must be between {page_size_min} and {page_size_max}&#34;)
     def _validate_page_size(self):
-        return self.page_size is None or self.page_size_min &lt;= self.page_size &lt;= self.page_size_max</code></pre>
+        return self.page_size is None or self.page_size_min &lt;= self.page_size &lt;= self.page_size_max
+
+    @JsonValidator(f&#34;rows attribute must have between {rows_min} and {rows_max} rows, including the header row&#34;)
+    def _validate_rows_length(self):
+        return not self.rows or self.rows_min &lt;= len(self.rows) &lt;= self.rows_max
+
+    @JsonValidator(f&#34;each row must have between {columns_min} and {columns_max} cells&#34;)
+    def _validate_columns_length(self):
+        return not self.rows or all(self.columns_min &lt;= len(row) &lt;= self.columns_max for row in self.rows)
+
+    @JsonValidator(&#34;every row must have the same number of cells&#34;)
+    def _validate_rows_same_length(self):
+        return not self.rows or len({len(row) for row in self.rows}) == 1
+
+    @JsonValidator(&#34;row_header_column_index must be the index of one of the columns&#34;)
+    def _validate_row_header_column_index(self):
+        if self.row_header_column_index is None or not self.rows:
+            return True
+        return 0 &lt;= self.row_header_column_index &lt; len(self.rows[0])
+
+    @JsonValidator(&#34;the header row cannot contain rich_text cells&#34;)
+    def _validate_header_cells(self):
+        if not self.rows:
+            return True
+        return not any(
+            isinstance(cell, RichTextBlock) or (isinstance(cell, dict) and cell.get(&#34;type&#34;) == RichTextBlock.type)
+            for cell in self.rows[0]
+        )</code></pre>
 </details>
 <div class="desc"><p>Blocks are a series of components that can be combined to create visually rich and compellingly interactive messages.</p>
 <p><a href="https://docs.slack.dev/reference/block-kit/blocks">https://docs.slack.dev/reference/block-kit/blocks</a></p>
@@ -3087,11 +3147,27 @@ Defaults to 0 if omitted.</dd>
 </ul>
 <h3>Class variables</h3>
 <dl>
+<dt id="slack_sdk.models.blocks.DataTableBlock.columns_max"><code class="name">var <span class="ident">columns_max</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.DataTableBlock.columns_min"><code class="name">var <span class="ident">columns_min</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
 <dt id="slack_sdk.models.blocks.DataTableBlock.page_size_max"><code class="name">var <span class="ident">page_size_max</span></code></dt>
 <dd>
 <div class="desc"><p>The type of the None singleton.</p></div>
 </dd>
 <dt id="slack_sdk.models.blocks.DataTableBlock.page_size_min"><code class="name">var <span class="ident">page_size_min</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.DataTableBlock.rows_max"><code class="name">var <span class="ident">rows_max</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.DataTableBlock.rows_min"><code class="name">var <span class="ident">rows_min</span></code></dt>
 <dd>
 <div class="desc"><p>The type of the None singleton.</p></div>
 </dd>
@@ -3124,6 +3200,600 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 <li><code><a title="slack_sdk.models.blocks.blocks.Block.logger" href="blocks.html#slack_sdk.models.blocks.blocks.Block.logger">logger</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.blocks.Block.to_dict" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.to_dict">to_dict</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.blocks.Block.validate_json" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.validate_json">validate_json</a></code></li>
+</ul>
+</li>
+</ul>
+</dd>
+<dt id="slack_sdk.models.blocks.DataVisualizationAxisConfig"><code class="flex name class">
+<span>class <span class="ident">DataVisualizationAxisConfig</span></span>
+<span>(</span><span>*,<br>categories: Sequence[str],<br>x_label: str | None = None,<br>y_label: str | None = None,<br>**others: dict)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">class DataVisualizationAxisConfig(JsonObject):
+    &#34;&#34;&#34;Axis configuration for a bar, area, or line chart in a data visualization block.&#34;&#34;&#34;
+
+    attributes = {&#34;categories&#34;, &#34;x_label&#34;, &#34;y_label&#34;}
+    category_max_length = 20
+    label_max_length = 50
+
+    def __init__(
+        self,
+        *,
+        categories: Sequence[str],
+        x_label: Optional[str] = None,
+        y_label: Optional[str] = None,
+        **others: dict,
+    ):
+        &#34;&#34;&#34;X-axis categories and axis titles.
+
+        https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block
+
+        Args:
+            categories (required): Category labels for the x-axis. Defines valid labels and their left-to-right
+                display order. Each category label has a maximum of 20 characters.
+            x_label: Descriptive title displayed below the x-axis (e.g., &#34;Time of Day&#34;). Maximum of 50 characters.
+            y_label: Descriptive title displayed beside the y-axis (e.g., &#34;Latency (ms)&#34;). Maximum of 50 characters.
+        &#34;&#34;&#34;
+        show_unknown_key_warning(self, others)
+        self.categories = categories
+        self.x_label = x_label
+        self.y_label = y_label
+
+    @JsonValidator(f&#34;categories attribute cannot exceed {category_max_length} characters each&#34;)
+    def _validate_categories_length(self):
+        return all(len(c) &lt;= self.category_max_length for c in self.categories)
+
+    @JsonValidator(f&#34;x_label attribute cannot exceed {label_max_length} characters&#34;)
+    def _validate_x_label_length(self):
+        return self.x_label is None or len(self.x_label) &lt;= self.label_max_length
+
+    @JsonValidator(f&#34;y_label attribute cannot exceed {label_max_length} characters&#34;)
+    def _validate_y_label_length(self):
+        return self.y_label is None or len(self.y_label) &lt;= self.label_max_length</code></pre>
+</details>
+<div class="desc"><p>Axis configuration for a bar, area, or line chart in a data visualization block.</p>
+<p>X-axis categories and axis titles.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block">https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>categories</code></strong> :&ensp;<code>required</code></dt>
+<dd>Category labels for the x-axis. Defines valid labels and their left-to-right
+display order. Each category label has a maximum of 20 characters.</dd>
+<dt><strong><code>x_label</code></strong></dt>
+<dd>Descriptive title displayed below the x-axis (e.g., "Time of Day"). Maximum of 50 characters.</dd>
+<dt><strong><code>y_label</code></strong></dt>
+<dd>Descriptive title displayed beside the y-axis (e.g., "Latency (ms)"). Maximum of 50 characters.</dd>
+</dl></div>
+<h3>Ancestors</h3>
+<ul class="hlist">
+<li><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></li>
+<li><a title="slack_sdk.models.basic_objects.BaseObject" href="../basic_objects.html#slack_sdk.models.basic_objects.BaseObject">BaseObject</a></li>
+</ul>
+<h3>Class variables</h3>
+<dl>
+<dt id="slack_sdk.models.blocks.DataVisualizationAxisConfig.attributes"><code class="name">var <span class="ident">attributes</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.DataVisualizationAxisConfig.category_max_length"><code class="name">var <span class="ident">category_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.DataVisualizationAxisConfig.label_max_length"><code class="name">var <span class="ident">label_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+</dl>
+<h3>Inherited members</h3>
+<ul class="hlist">
+<li><code><b><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></b></code>:
+<ul class="hlist">
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes">get_non_null_attributes</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.to_dict" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.to_dict">to_dict</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.validate_json" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.validate_json">validate_json</a></code></li>
+</ul>
+</li>
+</ul>
+</dd>
+<dt id="slack_sdk.models.blocks.DataVisualizationBlock"><code class="flex name class">
+<span>class <span class="ident">DataVisualizationBlock</span></span>
+<span>(</span><span>*,<br>title: str,<br>chart: Dict[str, Any] | <a title="slack_sdk.models.blocks.basic_components.DataVisualizationChart" href="basic_components.html#slack_sdk.models.blocks.basic_components.DataVisualizationChart">DataVisualizationChart</a>,<br>block_id: str | None = None,<br>**others: dict)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">class DataVisualizationBlock(Block):
+    type = &#34;data_visualization&#34;
+    title_max_length = 50
+
+    @property
+    def attributes(self) -&gt; Set[str]:  # type: ignore[override]
+        return super().attributes.union({&#34;title&#34;, &#34;chart&#34;})
+
+    def __init__(
+        self,
+        *,
+        title: str,
+        chart: Union[Dict[str, Any], DataVisualizationChart],
+        block_id: Optional[str] = None,
+        **others: dict,
+    ):
+        &#34;&#34;&#34;Displays data visually in pie, bar, area, or line chart formats.
+
+        https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block
+
+        Args:
+            title (required): A short label displayed above the chart. Maximum 50 characters.
+            chart (required): The chart-specific payload. Must be one of the following: pie, bar, area, or line.
+            block_id: A unique identifier for a block. If not specified, a block_id will be generated.
+        &#34;&#34;&#34;
+        super().__init__(type=self.type, block_id=block_id)
+        show_unknown_key_warning(self, others)
+
+        self.title = title
+        self.chart = DataVisualizationChart(**chart) if isinstance(chart, dict) else chart
+
+    @JsonValidator(&#34;title attribute must be specified&#34;)
+    def _validate_title(self):
+        return bool(self.title)
+
+    @JsonValidator(f&#34;title attribute cannot exceed {title_max_length} characters&#34;)
+    def _validate_title_length(self):
+        return self.title is None or len(self.title) &lt;= self.title_max_length
+
+    @JsonValidator(&#34;chart attribute must be specified&#34;)
+    def _validate_chart(self):
+        return self.chart is not None</code></pre>
+</details>
+<div class="desc"><p>Blocks are a series of components that can be combined to create visually rich and compellingly interactive messages.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/blocks">https://docs.slack.dev/reference/block-kit/blocks</a></p>
+<p>Displays data visually in pie, bar, area, or line chart formats.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block">https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>title</code></strong> :&ensp;<code>required</code></dt>
+<dd>A short label displayed above the chart. Maximum 50 characters.</dd>
+<dt><strong><code>chart</code></strong> :&ensp;<code>required</code></dt>
+<dd>The chart-specific payload. Must be one of the following: pie, bar, area, or line.</dd>
+<dt><strong><code>block_id</code></strong></dt>
+<dd>A unique identifier for a block. If not specified, a block_id will be generated.</dd>
+</dl></div>
+<h3>Ancestors</h3>
+<ul class="hlist">
+<li><a title="slack_sdk.models.blocks.blocks.Block" href="blocks.html#slack_sdk.models.blocks.blocks.Block">Block</a></li>
+<li><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></li>
+<li><a title="slack_sdk.models.basic_objects.BaseObject" href="../basic_objects.html#slack_sdk.models.basic_objects.BaseObject">BaseObject</a></li>
+</ul>
+<h3>Class variables</h3>
+<dl>
+<dt id="slack_sdk.models.blocks.DataVisualizationBlock.title_max_length"><code class="name">var <span class="ident">title_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.DataVisualizationBlock.type"><code class="name">var <span class="ident">type</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+</dl>
+<h3>Instance variables</h3>
+<dl>
+<dt id="slack_sdk.models.blocks.DataVisualizationBlock.attributes"><code class="name">prop <span class="ident">attributes</span> : Set[str]</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">@property
+def attributes(self) -&gt; Set[str]:  # type: ignore[override]
+    return super().attributes.union({&#34;title&#34;, &#34;chart&#34;})</code></pre>
+</details>
+<div class="desc"><p>Build an unordered collection of unique elements.</p></div>
+</dd>
+</dl>
+<h3>Inherited members</h3>
+<ul class="hlist">
+<li><code><b><a title="slack_sdk.models.blocks.blocks.Block" href="blocks.html#slack_sdk.models.blocks.blocks.Block">Block</a></b></code>:
+<ul class="hlist">
+<li><code><a title="slack_sdk.models.blocks.blocks.Block.block_id_max_length" href="blocks.html#slack_sdk.models.blocks.blocks.Block.block_id_max_length">block_id_max_length</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.blocks.Block.get_non_null_attributes" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes">get_non_null_attributes</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.blocks.Block.logger" href="blocks.html#slack_sdk.models.blocks.blocks.Block.logger">logger</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.blocks.Block.to_dict" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.to_dict">to_dict</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.blocks.Block.validate_json" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.validate_json">validate_json</a></code></li>
+</ul>
+</li>
+</ul>
+</dd>
+<dt id="slack_sdk.models.blocks.DataVisualizationChart"><code class="flex name class">
+<span>class <span class="ident">DataVisualizationChart</span></span>
+<span>(</span><span>*,<br>type: str,<br>segments: Sequence[Dict[str, Any] | <a title="slack_sdk.models.blocks.DataVisualizationSegment" href="#slack_sdk.models.blocks.DataVisualizationSegment">DataVisualizationSegment</a>] | None = None,<br>series: Sequence[Dict[str, Any] | <a title="slack_sdk.models.blocks.DataVisualizationSeries" href="#slack_sdk.models.blocks.DataVisualizationSeries">DataVisualizationSeries</a>] | None = None,<br>axis_config: Dict[str, Any] | <a title="slack_sdk.models.blocks.DataVisualizationAxisConfig" href="#slack_sdk.models.blocks.DataVisualizationAxisConfig">DataVisualizationAxisConfig</a> | None = None,<br>**others: dict)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">class DataVisualizationChart(JsonObject):
+    &#34;&#34;&#34;Chart for a data visualization block.&#34;&#34;&#34;
+
+    attributes = {&#34;type&#34;, &#34;segments&#34;, &#34;series&#34;, &#34;axis_config&#34;}
+    valid_types = {&#34;pie&#34;, &#34;bar&#34;, &#34;area&#34;, &#34;line&#34;}
+    segments_max_length = 12
+    series_max_length = 12
+
+    def __init__(
+        self,
+        *,
+        type: str,
+        segments: Optional[Sequence[Union[Dict[str, Any], &#34;DataVisualizationSegment&#34;]]] = None,
+        series: Optional[Sequence[Union[Dict[str, Any], &#34;DataVisualizationSeries&#34;]]] = None,
+        axis_config: Optional[Union[Dict[str, Any], &#34;DataVisualizationAxisConfig&#34;]] = None,
+        **others: dict,
+    ):
+        &#34;&#34;&#34;The chart-specific payload. Must be one of the following: pie, bar, area, or line.
+
+        https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block
+
+        Args:
+            type (required): The type of chart: pie, bar, area, or line.
+            segments: Labeled slices that make up the pie. Min 1, max 12. Required for a pie chart.
+            series: Series to plot as bar groups, filled areas, or lines. Min 1, max 12.
+                Required for a bar, area, or line chart.
+            axis_config: X-axis categories and axis titles. Required for a bar, area, or line chart.
+        &#34;&#34;&#34;
+        show_unknown_key_warning(self, others)
+        self.type = type
+        self.segments = (
+            [DataVisualizationSegment(**s) if isinstance(s, dict) else s for s in segments] if segments is not None else None
+        )
+        self.series = (
+            [DataVisualizationSeries(**s) if isinstance(s, dict) else s for s in series] if series is not None else None
+        )
+        self.axis_config = DataVisualizationAxisConfig(**axis_config) if isinstance(axis_config, dict) else axis_config
+
+    @JsonValidator(&#34;type must be a valid value (pie, bar, area, line)&#34;)
+    def _validate_type(self):
+        return self.type in self.valid_types
+
+    @JsonValidator(f&#34;a pie chart requires 1 to {segments_max_length} segments&#34;)
+    def _validate_segments(self):
+        if self.type != &#34;pie&#34;:
+            return True
+        return self.segments is not None and 1 &lt;= len(self.segments) &lt;= self.segments_max_length
+
+    @JsonValidator(f&#34;a bar, area, or line chart requires 1 to {series_max_length} series&#34;)
+    def _validate_series(self):
+        if self.type == &#34;pie&#34;:
+            return True
+        return self.series is not None and 1 &lt;= len(self.series) &lt;= self.series_max_length
+
+    @JsonValidator(&#34;a bar, area, or line chart requires axis_config&#34;)
+    def _validate_axis_config(self):
+        return self.type == &#34;pie&#34; or self.axis_config is not None
+
+    @JsonValidator(&#34;series names must be unique&#34;)
+    def _validate_series_names_unique(self):
+        names = [s.name for s in self.series or []]
+        return len(names) == len(set(names))
+
+    @JsonValidator(&#34;each series must have exactly one data point for every axis_config category&#34;)
+    def _validate_series_labels_match_categories(self):
+        if not self.series or self.axis_config is None:
+            return True
+        categories = list(self.axis_config.categories)
+        return all(sorted(d.label for d in s.data) == sorted(categories) for s in self.series)</code></pre>
+</details>
+<div class="desc"><p>Chart for a data visualization block.</p>
+<p>The chart-specific payload. Must be one of the following: pie, bar, area, or line.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block">https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>type</code></strong> :&ensp;<code>required</code></dt>
+<dd>The type of chart: pie, bar, area, or line.</dd>
+<dt><strong><code>segments</code></strong></dt>
+<dd>Labeled slices that make up the pie. Min 1, max 12. Required for a pie chart.</dd>
+<dt><strong><code>series</code></strong></dt>
+<dd>Series to plot as bar groups, filled areas, or lines. Min 1, max 12.
+Required for a bar, area, or line chart.</dd>
+<dt><strong><code>axis_config</code></strong></dt>
+<dd>X-axis categories and axis titles. Required for a bar, area, or line chart.</dd>
+</dl></div>
+<h3>Ancestors</h3>
+<ul class="hlist">
+<li><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></li>
+<li><a title="slack_sdk.models.basic_objects.BaseObject" href="../basic_objects.html#slack_sdk.models.basic_objects.BaseObject">BaseObject</a></li>
+</ul>
+<h3>Class variables</h3>
+<dl>
+<dt id="slack_sdk.models.blocks.DataVisualizationChart.attributes"><code class="name">var <span class="ident">attributes</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.DataVisualizationChart.segments_max_length"><code class="name">var <span class="ident">segments_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.DataVisualizationChart.series_max_length"><code class="name">var <span class="ident">series_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.DataVisualizationChart.valid_types"><code class="name">var <span class="ident">valid_types</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+</dl>
+<h3>Inherited members</h3>
+<ul class="hlist">
+<li><code><b><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></b></code>:
+<ul class="hlist">
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes">get_non_null_attributes</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.to_dict" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.to_dict">to_dict</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.validate_json" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.validate_json">validate_json</a></code></li>
+</ul>
+</li>
+</ul>
+</dd>
+<dt id="slack_sdk.models.blocks.DataVisualizationDataPoint"><code class="flex name class">
+<span>class <span class="ident">DataVisualizationDataPoint</span></span>
+<span>(</span><span>*, label: str, value: int | float, **others: dict)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">class DataVisualizationDataPoint(JsonObject):
+    &#34;&#34;&#34;Data point in a data series of a data visualization block.&#34;&#34;&#34;
+
+    attributes = {&#34;label&#34;, &#34;value&#34;}
+    label_max_length = 20
+
+    def __init__(self, *, label: str, value: Union[int, float], **others: dict):
+        &#34;&#34;&#34;A single data point of a data series.
+
+        https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block
+
+        Args:
+            label (required): The x-axis category this point belongs to. Must match one of the values in
+                axis_config.categories. Maximum of 20 characters.
+            value (required): Numeric y-axis value. Negative values are permitted.
+        &#34;&#34;&#34;
+        show_unknown_key_warning(self, others)
+        self.label = label
+        self.value = value
+
+    @JsonValidator(&#34;label attribute must be specified&#34;)
+    def _validate_label(self):
+        return bool(self.label)
+
+    @JsonValidator(f&#34;label attribute cannot exceed {label_max_length} characters&#34;)
+    def _validate_label_length(self):
+        return self.label is None or len(self.label) &lt;= self.label_max_length
+
+    @JsonValidator(&#34;value attribute must be specified&#34;)
+    def _validate_value_specified(self):
+        return self.value is not None</code></pre>
+</details>
+<div class="desc"><p>Data point in a data series of a data visualization block.</p>
+<p>A single data point of a data series.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block">https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>label</code></strong> :&ensp;<code>required</code></dt>
+<dd>The x-axis category this point belongs to. Must match one of the values in
+axis_config.categories. Maximum of 20 characters.</dd>
+<dt><strong><code>value</code></strong> :&ensp;<code>required</code></dt>
+<dd>Numeric y-axis value. Negative values are permitted.</dd>
+</dl></div>
+<h3>Ancestors</h3>
+<ul class="hlist">
+<li><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></li>
+<li><a title="slack_sdk.models.basic_objects.BaseObject" href="../basic_objects.html#slack_sdk.models.basic_objects.BaseObject">BaseObject</a></li>
+</ul>
+<h3>Class variables</h3>
+<dl>
+<dt id="slack_sdk.models.blocks.DataVisualizationDataPoint.attributes"><code class="name">var <span class="ident">attributes</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.DataVisualizationDataPoint.label_max_length"><code class="name">var <span class="ident">label_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+</dl>
+<h3>Inherited members</h3>
+<ul class="hlist">
+<li><code><b><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></b></code>:
+<ul class="hlist">
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes">get_non_null_attributes</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.to_dict" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.to_dict">to_dict</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.validate_json" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.validate_json">validate_json</a></code></li>
+</ul>
+</li>
+</ul>
+</dd>
+<dt id="slack_sdk.models.blocks.DataVisualizationSegment"><code class="flex name class">
+<span>class <span class="ident">DataVisualizationSegment</span></span>
+<span>(</span><span>*, label: str, value: int | float, **others: dict)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">class DataVisualizationSegment(JsonObject):
+    &#34;&#34;&#34;Segment of a pie chart in a data visualization block.&#34;&#34;&#34;
+
+    attributes = {&#34;label&#34;, &#34;value&#34;}
+    label_max_length = 20
+
+    def __init__(self, *, label: str, value: Union[int, float], **others: dict):
+        &#34;&#34;&#34;A single labeled slice of a pie chart.
+
+        https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block
+
+        Args:
+            label (required): Display name for this slice, shown in the legend and on hover. Maximum of 20 characters.
+            value (required): Numeric weight of this slice. Must be greater than 0. Rendered percentage is the value
+                divided by the sum of all segment values.
+        &#34;&#34;&#34;
+        show_unknown_key_warning(self, others)
+        self.label = label
+        self.value = value
+
+    @JsonValidator(&#34;label attribute must be specified&#34;)
+    def _validate_label(self):
+        return bool(self.label)
+
+    @JsonValidator(f&#34;label attribute cannot exceed {label_max_length} characters&#34;)
+    def _validate_label_length(self):
+        return self.label is None or len(self.label) &lt;= self.label_max_length
+
+    @JsonValidator(&#34;value attribute must be specified&#34;)
+    def _validate_value_specified(self):
+        return self.value is not None
+
+    @JsonValidator(&#34;value attribute must be greater than 0&#34;)
+    def _validate_value(self):
+        return self.value is None or self.value &gt; 0</code></pre>
+</details>
+<div class="desc"><p>Segment of a pie chart in a data visualization block.</p>
+<p>A single labeled slice of a pie chart.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block">https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>label</code></strong> :&ensp;<code>required</code></dt>
+<dd>Display name for this slice, shown in the legend and on hover. Maximum of 20 characters.</dd>
+<dt><strong><code>value</code></strong> :&ensp;<code>required</code></dt>
+<dd>Numeric weight of this slice. Must be greater than 0. Rendered percentage is the value
+divided by the sum of all segment values.</dd>
+</dl></div>
+<h3>Ancestors</h3>
+<ul class="hlist">
+<li><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></li>
+<li><a title="slack_sdk.models.basic_objects.BaseObject" href="../basic_objects.html#slack_sdk.models.basic_objects.BaseObject">BaseObject</a></li>
+</ul>
+<h3>Class variables</h3>
+<dl>
+<dt id="slack_sdk.models.blocks.DataVisualizationSegment.attributes"><code class="name">var <span class="ident">attributes</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.DataVisualizationSegment.label_max_length"><code class="name">var <span class="ident">label_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+</dl>
+<h3>Inherited members</h3>
+<ul class="hlist">
+<li><code><b><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></b></code>:
+<ul class="hlist">
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes">get_non_null_attributes</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.to_dict" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.to_dict">to_dict</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.validate_json" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.validate_json">validate_json</a></code></li>
+</ul>
+</li>
+</ul>
+</dd>
+<dt id="slack_sdk.models.blocks.DataVisualizationSeries"><code class="flex name class">
+<span>class <span class="ident">DataVisualizationSeries</span></span>
+<span>(</span><span>*,<br>name: str,<br>data: Sequence[Dict[str, Any] | <a title="slack_sdk.models.blocks.DataVisualizationDataPoint" href="#slack_sdk.models.blocks.DataVisualizationDataPoint">DataVisualizationDataPoint</a>],<br>**others: dict)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">class DataVisualizationSeries(JsonObject):
+    &#34;&#34;&#34;Data series of a bar, area, or line chart in a data visualization block.&#34;&#34;&#34;
+
+    attributes = {&#34;name&#34;, &#34;data&#34;}
+    name_max_length = 20
+    data_max_length = 20
+
+    def __init__(
+        self,
+        *,
+        name: str,
+        data: Sequence[Union[Dict[str, Any], &#34;DataVisualizationDataPoint&#34;]],
+        **others: dict,
+    ):
+        &#34;&#34;&#34;A single data series of a bar, area, or line chart.
+
+        https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block
+
+        Args:
+            name (required): Human-readable identifier displayed in the chart legend. Must be unique across all series
+                in the same chart. Maximum 20 characters.
+            data (required): Ordered data points. Min 1, max 20. Must contain exactly one entry for every label in
+                axis_config.categories.
+        &#34;&#34;&#34;
+        show_unknown_key_warning(self, others)
+        self.name = name
+        self.data = [DataVisualizationDataPoint(**d) if isinstance(d, dict) else d for d in data]
+
+    @JsonValidator(&#34;name attribute must be specified&#34;)
+    def _validate_name(self):
+        return bool(self.name)
+
+    @JsonValidator(f&#34;name attribute cannot exceed {name_max_length} characters&#34;)
+    def _validate_name_length(self):
+        return self.name is None or len(self.name) &lt;= self.name_max_length
+
+    @JsonValidator(f&#34;data attribute must have 1 to {data_max_length} data points&#34;)
+    def _validate_data(self):
+        return 1 &lt;= len(self.data) &lt;= self.data_max_length</code></pre>
+</details>
+<div class="desc"><p>Data series of a bar, area, or line chart in a data visualization block.</p>
+<p>A single data series of a bar, area, or line chart.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block">https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>name</code></strong> :&ensp;<code>required</code></dt>
+<dd>Human-readable identifier displayed in the chart legend. Must be unique across all series
+in the same chart. Maximum 20 characters.</dd>
+<dt><strong><code>data</code></strong> :&ensp;<code>required</code></dt>
+<dd>Ordered data points. Min 1, max 20. Must contain exactly one entry for every label in
+axis_config.categories.</dd>
+</dl></div>
+<h3>Ancestors</h3>
+<ul class="hlist">
+<li><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></li>
+<li><a title="slack_sdk.models.basic_objects.BaseObject" href="../basic_objects.html#slack_sdk.models.basic_objects.BaseObject">BaseObject</a></li>
+</ul>
+<h3>Class variables</h3>
+<dl>
+<dt id="slack_sdk.models.blocks.DataVisualizationSeries.attributes"><code class="name">var <span class="ident">attributes</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.DataVisualizationSeries.data_max_length"><code class="name">var <span class="ident">data_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.DataVisualizationSeries.name_max_length"><code class="name">var <span class="ident">name_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+</dl>
+<h3>Inherited members</h3>
+<ul class="hlist">
+<li><code><b><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></b></code>:
+<ul class="hlist">
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes">get_non_null_attributes</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.to_dict" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.to_dict">to_dict</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.validate_json" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.validate_json">validate_json</a></code></li>
 </ul>
 </li>
 </ul>
@@ -5097,6 +5767,350 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 </li>
 </ul>
 </dd>
+<dt id="slack_sdk.models.blocks.LayoutBlock"><code class="flex name class">
+<span>class <span class="ident">LayoutBlock</span></span>
+<span>(</span><span>*,<br>label: str,<br>rows: Sequence[Dict[str, Any] | <a title="slack_sdk.models.blocks.LayoutRow" href="#slack_sdk.models.blocks.LayoutRow">LayoutRow</a>],<br>is_label_visible: bool | None = None,<br>grid_lines: str | None = None,<br>fallback: Sequence[Dict[str, Any] | <a title="slack_sdk.models.blocks.blocks.Block" href="blocks.html#slack_sdk.models.blocks.blocks.Block">Block</a>] | None = None,<br>block_id: str | None = None,<br>**others: dict)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">class LayoutBlock(Block):
+    type = &#34;layout&#34;
+    label_max_length = 150
+    rows_max_length = 5
+    valid_grid_lines = {&#34;none&#34;, &#34;rows&#34;, &#34;outer&#34;}
+
+    @property
+    def attributes(self) -&gt; Set[str]:  # type: ignore[override]
+        return super().attributes.union({&#34;label&#34;, &#34;rows&#34;, &#34;is_label_visible&#34;, &#34;grid_lines&#34;, &#34;fallback&#34;})
+
+    def __init__(
+        self,
+        *,
+        label: str,
+        rows: Sequence[Union[Dict[str, Any], &#34;LayoutRow&#34;]],
+        is_label_visible: Optional[bool] = None,
+        grid_lines: Optional[str] = None,
+        fallback: Optional[Sequence[Union[Dict[str, Any], Block]]] = None,
+        block_id: Optional[str] = None,
+        **others: dict,
+    ):
+        &#34;&#34;&#34;Arranges other blocks into a grid of rows and side-by-side items.
+
+        https://docs.slack.dev/reference/block-kit/blocks/layout-block
+
+        Args:
+            label (required): Describes the layout block. Maximum 150 characters. Shown above the grid only when
+                is_label_visible is true, and carries no heading semantics. A layout block&#39;s contribution to the
+                enclosing surface&#39;s block and character limits includes its label plus every nested child block,
+                so a dense layout consumes proportionally more of the surface budget.
+                Refer to accessibility considerations.
+            rows (required): Array of layout row objects. Minimum 1, maximum 5.
+            is_label_visible: When set to true, renders the label as bold text above the grid. Defaults to false.
+            grid_lines: One of none (default), rows, or outer. Refer to how items share space.
+            fallback: Stable top-level blocks rendered by clients that don&#39;t support layout blocks.
+                Optional on input; always present on output, as an empty array when you supply none.
+            block_id: A unique identifier for a block. If not specified, a block_id will be generated.
+        &#34;&#34;&#34;
+        super().__init__(type=self.type, block_id=block_id)
+        show_unknown_key_warning(self, others)
+
+        self.label = label
+        self.rows = [LayoutRow(**r) if isinstance(r, dict) else r for r in rows] if rows is not None else None
+        self.is_label_visible = is_label_visible
+        self.grid_lines = grid_lines
+        self.fallback = [self.parse_child(b) for b in fallback] if fallback is not None else None
+
+    @staticmethod
+    def parse_child(block: Union[Dict[str, Any], Block]) -&gt; Union[Dict[str, Any], Block]:
+        &#34;&#34;&#34;Parse a child block, keeping a type the SDK doesn&#39;t model yet as the given dict.&#34;&#34;&#34;
+        if isinstance(block, dict) and block.get(&#34;type&#34;) not in {getattr(c, &#34;type&#34;, None) for c in Block.__subclasses__()}:
+            return block
+        return Block.parse(block) or block
+
+    @JsonValidator(&#34;label attribute must be specified&#34;)
+    def _validate_label(self):
+        return bool(self.label)
+
+    @JsonValidator(f&#34;label attribute cannot exceed {label_max_length} characters&#34;)
+    def _validate_label_length(self):
+        return self.label is None or len(self.label) &lt;= self.label_max_length
+
+    @JsonValidator(f&#34;rows attribute must have 1 to {rows_max_length} layout rows&#34;)
+    def _validate_rows(self):
+        return self.rows is not None and 1 &lt;= len(self.rows) &lt;= self.rows_max_length
+
+    @JsonValidator(&#34;grid_lines must be a valid value (none, rows, outer)&#34;)
+    def _validate_grid_lines(self):
+        return self.grid_lines is None or self.grid_lines in self.valid_grid_lines</code></pre>
+</details>
+<div class="desc"><p>Blocks are a series of components that can be combined to create visually rich and compellingly interactive messages.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/blocks">https://docs.slack.dev/reference/block-kit/blocks</a></p>
+<p>Arranges other blocks into a grid of rows and side-by-side items.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/blocks/layout-block">https://docs.slack.dev/reference/block-kit/blocks/layout-block</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>label</code></strong> :&ensp;<code>required</code></dt>
+<dd>Describes the layout block. Maximum 150 characters. Shown above the grid only when
+is_label_visible is true, and carries no heading semantics. A layout block's contribution to the
+enclosing surface's block and character limits includes its label plus every nested child block,
+so a dense layout consumes proportionally more of the surface budget.
+Refer to accessibility considerations.</dd>
+<dt><strong><code>rows</code></strong> :&ensp;<code>required</code></dt>
+<dd>Array of layout row objects. Minimum 1, maximum 5.</dd>
+<dt><strong><code>is_label_visible</code></strong></dt>
+<dd>When set to true, renders the label as bold text above the grid. Defaults to false.</dd>
+<dt><strong><code>grid_lines</code></strong></dt>
+<dd>One of none (default), rows, or outer. Refer to how items share space.</dd>
+<dt><strong><code>fallback</code></strong></dt>
+<dd>Stable top-level blocks rendered by clients that don't support layout blocks.
+Optional on input; always present on output, as an empty array when you supply none.</dd>
+<dt><strong><code>block_id</code></strong></dt>
+<dd>A unique identifier for a block. If not specified, a block_id will be generated.</dd>
+</dl></div>
+<h3>Ancestors</h3>
+<ul class="hlist">
+<li><a title="slack_sdk.models.blocks.blocks.Block" href="blocks.html#slack_sdk.models.blocks.blocks.Block">Block</a></li>
+<li><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></li>
+<li><a title="slack_sdk.models.basic_objects.BaseObject" href="../basic_objects.html#slack_sdk.models.basic_objects.BaseObject">BaseObject</a></li>
+</ul>
+<h3>Class variables</h3>
+<dl>
+<dt id="slack_sdk.models.blocks.LayoutBlock.label_max_length"><code class="name">var <span class="ident">label_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.LayoutBlock.rows_max_length"><code class="name">var <span class="ident">rows_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.LayoutBlock.type"><code class="name">var <span class="ident">type</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.LayoutBlock.valid_grid_lines"><code class="name">var <span class="ident">valid_grid_lines</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+</dl>
+<h3>Static methods</h3>
+<dl>
+<dt id="slack_sdk.models.blocks.LayoutBlock.parse_child"><code class="name flex">
+<span>def <span class="ident">parse_child</span></span>(<span>block: Dict[str, Any] | <a title="slack_sdk.models.blocks.blocks.Block" href="blocks.html#slack_sdk.models.blocks.blocks.Block">Block</a>) ‑> Dict[str, Any] | <a title="slack_sdk.models.blocks.blocks.Block" href="blocks.html#slack_sdk.models.blocks.blocks.Block">Block</a></span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">@staticmethod
+def parse_child(block: Union[Dict[str, Any], Block]) -&gt; Union[Dict[str, Any], Block]:
+    &#34;&#34;&#34;Parse a child block, keeping a type the SDK doesn&#39;t model yet as the given dict.&#34;&#34;&#34;
+    if isinstance(block, dict) and block.get(&#34;type&#34;) not in {getattr(c, &#34;type&#34;, None) for c in Block.__subclasses__()}:
+        return block
+    return Block.parse(block) or block</code></pre>
+</details>
+<div class="desc"><p>Parse a child block, keeping a type the SDK doesn't model yet as the given dict.</p></div>
+</dd>
+</dl>
+<h3>Instance variables</h3>
+<dl>
+<dt id="slack_sdk.models.blocks.LayoutBlock.attributes"><code class="name">prop <span class="ident">attributes</span> : Set[str]</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">@property
+def attributes(self) -&gt; Set[str]:  # type: ignore[override]
+    return super().attributes.union({&#34;label&#34;, &#34;rows&#34;, &#34;is_label_visible&#34;, &#34;grid_lines&#34;, &#34;fallback&#34;})</code></pre>
+</details>
+<div class="desc"><p>Build an unordered collection of unique elements.</p></div>
+</dd>
+</dl>
+<h3>Inherited members</h3>
+<ul class="hlist">
+<li><code><b><a title="slack_sdk.models.blocks.blocks.Block" href="blocks.html#slack_sdk.models.blocks.blocks.Block">Block</a></b></code>:
+<ul class="hlist">
+<li><code><a title="slack_sdk.models.blocks.blocks.Block.block_id_max_length" href="blocks.html#slack_sdk.models.blocks.blocks.Block.block_id_max_length">block_id_max_length</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.blocks.Block.get_non_null_attributes" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes">get_non_null_attributes</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.blocks.Block.logger" href="blocks.html#slack_sdk.models.blocks.blocks.Block.logger">logger</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.blocks.Block.to_dict" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.to_dict">to_dict</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.blocks.Block.validate_json" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.validate_json">validate_json</a></code></li>
+</ul>
+</li>
+</ul>
+</dd>
+<dt id="slack_sdk.models.blocks.LayoutItem"><code class="flex name class">
+<span>class <span class="ident">LayoutItem</span></span>
+<span>(</span><span>*,<br>block: Dict[str, Any] | <a title="slack_sdk.models.blocks.blocks.Block" href="blocks.html#slack_sdk.models.blocks.blocks.Block">Block</a>,<br>width: str | None = None,<br>horizontal_alignment: str | None = None,<br>**others: dict)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">class LayoutItem(JsonObject):
+    &#34;&#34;&#34;Item of a layout row in a layout block.&#34;&#34;&#34;
+
+    attributes = {&#34;block&#34;, &#34;width&#34;, &#34;horizontal_alignment&#34;}
+    valid_widths = {&#34;narrow&#34;, &#34;standard&#34;, &#34;wide&#34;}
+    valid_horizontal_alignments = {&#34;start&#34;, &#34;center&#34;, &#34;end&#34;}
+
+    def __init__(
+        self,
+        *,
+        block: Union[Dict[str, Any], Block],
+        width: Optional[str] = None,
+        horizontal_alignment: Optional[str] = None,
+        **others: dict,
+    ):
+        &#34;&#34;&#34;A single child block of a layout row.
+
+        https://docs.slack.dev/reference/block-kit/blocks/layout-block
+
+        Args:
+            block (required): The child block rendered in this layout item. Must be an allowed child block type.
+                Therefore, the number of child blocks per layout block allowed is 15 (5 layout rows × 3 layout items).
+            width: One of narrow, standard (default), or wide. Refer to how items share space.
+            horizontal_alignment: One of start, center, or end. Omit for default fill behavior.
+        &#34;&#34;&#34;
+        show_unknown_key_warning(self, others)
+        self.block = LayoutBlock.parse_child(block)
+        self.width = width
+        self.horizontal_alignment = horizontal_alignment
+
+    @JsonValidator(&#34;block attribute must be specified&#34;)
+    def _validate_block(self):
+        return self.block is not None
+
+    @JsonValidator(&#34;width must be a valid value (narrow, standard, wide)&#34;)
+    def _validate_width(self):
+        return self.width is None or self.width in self.valid_widths
+
+    @JsonValidator(&#34;horizontal_alignment must be a valid value (start, center, end)&#34;)
+    def _validate_horizontal_alignment(self):
+        return self.horizontal_alignment is None or self.horizontal_alignment in self.valid_horizontal_alignments</code></pre>
+</details>
+<div class="desc"><p>Item of a layout row in a layout block.</p>
+<p>A single child block of a layout row.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/blocks/layout-block">https://docs.slack.dev/reference/block-kit/blocks/layout-block</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>block</code></strong> :&ensp;<code>required</code></dt>
+<dd>The child block rendered in this layout item. Must be an allowed child block type.
+Therefore, the number of child blocks per layout block allowed is 15 (5 layout rows × 3 layout items).</dd>
+<dt><strong><code>width</code></strong></dt>
+<dd>One of narrow, standard (default), or wide. Refer to how items share space.</dd>
+<dt><strong><code>horizontal_alignment</code></strong></dt>
+<dd>One of start, center, or end. Omit for default fill behavior.</dd>
+</dl></div>
+<h3>Ancestors</h3>
+<ul class="hlist">
+<li><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></li>
+<li><a title="slack_sdk.models.basic_objects.BaseObject" href="../basic_objects.html#slack_sdk.models.basic_objects.BaseObject">BaseObject</a></li>
+</ul>
+<h3>Class variables</h3>
+<dl>
+<dt id="slack_sdk.models.blocks.LayoutItem.attributes"><code class="name">var <span class="ident">attributes</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.LayoutItem.valid_horizontal_alignments"><code class="name">var <span class="ident">valid_horizontal_alignments</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.LayoutItem.valid_widths"><code class="name">var <span class="ident">valid_widths</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+</dl>
+<h3>Inherited members</h3>
+<ul class="hlist">
+<li><code><b><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></b></code>:
+<ul class="hlist">
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes">get_non_null_attributes</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.to_dict" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.to_dict">to_dict</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.validate_json" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.validate_json">validate_json</a></code></li>
+</ul>
+</li>
+</ul>
+</dd>
+<dt id="slack_sdk.models.blocks.LayoutRow"><code class="flex name class">
+<span>class <span class="ident">LayoutRow</span></span>
+<span>(</span><span>*,<br>items: Sequence[Dict[str, Any] | <a title="slack_sdk.models.blocks.blocks.LayoutItem" href="blocks.html#slack_sdk.models.blocks.blocks.LayoutItem">LayoutItem</a>],<br>**others: dict)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">class LayoutRow(JsonObject):
+    &#34;&#34;&#34;Row of a layout block.&#34;&#34;&#34;
+
+    attributes = {&#34;items&#34;}
+    items_max_length = 3
+
+    def __init__(
+        self,
+        *,
+        items: Sequence[Union[Dict[str, Any], LayoutItem]],
+        **others: dict,
+    ):
+        &#34;&#34;&#34;A single row of layout items.
+
+        https://docs.slack.dev/reference/block-kit/blocks/layout-block
+
+        Args:
+            items (required): Can be from 1–3 layout item objects, rendered horizontally in order.
+        &#34;&#34;&#34;
+        show_unknown_key_warning(self, others)
+        self.items = [LayoutItem(**i) if isinstance(i, dict) else i for i in items] if items is not None else None
+
+    @JsonValidator(f&#34;items attribute must have 1 to {items_max_length} layout items&#34;)
+    def _validate_items(self):
+        return self.items is not None and 1 &lt;= len(self.items) &lt;= self.items_max_length</code></pre>
+</details>
+<div class="desc"><p>Row of a layout block.</p>
+<p>A single row of layout items.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/blocks/layout-block">https://docs.slack.dev/reference/block-kit/blocks/layout-block</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>items</code></strong> :&ensp;<code>required</code></dt>
+<dd>Can be from 1–3 layout item objects, rendered horizontally in order.</dd>
+</dl></div>
+<h3>Ancestors</h3>
+<ul class="hlist">
+<li><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></li>
+<li><a title="slack_sdk.models.basic_objects.BaseObject" href="../basic_objects.html#slack_sdk.models.basic_objects.BaseObject">BaseObject</a></li>
+</ul>
+<h3>Class variables</h3>
+<dl>
+<dt id="slack_sdk.models.blocks.LayoutRow.attributes"><code class="name">var <span class="ident">attributes</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.LayoutRow.items_max_length"><code class="name">var <span class="ident">items_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+</dl>
+<h3>Inherited members</h3>
+<ul class="hlist">
+<li><code><b><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></b></code>:
+<ul class="hlist">
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes">get_non_null_attributes</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.to_dict" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.to_dict">to_dict</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.validate_json" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.validate_json">validate_json</a></code></li>
+</ul>
+</li>
+</ul>
+</dd>
 <dt id="slack_sdk.models.blocks.LinkButtonElement"><code class="flex name class">
 <span>class <span class="ident">LinkButtonElement</span></span>
 <span>(</span><span>*,<br>text: str | dict | <a title="slack_sdk.models.blocks.basic_components.PlainTextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.PlainTextObject">PlainTextObject</a>,<br>url: str,<br>action_id: str | None = None,<br>style: str | None = None,<br>**others: dict)</span>
@@ -7048,16 +8062,23 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 </ul>
 <h3>Subclasses</h3>
 <ul class="hlist">
+<li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.AttachmentMention" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.AttachmentMention">RichTextElementParts.AttachmentMention</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Broadcast" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.Broadcast">RichTextElementParts.Broadcast</a></li>
+<li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Canvas" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.Canvas">RichTextElementParts.Canvas</a></li>
+<li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.CanvasMessageUnfurl" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.CanvasMessageUnfurl">RichTextElementParts.CanvasMessageUnfurl</a></li>
+<li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.CanvasUserMention" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.CanvasUserMention">RichTextElementParts.CanvasUserMention</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Channel" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.Channel">RichTextElementParts.Channel</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Color" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.Color">RichTextElementParts.Color</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Date" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.Date">RichTextElementParts.Date</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Emoji" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.Emoji">RichTextElementParts.Emoji</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Link" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.Link">RichTextElementParts.Link</a></li>
+<li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.MessageMention" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.MessageMention">RichTextElementParts.MessageMention</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Team" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.Team">RichTextElementParts.Team</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Text" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.Text">RichTextElementParts.Text</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.User" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.User">RichTextElementParts.User</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.UserGroup" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.UserGroup">RichTextElementParts.UserGroup</a></li>
+<li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.WorkObjectMention" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.WorkObjectMention">RichTextElementParts.WorkObjectMention</a></li>
+<li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.WorkflowMention" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.WorkflowMention">RichTextElementParts.WorkflowMention</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextListElement" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextListElement">RichTextListElement</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextPreformattedElement" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextPreformattedElement">RichTextPreformattedElement</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextQuoteElement" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextQuoteElement">RichTextQuoteElement</a></li>
@@ -7111,6 +8132,92 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
             }
             return {k: v for k, v in result.items() if v is not None}
 
+    class AttachmentMention(RichTextElement):
+        type = &#34;attachment_mention&#34;
+
+        @property
+        def attributes(self) -&gt; Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    &#34;url&#34;,
+                    &#34;text&#34;,
+                    &#34;app_id&#34;,
+                    &#34;entity_id&#34;,
+                    &#34;icon_url&#34;,
+                    &#34;channel_id&#34;,
+                    &#34;ts&#34;,
+                    &#34;full_size_preview_enabled&#34;,
+                    &#34;icon_name&#34;,
+                    &#34;reference_object_type&#34;,
+                    &#34;product_name&#34;,
+                    &#34;style&#34;,
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            url: str,
+            text: Optional[str] = None,
+            app_id: Optional[str] = None,
+            entity_id: Optional[str] = None,
+            icon_url: Optional[str] = None,
+            channel_id: Optional[str] = None,
+            ts: Optional[str] = None,
+            full_size_preview_enabled: Optional[bool] = None,
+            icon_name: Optional[str] = None,
+            reference_object_type: Optional[str] = None,
+            product_name: Optional[str] = None,
+            style: Optional[Union[dict, &#34;RichTextElementParts.TextStyle&#34;]] = None,
+            **others: dict,
+        ):
+            &#34;&#34;&#34;Renders a rich app attachment or entity reference.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/attachment-mention-element
+
+            Args:
+                url (required): The URL of the app attachment or entity to reference.
+                text: Fallback text if attachment not found.
+                app_id: The app ID that produced the unfurl. Used to fetch the app&#39;s profile for use in rendering.
+                entity_id: The Work Object entity ID when the attachment is a Work Object.
+                icon_url: An optional override of the icon URL. This will typically be used for adding the Work Object
+                    product icon, which can be different from the app&#39;s icon.
+                channel_id: The encoded channel ID where this attachment lives.
+                ts: The encoded message timestamp where this attachment lives.
+                full_size_preview_enabled: Whether the work object supports full size preview.
+                icon_name: An optional icon name identifier for the attachment (e.g., sf-account, sf-record, sf-list
+                    for Salesforce attachments).
+                reference_object_type: An optional type identifier for the referenced object (e.g., list_view, record
+                    for Salesforce attachments).
+                product_name: The product name for the Work Object (e.g., Google Docs, Google Sheets). Used to
+                    determine per-product click behavior preferences when the attachment is not available.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, underline, and unlink.
+            &#34;&#34;&#34;
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.url = url
+            self.text = text
+            self.app_id = app_id
+            self.entity_id = entity_id
+            self.icon_url = icon_url
+            self.channel_id = channel_id
+            self.ts = ts
+            self.full_size_preview_enabled = full_size_preview_enabled
+            self.icon_name = icon_name
+            self.reference_object_type = reference_object_type
+            self.product_name = product_name
+            self.style = style
+
+        @JsonValidator(&#34;url attribute must be specified&#34;)
+        def _validate_url(self):
+            return bool(self.url)
+
+        @JsonValidator(&#34;style attribute cannot set code on an attachment_mention element&#34;)
+        def _validate_style_code(self):
+            code = self.style.get(&#34;code&#34;) if isinstance(self.style, dict) else getattr(self.style, &#34;code&#34;, None)
+            return not code
+
     class Text(RichTextElement):
         type = &#34;text&#34;
 
@@ -7129,6 +8236,168 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
             show_unknown_key_warning(self, others)
             self.text = text
             self.style = style
+
+    class Canvas(RichTextElement):
+        type = &#34;canvas&#34;
+
+        @property
+        def attributes(self) -&gt; Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    &#34;file_id&#34;,
+                    &#34;label&#34;,
+                    &#34;hide_title&#34;,
+                    &#34;section_id&#34;,
+                    &#34;style&#34;,
+                    &#34;text&#34;,
+                    &#34;url&#34;,
+                    &#34;is_skill_invocation&#34;,
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            file_id: str,
+            label: Optional[str] = None,
+            hide_title: Optional[bool] = None,
+            section_id: Optional[str] = None,
+            style: Optional[Union[dict, &#34;RichTextElementParts.TextStyle&#34;]] = None,
+            text: Optional[str] = None,
+            url: Optional[str] = None,
+            is_skill_invocation: Optional[bool] = None,
+            **others: dict,
+        ):
+            &#34;&#34;&#34;Renders as a link to a canvas.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/canvas-element
+
+            Args:
+                file_id (required): The ID of the canvas to link to.
+                label: What the canvas is labeled.
+                hide_title: Whether the title should be hidden.
+                section_id: The section ID.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, underline, and unlink.
+                text: Title of the canvas.
+                url: URL of the canvas.
+                is_skill_invocation: True when this canvas element was inserted as a skill invocation.
+            &#34;&#34;&#34;
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.file_id = file_id
+            self.label = label
+            self.hide_title = hide_title
+            self.section_id = section_id
+            self.style = style
+            self.text = text
+            self.url = url
+            self.is_skill_invocation = is_skill_invocation
+
+        @JsonValidator(&#34;file_id attribute must be specified&#34;)
+        def _validate_file_id(self):
+            return bool(self.file_id)
+
+        @JsonValidator(&#34;style attribute cannot set code on a canvas element&#34;)
+        def _validate_style_code(self):
+            code = self.style.get(&#34;code&#34;) if isinstance(self.style, dict) else getattr(self.style, &#34;code&#34;, None)
+            return not code
+
+    class CanvasMessageUnfurl(RichTextElement):
+        type = &#34;canvas_message_unfurl&#34;
+
+        @property
+        def attributes(self) -&gt; Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    &#34;root_message_ts&#34;,
+                    &#34;root_message_channel&#34;,
+                    &#34;style&#34;,
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            root_message_ts: str,
+            root_message_channel: str,
+            style: Optional[Union[dict, &#34;RichTextElementParts.TextStyle&#34;]] = None,
+            **others: dict,
+        ):
+            &#34;&#34;&#34;Renders as an inline preview of a message inside a canvas message.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/canvas-message-unfurl-element
+
+            Args:
+                root_message_ts (required): The timestamp of the root message.
+                root_message_channel (required): The channel the root message was posted in.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, and underline.
+            &#34;&#34;&#34;
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.root_message_ts = root_message_ts
+            self.root_message_channel = root_message_channel
+            self.style = style
+
+        @JsonValidator(&#34;root_message_ts attribute must be specified&#34;)
+        def _validate_root_message_ts(self):
+            return bool(self.root_message_ts)
+
+        @JsonValidator(&#34;root_message_channel attribute must be specified&#34;)
+        def _validate_root_message_channel(self):
+            return bool(self.root_message_channel)
+
+        @JsonValidator(&#34;style attribute cannot set code on a canvas_message_unfurl element&#34;)
+        def _validate_style_code(self):
+            code = self.style.get(&#34;code&#34;) if isinstance(self.style, dict) else getattr(self.style, &#34;code&#34;, None)
+            return not code
+
+    class CanvasUserMention(RichTextElement):
+        type = &#34;canvas_user_mention&#34;
+
+        @property
+        def attributes(self) -&gt; Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    &#34;user_id&#34;,
+                    &#34;thread_id&#34;,
+                    &#34;style&#34;,
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            user_id: str,
+            thread_id: Optional[str] = None,
+            style: Optional[Union[dict, &#34;RichTextElementParts.TextStyle&#34;]] = None,
+            **others: dict,
+        ):
+            &#34;&#34;&#34;Renders as a user mention in canvas content.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/canvas-user-mention-element
+
+            Args:
+                user_id (required): The ID of the user to mention within canvas content.
+                thread_id: The ID of the thread.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, underline, and unlink.
+            &#34;&#34;&#34;
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.user_id = user_id
+            self.thread_id = thread_id
+            self.style = style
+
+        @JsonValidator(&#34;user_id attribute must be specified&#34;)
+        def _validate_user_id(self):
+            return bool(self.user_id)
+
+        @JsonValidator(&#34;style attribute cannot set code on a canvas_user_mention element&#34;)
+        def _validate_style_code(self):
+            code = self.style.get(&#34;code&#34;) if isinstance(self.style, dict) else getattr(self.style, &#34;code&#34;, None)
+            return not code
 
     class Channel(RichTextElement):
         type = &#34;channel&#34;
@@ -7211,6 +8480,72 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
             self.url = url
             self.text = text
             self.style = style
+
+    class MessageMention(RichTextElement):
+        type = &#34;message_mention&#34;
+
+        @property
+        def attributes(self) -&gt; Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    &#34;channel_id&#34;,
+                    &#34;message_ts&#34;,
+                    &#34;author_id&#34;,
+                    &#34;thread_ts&#34;,
+                    &#34;style&#34;,
+                    &#34;text&#34;,
+                    &#34;url&#34;,
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            channel_id: str,
+            message_ts: str,
+            author_id: Optional[str] = None,
+            thread_ts: Optional[str] = None,
+            style: Optional[Union[dict, &#34;RichTextElementParts.TextStyle&#34;]] = None,
+            text: Optional[str] = None,
+            url: Optional[str] = None,
+            **others: dict,
+        ):
+            &#34;&#34;&#34;Renders as a link to a Slack message.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/message-mention-element
+
+            Args:
+                channel_id (required): The ID of the channel containing the message.
+                message_ts (required): The timestamp of the message to link to.
+                author_id: ID of the author of the message.
+                thread_ts: Timestamp of when the message mention occurred.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, underline, and unlink.
+                text: Text representing the message.
+                url: URL of the message.
+            &#34;&#34;&#34;
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.channel_id = channel_id
+            self.message_ts = message_ts
+            self.author_id = author_id
+            self.thread_ts = thread_ts
+            self.style = style
+            self.text = text
+            self.url = url
+
+        @JsonValidator(&#34;channel_id attribute must be specified&#34;)
+        def _validate_channel_id(self):
+            return bool(self.channel_id)
+
+        @JsonValidator(&#34;message_ts attribute must be specified&#34;)
+        def _validate_message_ts(self):
+            return bool(self.message_ts)
+
+        @JsonValidator(&#34;style attribute cannot set code on a message_mention element&#34;)
+        def _validate_style_code(self):
+            code = self.style.get(&#34;code&#34;) if isinstance(self.style, dict) else getattr(self.style, &#34;code&#34;, None)
+            return not code
 
     class Team(RichTextElement):
         type = &#34;team&#34;
@@ -7311,12 +8646,181 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
             super().__init__(type=self.type)
             show_unknown_key_warning(self, others)
             self.value = value
-            self.style = style</code></pre>
+            self.style = style
+
+    class WorkObjectMention(RichTextElement):
+        type = &#34;work_object_mention&#34;
+
+        @property
+        def attributes(self) -&gt; Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    &#34;entity_id&#34;,
+                    &#34;app_id&#34;,
+                    &#34;text&#34;,
+                    &#34;url&#34;,
+                    &#34;icon_url&#34;,
+                    &#34;full_size_preview_enabled&#34;,
+                    &#34;product_name&#34;,
+                    &#34;style&#34;,
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            entity_id: str,
+            app_id: str,
+            text: str,
+            url: str,
+            icon_url: Optional[str] = None,
+            full_size_preview_enabled: Optional[bool] = None,
+            product_name: Optional[str] = None,
+            style: Optional[Union[dict, &#34;RichTextElementParts.TextStyle&#34;]] = None,
+            **others: dict,
+        ):
+            &#34;&#34;&#34;Renders as a Work Object reference.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/work-object-mention-element
+
+            Args:
+                entity_id (required): The ID of the Work Object entity.
+                app_id (required): The ID of the app associated with the Work Object.
+                text (required): The display text for the Work Object reference.
+                url (required): The URL of the Work Object.
+                icon_url: Optional product icon URL for the Work Object.
+                full_size_preview_enabled: Whether the Work Object supports full size preview.
+                product_name: The product name for the Work Object. Used to determine per-product click behavior
+                    preferences.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, unlink, and underline.
+            &#34;&#34;&#34;
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.entity_id = entity_id
+            self.app_id = app_id
+            self.text = text
+            self.url = url
+            self.icon_url = icon_url
+            self.full_size_preview_enabled = full_size_preview_enabled
+            self.product_name = product_name
+            self.style = style
+
+        @JsonValidator(&#34;entity_id attribute must be specified&#34;)
+        def _validate_entity_id(self):
+            return bool(self.entity_id)
+
+        @JsonValidator(&#34;app_id attribute must be specified&#34;)
+        def _validate_app_id(self):
+            return bool(self.app_id)
+
+        @JsonValidator(&#34;text attribute must be specified&#34;)
+        def _validate_text(self):
+            return bool(self.text)
+
+        @JsonValidator(&#34;url attribute must be specified&#34;)
+        def _validate_url(self):
+            return bool(self.url)
+
+        @JsonValidator(&#34;style attribute cannot set code on a work_object_mention element&#34;)
+        def _validate_style_code(self):
+            code = self.style.get(&#34;code&#34;) if isinstance(self.style, dict) else getattr(self.style, &#34;code&#34;, None)
+            return not code
+
+    class WorkflowMention(RichTextElement):
+        type = &#34;workflow_mention&#34;
+
+        @property
+        def attributes(self) -&gt; Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    &#34;workflow_id&#34;,
+                    &#34;function_trigger_id&#34;,
+                    &#34;text&#34;,
+                    &#34;url&#34;,
+                    &#34;channel_id&#34;,
+                    &#34;ts&#34;,
+                    &#34;style&#34;,
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            workflow_id: str,
+            function_trigger_id: str,
+            text: str,
+            url: Optional[str] = None,
+            channel_id: Optional[str] = None,
+            ts: Optional[str] = None,
+            style: Optional[Union[dict, &#34;RichTextElementParts.TextStyle&#34;]] = None,
+            **others: dict,
+        ):
+            &#34;&#34;&#34;Renders as a link to a workflow.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/workflow-mention-element
+
+            Args:
+                workflow_id (required): The ID of the workflow to link to.
+                function_trigger_id (required): The ID of the function trigger for the workflow.
+                text (required): The display text for the workflow link.
+                url: URL of the workflow.
+                channel_id: The encoded channel ID where this workflow mention lives.
+                ts: The encoded message timestamp where this workflow mention lives.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, unlink, and underline.
+            &#34;&#34;&#34;
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.workflow_id = workflow_id
+            self.function_trigger_id = function_trigger_id
+            self.text = text
+            self.url = url
+            self.channel_id = channel_id
+            self.ts = ts
+            self.style = style
+
+        @JsonValidator(&#34;workflow_id attribute must be specified&#34;)
+        def _validate_workflow_id(self):
+            return bool(self.workflow_id)
+
+        @JsonValidator(&#34;function_trigger_id attribute must be specified&#34;)
+        def _validate_function_trigger_id(self):
+            return bool(self.function_trigger_id)
+
+        @JsonValidator(&#34;text attribute must be specified&#34;)
+        def _validate_text(self):
+            return bool(self.text)
+
+        @JsonValidator(&#34;style attribute cannot set code on a workflow_mention element&#34;)
+        def _validate_style_code(self):
+            code = self.style.get(&#34;code&#34;) if isinstance(self.style, dict) else getattr(self.style, &#34;code&#34;, None)
+            return not code</code></pre>
 </details>
 <div class="desc"></div>
 <h3>Class variables</h3>
 <dl>
+<dt id="slack_sdk.models.blocks.RichTextElementParts.AttachmentMention"><code class="name">var <span class="ident">AttachmentMention</span></code></dt>
+<dd>
+<div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
+</dd>
 <dt id="slack_sdk.models.blocks.RichTextElementParts.Broadcast"><code class="name">var <span class="ident">Broadcast</span></code></dt>
+<dd>
+<div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.RichTextElementParts.Canvas"><code class="name">var <span class="ident">Canvas</span></code></dt>
+<dd>
+<div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.RichTextElementParts.CanvasMessageUnfurl"><code class="name">var <span class="ident">CanvasMessageUnfurl</span></code></dt>
+<dd>
+<div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.RichTextElementParts.CanvasUserMention"><code class="name">var <span class="ident">CanvasUserMention</span></code></dt>
 <dd>
 <div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
 <p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
@@ -7346,6 +8850,11 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 <div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
 <p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
 </dd>
+<dt id="slack_sdk.models.blocks.RichTextElementParts.MessageMention"><code class="name">var <span class="ident">MessageMention</span></code></dt>
+<dd>
+<div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
+</dd>
 <dt id="slack_sdk.models.blocks.RichTextElementParts.Team"><code class="name">var <span class="ident">Team</span></code></dt>
 <dd>
 <div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
@@ -7366,6 +8875,16 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 <p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
 </dd>
 <dt id="slack_sdk.models.blocks.RichTextElementParts.UserGroup"><code class="name">var <span class="ident">UserGroup</span></code></dt>
+<dd>
+<div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.RichTextElementParts.WorkObjectMention"><code class="name">var <span class="ident">WorkObjectMention</span></code></dt>
+<dd>
+<div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.RichTextElementParts.WorkflowMention"><code class="name">var <span class="ident">WorkflowMention</span></code></dt>
 <dd>
 <div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
 <p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
@@ -7555,7 +9074,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 </dd>
 <dt id="slack_sdk.models.blocks.RichTextPreformattedElement"><code class="flex name class">
 <span>class <span class="ident">RichTextPreformattedElement</span></span>
-<span>(</span><span>*,<br>elements: Sequence[dict | <a title="slack_sdk.models.blocks.block_elements.RichTextElement" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElement">RichTextElement</a>],<br>border: int | None = None,<br>**others: dict)</span>
+<span>(</span><span>*,<br>elements: Sequence[dict | <a title="slack_sdk.models.blocks.block_elements.RichTextElement" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElement">RichTextElement</a>],<br>border: int | None = None,<br>language: str | None = None,<br>**others: dict)</span>
 </code></dt>
 <dd>
 <details class="source">
@@ -7567,19 +9086,21 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 
     @property
     def attributes(self) -&gt; Set[str]:  # type: ignore[override]
-        return super().attributes.union({&#34;elements&#34;, &#34;border&#34;})
+        return super().attributes.union({&#34;elements&#34;, &#34;border&#34;, &#34;language&#34;})
 
     def __init__(
         self,
         *,
         elements: Sequence[Union[dict, RichTextElement]],
         border: Optional[int] = None,
+        language: Optional[str] = None,
         **others: dict,
     ):
         super().__init__(type=self.type)
         show_unknown_key_warning(self, others)
         self.elements = BlockElement.parse_all(elements)
-        self.border = border</code></pre>
+        self.border = border
+        self.language = language</code></pre>
 </details>
 <div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
 <p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
@@ -7607,7 +9128,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 </summary>
 <pre><code class="python">@property
 def attributes(self) -&gt; Set[str]:  # type: ignore[override]
-    return super().attributes.union({&#34;elements&#34;, &#34;border&#34;})</code></pre>
+    return super().attributes.union({&#34;elements&#34;, &#34;border&#34;, &#34;language&#34;})</code></pre>
 </details>
 <div class="desc"><p>Build an unordered collection of unique elements.</p></div>
 </dd>
@@ -8097,6 +9618,80 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 </li>
 </ul>
 </dd>
+<dt id="slack_sdk.models.blocks.SlackIconObject"><code class="flex name class">
+<span>class <span class="ident">SlackIconObject</span></span>
+<span>(</span><span>*, name: str, **others: dict)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">class SlackIconObject(JsonObject):
+    &#34;&#34;&#34;icon typed object.&#34;&#34;&#34;
+
+    type = &#34;icon&#34;
+    attributes = {&#34;name&#34;, &#34;type&#34;}
+
+    def __init__(self, *, name: str, **others: dict):
+        &#34;&#34;&#34;Defines an object containing Slack icon information to be used in a card block.
+
+        https://docs.slack.dev/reference/block-kit/composition-objects/slack-icon-object
+
+        Args:
+            name (required): One of the following: archive, book, bookmark, bot, bug, calendar, call, caret-left,
+                caret-right, check, clipboard, code, comment, compass, copy, cube, download, edit, email, eye-closed,
+                eye-open, file, flag, folder, gear, globe, heart, help, image, info, key, lightbulb, link, map, mobile,
+                new-window, pin, plus, refine, refresh, rocket, save, screen, share, sparkle, star, star-filled, tag,
+                thumbs-down, thumbs-up, trash, upload, user, warning
+        &#34;&#34;&#34;
+        show_unknown_key_warning(self, others)
+        self.name = name
+
+    @JsonValidator(&#34;name attribute must be specified&#34;)
+    def _validate_name(self):
+        return bool(self.name)</code></pre>
+</details>
+<div class="desc"><p>icon typed object.</p>
+<p>Defines an object containing Slack icon information to be used in a card block.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/composition-objects/slack-icon-object">https://docs.slack.dev/reference/block-kit/composition-objects/slack-icon-object</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>name</code></strong> :&ensp;<code>required</code></dt>
+<dd>One of the following: archive, book, bookmark, bot, bug, calendar, call, caret-left,
+caret-right, check, clipboard, code, comment, compass, copy, cube, download, edit, email, eye-closed,
+eye-open, file, flag, folder, gear, globe, heart, help, image, info, key, lightbulb, link, map, mobile,
+new-window, pin, plus, refine, refresh, rocket, save, screen, share, sparkle, star, star-filled, tag,
+thumbs-down, thumbs-up, trash, upload, user, warning</dd>
+</dl></div>
+<h3>Ancestors</h3>
+<ul class="hlist">
+<li><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></li>
+<li><a title="slack_sdk.models.basic_objects.BaseObject" href="../basic_objects.html#slack_sdk.models.basic_objects.BaseObject">BaseObject</a></li>
+</ul>
+<h3>Class variables</h3>
+<dl>
+<dt id="slack_sdk.models.blocks.SlackIconObject.attributes"><code class="name">var <span class="ident">attributes</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.SlackIconObject.type"><code class="name">var <span class="ident">type</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+</dl>
+<h3>Inherited members</h3>
+<ul class="hlist">
+<li><code><b><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></b></code>:
+<ul class="hlist">
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes">get_non_null_attributes</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.to_dict" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.to_dict">to_dict</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.validate_json" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.validate_json">validate_json</a></code></li>
+</ul>
+</li>
+</ul>
+</dd>
 <dt id="slack_sdk.models.blocks.StaticMultiSelectElement"><code class="flex name class">
 <span>class <span class="ident">StaticMultiSelectElement</span></span>
 <span>(</span><span>*,<br>placeholder: str | dict | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None = None,<br>action_id: str | None = None,<br>options: Sequence[<a title="slack_sdk.models.blocks.basic_components.Option" href="basic_components.html#slack_sdk.models.blocks.basic_components.Option">Option</a>] | None = None,<br>option_groups: Sequence[<a title="slack_sdk.models.blocks.basic_components.OptionGroup" href="basic_components.html#slack_sdk.models.blocks.basic_components.OptionGroup">OptionGroup</a>] | None = None,<br>initial_options: Sequence[<a title="slack_sdk.models.blocks.basic_components.Option" href="basic_components.html#slack_sdk.models.blocks.basic_components.Option">Option</a>] | None = None,<br>confirm: dict | <a title="slack_sdk.models.blocks.basic_components.ConfirmObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.ConfirmObject">ConfirmObject</a> | None = None,<br>max_selected_items: int | None = None,<br>focus_on_load: bool | None = None,<br>**others: dict)</span>
@@ -8451,6 +10046,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 </summary>
 <pre><code class="python">class TableBlock(Block):
     type = &#34;table&#34;
+    rows_max = 100
+    columns_max = 20
 
     @property
     def attributes(self) -&gt; Set[str]:  # type: ignore[override]
@@ -8491,7 +10088,15 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 
     @JsonValidator(&#34;rows attribute must be specified&#34;)
     def _validate_rows(self):
-        return self.rows is not None and len(self.rows) &gt; 0</code></pre>
+        return self.rows is not None and len(self.rows) &gt; 0
+
+    @JsonValidator(f&#34;rows attribute cannot exceed {rows_max} rows&#34;)
+    def _validate_rows_length(self):
+        return self.rows is None or len(self.rows) &lt;= self.rows_max
+
+    @JsonValidator(f&#34;each row cannot exceed {columns_max} cells&#34;)
+    def _validate_cells_length(self):
+        return self.rows is None or all(len(row) &lt;= self.columns_max for row in self.rows)</code></pre>
 </details>
 <div class="desc"><p>Blocks are a series of components that can be combined to create visually rich and compellingly interactive messages.</p>
 <p><a href="https://docs.slack.dev/reference/block-kit/blocks">https://docs.slack.dev/reference/block-kit/blocks</a></p>
@@ -8525,6 +10130,14 @@ If a message is updated, use a new block_id.</dd>
 </ul>
 <h3>Class variables</h3>
 <dl>
+<dt id="slack_sdk.models.blocks.TableBlock.columns_max"><code class="name">var <span class="ident">columns_max</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.TableBlock.rows_max"><code class="name">var <span class="ident">rows_max</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
 <dt id="slack_sdk.models.blocks.TableBlock.type"><code class="name">var <span class="ident">type</span></code></dt>
 <dd>
 <div class="desc"><p>The type of the None singleton.</p></div>
@@ -8648,7 +10261,7 @@ Defaults to false if not defined.</dd>
 </dd>
 <dt id="slack_sdk.models.blocks.TaskCardBlock"><code class="flex name class">
 <span>class <span class="ident">TaskCardBlock</span></span>
-<span>(</span><span>*,<br>task_id: str,<br>title: str,<br>details: <a title="slack_sdk.models.blocks.blocks.RichTextBlock" href="blocks.html#slack_sdk.models.blocks.blocks.RichTextBlock">RichTextBlock</a> | dict | None = None,<br>output: <a title="slack_sdk.models.blocks.blocks.RichTextBlock" href="blocks.html#slack_sdk.models.blocks.blocks.RichTextBlock">RichTextBlock</a> | dict | None = None,<br>sources: Sequence[<a title="slack_sdk.models.blocks.block_elements.UrlSourceElement" href="block_elements.html#slack_sdk.models.blocks.block_elements.UrlSourceElement">UrlSourceElement</a> | dict] | None = None,<br>status: str,<br>block_id: str | None = None,<br>**others: dict)</span>
+<span>(</span><span>*,<br>task_id: str,<br>title: str,<br>details: <a title="slack_sdk.models.blocks.blocks.RichTextBlock" href="blocks.html#slack_sdk.models.blocks.blocks.RichTextBlock">RichTextBlock</a> | dict | None = None,<br>output: <a title="slack_sdk.models.blocks.blocks.RichTextBlock" href="blocks.html#slack_sdk.models.blocks.blocks.RichTextBlock">RichTextBlock</a> | dict | None = None,<br>sources: Sequence[<a title="slack_sdk.models.blocks.block_elements.UrlSourceElement" href="block_elements.html#slack_sdk.models.blocks.block_elements.UrlSourceElement">UrlSourceElement</a> | dict] | None = None,<br>status: str,<br>block_id: str | None = None,<br>icon: Dict[str, Any] | <a title="slack_sdk.models.blocks.basic_components.SlackIconObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.SlackIconObject">SlackIconObject</a> | None = None,<br>**others: dict)</span>
 </code></dt>
 <dd>
 <details class="source">
@@ -8668,6 +10281,7 @@ Defaults to false if not defined.</dd>
                 &#34;output&#34;,
                 &#34;sources&#34;,
                 &#34;status&#34;,
+                &#34;icon&#34;,
             }
         )
 
@@ -8681,6 +10295,7 @@ Defaults to false if not defined.</dd>
         sources: Optional[Sequence[Union[UrlSourceElement, dict]]] = None,
         status: str,  # pending, in_progress, complete, error
         block_id: Optional[str] = None,
+        icon: Optional[Union[Dict[str, Any], SlackIconObject]] = None,
         **others: dict,
     ):
         &#34;&#34;&#34;Displays a single task, representing a single action.
@@ -8698,6 +10313,7 @@ Defaults to false if not defined.</dd>
             output: Output of the task in the form of a single &#34;rich_text&#34; entity.
             sources: Array of URL source elements used to generate a response.
             status: The state of a task. Either &#34;pending&#34;, &#34;in_progress&#34;, &#34;complete&#34;, or &#34;error&#34;.
+            icon: Icon associated with the task.
         &#34;&#34;&#34;
         super().__init__(type=self.type, block_id=block_id)
         show_unknown_key_warning(self, others)
@@ -8708,6 +10324,7 @@ Defaults to false if not defined.</dd>
         self.output = output
         self.sources = sources
         self.status = status
+        self.icon = SlackIconObject(**icon) if isinstance(icon, dict) else icon
 
     @JsonValidator(&#34;status must be an expected value (pending, in_progress, complete, or error)&#34;)
     def _validate_rows(self):
@@ -8737,6 +10354,8 @@ If a message is updated, use a new block_id.</dd>
 <dd>Array of URL source elements used to generate a response.</dd>
 <dt><strong><code>status</code></strong></dt>
 <dd>The state of a task. Either "pending", "in_progress", "complete", or "error".</dd>
+<dt><strong><code>icon</code></strong></dt>
+<dd>Icon associated with the task.</dd>
 </dl></div>
 <h3>Ancestors</h3>
 <ul class="hlist">
@@ -8769,6 +10388,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
             &#34;output&#34;,
             &#34;sources&#34;,
             &#34;status&#34;,
+            &#34;icon&#34;,
         }
     )</code></pre>
 </details>
@@ -9638,7 +11258,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 
     @JsonValidator(&#34;title attribute must be specified&#34;)
     def _validate_title(self):
-        return self.title is not None
+        return bool(self.title)
 
     @JsonValidator(f&#34;title attribute cannot exceed {title_max_length} characters&#34;)
     def _validate_title_length(self):
@@ -9946,11 +11566,62 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 </li>
 <li>
 <h4><code><a title="slack_sdk.models.blocks.DataTableBlock" href="#slack_sdk.models.blocks.DataTableBlock">DataTableBlock</a></code></h4>
-<ul class="">
+<ul class="two-column">
 <li><code><a title="slack_sdk.models.blocks.DataTableBlock.attributes" href="#slack_sdk.models.blocks.DataTableBlock.attributes">attributes</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.DataTableBlock.columns_max" href="#slack_sdk.models.blocks.DataTableBlock.columns_max">columns_max</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.DataTableBlock.columns_min" href="#slack_sdk.models.blocks.DataTableBlock.columns_min">columns_min</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.DataTableBlock.page_size_max" href="#slack_sdk.models.blocks.DataTableBlock.page_size_max">page_size_max</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.DataTableBlock.page_size_min" href="#slack_sdk.models.blocks.DataTableBlock.page_size_min">page_size_min</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.DataTableBlock.rows_max" href="#slack_sdk.models.blocks.DataTableBlock.rows_max">rows_max</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.DataTableBlock.rows_min" href="#slack_sdk.models.blocks.DataTableBlock.rows_min">rows_min</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.DataTableBlock.type" href="#slack_sdk.models.blocks.DataTableBlock.type">type</a></code></li>
+</ul>
+</li>
+<li>
+<h4><code><a title="slack_sdk.models.blocks.DataVisualizationAxisConfig" href="#slack_sdk.models.blocks.DataVisualizationAxisConfig">DataVisualizationAxisConfig</a></code></h4>
+<ul class="">
+<li><code><a title="slack_sdk.models.blocks.DataVisualizationAxisConfig.attributes" href="#slack_sdk.models.blocks.DataVisualizationAxisConfig.attributes">attributes</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.DataVisualizationAxisConfig.category_max_length" href="#slack_sdk.models.blocks.DataVisualizationAxisConfig.category_max_length">category_max_length</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.DataVisualizationAxisConfig.label_max_length" href="#slack_sdk.models.blocks.DataVisualizationAxisConfig.label_max_length">label_max_length</a></code></li>
+</ul>
+</li>
+<li>
+<h4><code><a title="slack_sdk.models.blocks.DataVisualizationBlock" href="#slack_sdk.models.blocks.DataVisualizationBlock">DataVisualizationBlock</a></code></h4>
+<ul class="">
+<li><code><a title="slack_sdk.models.blocks.DataVisualizationBlock.attributes" href="#slack_sdk.models.blocks.DataVisualizationBlock.attributes">attributes</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.DataVisualizationBlock.title_max_length" href="#slack_sdk.models.blocks.DataVisualizationBlock.title_max_length">title_max_length</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.DataVisualizationBlock.type" href="#slack_sdk.models.blocks.DataVisualizationBlock.type">type</a></code></li>
+</ul>
+</li>
+<li>
+<h4><code><a title="slack_sdk.models.blocks.DataVisualizationChart" href="#slack_sdk.models.blocks.DataVisualizationChart">DataVisualizationChart</a></code></h4>
+<ul class="">
+<li><code><a title="slack_sdk.models.blocks.DataVisualizationChart.attributes" href="#slack_sdk.models.blocks.DataVisualizationChart.attributes">attributes</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.DataVisualizationChart.segments_max_length" href="#slack_sdk.models.blocks.DataVisualizationChart.segments_max_length">segments_max_length</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.DataVisualizationChart.series_max_length" href="#slack_sdk.models.blocks.DataVisualizationChart.series_max_length">series_max_length</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.DataVisualizationChart.valid_types" href="#slack_sdk.models.blocks.DataVisualizationChart.valid_types">valid_types</a></code></li>
+</ul>
+</li>
+<li>
+<h4><code><a title="slack_sdk.models.blocks.DataVisualizationDataPoint" href="#slack_sdk.models.blocks.DataVisualizationDataPoint">DataVisualizationDataPoint</a></code></h4>
+<ul class="">
+<li><code><a title="slack_sdk.models.blocks.DataVisualizationDataPoint.attributes" href="#slack_sdk.models.blocks.DataVisualizationDataPoint.attributes">attributes</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.DataVisualizationDataPoint.label_max_length" href="#slack_sdk.models.blocks.DataVisualizationDataPoint.label_max_length">label_max_length</a></code></li>
+</ul>
+</li>
+<li>
+<h4><code><a title="slack_sdk.models.blocks.DataVisualizationSegment" href="#slack_sdk.models.blocks.DataVisualizationSegment">DataVisualizationSegment</a></code></h4>
+<ul class="">
+<li><code><a title="slack_sdk.models.blocks.DataVisualizationSegment.attributes" href="#slack_sdk.models.blocks.DataVisualizationSegment.attributes">attributes</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.DataVisualizationSegment.label_max_length" href="#slack_sdk.models.blocks.DataVisualizationSegment.label_max_length">label_max_length</a></code></li>
+</ul>
+</li>
+<li>
+<h4><code><a title="slack_sdk.models.blocks.DataVisualizationSeries" href="#slack_sdk.models.blocks.DataVisualizationSeries">DataVisualizationSeries</a></code></h4>
+<ul class="">
+<li><code><a title="slack_sdk.models.blocks.DataVisualizationSeries.attributes" href="#slack_sdk.models.blocks.DataVisualizationSeries.attributes">attributes</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.DataVisualizationSeries.data_max_length" href="#slack_sdk.models.blocks.DataVisualizationSeries.data_max_length">data_max_length</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.DataVisualizationSeries.name_max_length" href="#slack_sdk.models.blocks.DataVisualizationSeries.name_max_length">name_max_length</a></code></li>
 </ul>
 </li>
 <li>
@@ -10076,6 +11747,32 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 </ul>
 </li>
 <li>
+<h4><code><a title="slack_sdk.models.blocks.LayoutBlock" href="#slack_sdk.models.blocks.LayoutBlock">LayoutBlock</a></code></h4>
+<ul class="two-column">
+<li><code><a title="slack_sdk.models.blocks.LayoutBlock.attributes" href="#slack_sdk.models.blocks.LayoutBlock.attributes">attributes</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.LayoutBlock.label_max_length" href="#slack_sdk.models.blocks.LayoutBlock.label_max_length">label_max_length</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.LayoutBlock.parse_child" href="#slack_sdk.models.blocks.LayoutBlock.parse_child">parse_child</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.LayoutBlock.rows_max_length" href="#slack_sdk.models.blocks.LayoutBlock.rows_max_length">rows_max_length</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.LayoutBlock.type" href="#slack_sdk.models.blocks.LayoutBlock.type">type</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.LayoutBlock.valid_grid_lines" href="#slack_sdk.models.blocks.LayoutBlock.valid_grid_lines">valid_grid_lines</a></code></li>
+</ul>
+</li>
+<li>
+<h4><code><a title="slack_sdk.models.blocks.LayoutItem" href="#slack_sdk.models.blocks.LayoutItem">LayoutItem</a></code></h4>
+<ul class="">
+<li><code><a title="slack_sdk.models.blocks.LayoutItem.attributes" href="#slack_sdk.models.blocks.LayoutItem.attributes">attributes</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.LayoutItem.valid_horizontal_alignments" href="#slack_sdk.models.blocks.LayoutItem.valid_horizontal_alignments">valid_horizontal_alignments</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.LayoutItem.valid_widths" href="#slack_sdk.models.blocks.LayoutItem.valid_widths">valid_widths</a></code></li>
+</ul>
+</li>
+<li>
+<h4><code><a title="slack_sdk.models.blocks.LayoutRow" href="#slack_sdk.models.blocks.LayoutRow">LayoutRow</a></code></h4>
+<ul class="">
+<li><code><a title="slack_sdk.models.blocks.LayoutRow.attributes" href="#slack_sdk.models.blocks.LayoutRow.attributes">attributes</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.LayoutRow.items_max_length" href="#slack_sdk.models.blocks.LayoutRow.items_max_length">items_max_length</a></code></li>
+</ul>
+</li>
+<li>
 <h4><code><a title="slack_sdk.models.blocks.LinkButtonElement" href="#slack_sdk.models.blocks.LinkButtonElement">LinkButtonElement</a></code></h4>
 </li>
 <li>
@@ -10194,17 +11891,24 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 <li>
 <h4><code><a title="slack_sdk.models.blocks.RichTextElementParts" href="#slack_sdk.models.blocks.RichTextElementParts">RichTextElementParts</a></code></h4>
 <ul class="two-column">
+<li><code><a title="slack_sdk.models.blocks.RichTextElementParts.AttachmentMention" href="#slack_sdk.models.blocks.RichTextElementParts.AttachmentMention">AttachmentMention</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.RichTextElementParts.Broadcast" href="#slack_sdk.models.blocks.RichTextElementParts.Broadcast">Broadcast</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.RichTextElementParts.Canvas" href="#slack_sdk.models.blocks.RichTextElementParts.Canvas">Canvas</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.RichTextElementParts.CanvasMessageUnfurl" href="#slack_sdk.models.blocks.RichTextElementParts.CanvasMessageUnfurl">CanvasMessageUnfurl</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.RichTextElementParts.CanvasUserMention" href="#slack_sdk.models.blocks.RichTextElementParts.CanvasUserMention">CanvasUserMention</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.RichTextElementParts.Channel" href="#slack_sdk.models.blocks.RichTextElementParts.Channel">Channel</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.RichTextElementParts.Color" href="#slack_sdk.models.blocks.RichTextElementParts.Color">Color</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.RichTextElementParts.Date" href="#slack_sdk.models.blocks.RichTextElementParts.Date">Date</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.RichTextElementParts.Emoji" href="#slack_sdk.models.blocks.RichTextElementParts.Emoji">Emoji</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.RichTextElementParts.Link" href="#slack_sdk.models.blocks.RichTextElementParts.Link">Link</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.RichTextElementParts.MessageMention" href="#slack_sdk.models.blocks.RichTextElementParts.MessageMention">MessageMention</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.RichTextElementParts.Team" href="#slack_sdk.models.blocks.RichTextElementParts.Team">Team</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.RichTextElementParts.Text" href="#slack_sdk.models.blocks.RichTextElementParts.Text">Text</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.RichTextElementParts.TextStyle" href="#slack_sdk.models.blocks.RichTextElementParts.TextStyle">TextStyle</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.RichTextElementParts.User" href="#slack_sdk.models.blocks.RichTextElementParts.User">User</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.RichTextElementParts.UserGroup" href="#slack_sdk.models.blocks.RichTextElementParts.UserGroup">UserGroup</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.RichTextElementParts.WorkObjectMention" href="#slack_sdk.models.blocks.RichTextElementParts.WorkObjectMention">WorkObjectMention</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.RichTextElementParts.WorkflowMention" href="#slack_sdk.models.blocks.RichTextElementParts.WorkflowMention">WorkflowMention</a></code></li>
 </ul>
 </li>
 <li>
@@ -10261,6 +11965,13 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 </ul>
 </li>
 <li>
+<h4><code><a title="slack_sdk.models.blocks.SlackIconObject" href="#slack_sdk.models.blocks.SlackIconObject">SlackIconObject</a></code></h4>
+<ul class="">
+<li><code><a title="slack_sdk.models.blocks.SlackIconObject.attributes" href="#slack_sdk.models.blocks.SlackIconObject.attributes">attributes</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.SlackIconObject.type" href="#slack_sdk.models.blocks.SlackIconObject.type">type</a></code></li>
+</ul>
+</li>
+<li>
 <h4><code><a title="slack_sdk.models.blocks.StaticMultiSelectElement" href="#slack_sdk.models.blocks.StaticMultiSelectElement">StaticMultiSelectElement</a></code></h4>
 <ul class="">
 <li><code><a title="slack_sdk.models.blocks.StaticMultiSelectElement.attributes" href="#slack_sdk.models.blocks.StaticMultiSelectElement.attributes">attributes</a></code></li>
@@ -10282,6 +11993,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 <h4><code><a title="slack_sdk.models.blocks.TableBlock" href="#slack_sdk.models.blocks.TableBlock">TableBlock</a></code></h4>
 <ul class="">
 <li><code><a title="slack_sdk.models.blocks.TableBlock.attributes" href="#slack_sdk.models.blocks.TableBlock.attributes">attributes</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.TableBlock.columns_max" href="#slack_sdk.models.blocks.TableBlock.columns_max">columns_max</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.TableBlock.rows_max" href="#slack_sdk.models.blocks.TableBlock.rows_max">rows_max</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.TableBlock.type" href="#slack_sdk.models.blocks.TableBlock.type">type</a></code></li>
 </ul>
 </li>
