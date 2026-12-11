@@ -140,6 +140,11 @@ class TestWebClient(unittest.TestCase):
         response = self.client.apps_connectManager(app_id="A12345")
         self.assertEqual({"app_id": "A12345"}, response.req_args["params"])
 
+    def test_apps_disconnectManager(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.apps_disconnectManager(app_id="A12345")
+        self.assertEqual({"app_id": "A12345"}, response.req_args["params"])
+
     def test_bookmarks_list_include_folders(self):
         self.client.token = "xoxb-coverage"
         response = self.client.bookmarks_list(channel_id="C123")
