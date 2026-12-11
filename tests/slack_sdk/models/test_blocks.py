@@ -1634,6 +1634,83 @@ class RichTextBlockTests(unittest.TestCase):
         self.assertIsNotNone(block_dict["elements"][2].get("elements"))
         self.assertIsNotNone(block_dict["elements"][3].get("elements"))
 
+    def test_work_object_mention_element(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [
+                        {
+                            "type": "work_object_mention",
+                            "entity_id": "E123ABC456",
+                            "app_id": "A123ABC456",
+                            "text": "Work object",
+                            "url": "https://example.com/work-object",
+                        }
+                    ],
+                }
+            ],
+        }
+        self.assertDictEqual(input, RichTextBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(Block.parse(input).elements[0].elements[0], RichTextElementParts.WorkObjectMention)
+
+    def test_work_object_mention_element_all_fields(self):
+        input = {
+            "type": "work_object_mention",
+            "entity_id": "E123ABC456",
+            "app_id": "A123ABC456",
+            "text": "Work object",
+            "url": "https://example.com/work-object",
+            "icon_url": "https://example.com/icon.png",
+            "full_size_preview_enabled": True,
+            "product_name": "Example Product",
+            "style": {"bold": True, "highlight": True, "unlink": True},
+        }
+        self.assertDictEqual(input, RichTextElementParts.WorkObjectMention(**input).to_dict())
+
+    def test_work_object_mention_element_validation(self):
+        for element, message in [
+            (
+                RichTextElementParts.WorkObjectMention(
+                    entity_id="", app_id="A123ABC456", text="Work object", url="https://example.com/work-object"
+                ),
+                "entity_id attribute must be specified",
+            ),
+            (
+                RichTextElementParts.WorkObjectMention(
+                    entity_id="E123ABC456", app_id="", text="Work object", url="https://example.com/work-object"
+                ),
+                "app_id attribute must be specified",
+            ),
+            (
+                RichTextElementParts.WorkObjectMention(
+                    entity_id="E123ABC456", app_id="A123ABC456", text="", url="https://example.com/work-object"
+                ),
+                "text attribute must be specified",
+            ),
+            (
+                RichTextElementParts.WorkObjectMention(
+                    entity_id="E123ABC456", app_id="A123ABC456", text="Work object", url=""
+                ),
+                "url attribute must be specified",
+            ),
+            (
+                RichTextElementParts.WorkObjectMention(
+                    entity_id="E123ABC456",
+                    app_id="A123ABC456",
+                    text="Work object",
+                    url="https://example.com/work-object",
+                    style={"code": True},
+                ),
+                "style attribute cannot set code on a work_object_mention element",
+            ),
+        ]:
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
+                    element.to_dict()
+
 
 class ActionCellObjectTests(unittest.TestCase):
     def test_document(self):
