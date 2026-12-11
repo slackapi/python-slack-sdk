@@ -1368,6 +1368,50 @@ class RichTextBlockTests(unittest.TestCase):
         self.assertIsInstance(block.elements[3].elements[0], RichTextSectionElement)
         self.assertIsInstance(block.elements[3].elements[0].elements[0], RichTextElementParts.Text)
 
+    def test_attachment_mention_element_all_fields(self):
+        input = {
+            "type": "attachment_mention",
+            "url": "https://example.com/attachment",
+            "text": "Fallback text",
+            "app_id": "A0123456789",
+            "entity_id": "E0123456789",
+            "icon_url": "https://example.com/icon.png",
+            "channel_id": "C0123456789",
+            "ts": "1234567890.123456",
+            "full_size_preview_enabled": True,
+            "icon_name": "sf-account",
+            "reference_object_type": "record",
+            "product_name": "Salesforce",
+            "style": {"bold": True},
+        }
+        self.assertDictEqual(input, RichTextElementParts.AttachmentMention(**input).to_dict())
+
+    def test_attachment_mention_element(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [{"type": "attachment_mention", "url": "https://example.com/attachment"}],
+                }
+            ],
+        }
+        block = RichTextBlock(**input)
+        self.assertDictEqual(input, block.to_dict())
+        self.assertIsInstance(block.elements[0].elements[0], RichTextElementParts.AttachmentMention)
+
+    def test_attachment_mention_element_validation(self):
+        for element, message in [
+            (RichTextElementParts.AttachmentMention(url=""), "url attribute must be specified"),
+            (
+                RichTextElementParts.AttachmentMention(url="https://example.com/attachment", style={"code": True}),
+                "style attribute cannot set code on an attachment_mention element",
+            ),
+        ]:
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
+                    element.to_dict()
+
     def test_canvas_element(self):
         input = {
             "type": "rich_text",
