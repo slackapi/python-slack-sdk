@@ -2783,6 +2783,71 @@ class WebClient(BaseClient):
             kwargs.update({"team_ids": team_ids})
         return self.api_call("apps.managed.teamAccess.revoke", params=kwargs)
 
+    def apps_managedInstall(
+        self,
+        *,
+        app_id: str,
+        team_id: Optional[str] = None,
+        team_ids: Optional[Union[str, Sequence[str]]] = None,
+        exclude_future_workspaces: Optional[bool] = None,
+        bot_scopes: Optional[Union[str, Sequence[str]]] = None,
+        user_scopes: Optional[Union[str, Sequence[str]]] = None,
+        request_approval: Optional[bool] = None,
+        approval_request_reason: Optional[str] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """Install a managed app on behalf of a manager app.
+
+        https://docs.slack.dev/reference/methods/apps.managedInstall
+
+        Args:
+            team_id: When called with an org token, one can specify a single workspace within that org to create a grant on,
+                or provide the enterprise ID to grant to all workspaces. Mutually exclusive with `team_ids`. This field will
+                be ignored if the API call is sent using a workspace-level token.
+            team_ids: When called with an org token, the workspaces within that org to create grants on. Workspace IDs only:
+                unlike `team_id`, an enterprise ID is rejected, so this argument can never fan the install out to the whole
+                org and never marks the app for future workspaces. Mutually exclusive with `team_id`. Ignored if the API call
+                is sent using a workspace-level token.
+            exclude_future_workspaces: Only applies when the install grants the app to every workspace in the org (an org
+                token with no `team_id`, or the enterprise ID passed as `team_id`). By default such an install also marks the
+                app to be granted automatically on workspaces created later. Set to `true` to grant only the workspaces that
+                exist now, leaving later ones to a subsequent `apps.managedInstall` call. Ignored when `team_id` names a
+                single workspace or when `team_ids` is used, neither of which grants future workspaces.
+            bot_scopes: List of bot scopes to request for the managed app. Must be a subset of the app's configured bot
+                scopes. Defaults to all configured bot scopes if omitted.
+            user_scopes: List of user scopes to request for the managed app, for a user token issued to the calling user.
+                Must be a subset of the app's configured user scopes. Defaults to all configured user scopes if omitted. Only
+                for manager apps enabled for user scopes, and only with a user token: rejected with
+                `user_scopes_not_allowed_for_bot_token` on a bot token.
+            request_approval: Set to `true` to file an admin approval request for the calling user when the install would
+                return `app_approval_request_eligible`; returns `app_approval_request_pending` with `request_id` instead.
+                Scope and app errors are checked first. User tokens only.
+            approval_request_reason: Reason shown to admins on the request filed by `request_approval`. Plain text: `<` and
+                `>` are rejected. Defaults to one naming the manager app and the user.
+        """
+        kwargs.update(
+            {
+                "app_id": app_id,
+                "team_id": team_id,
+                "exclude_future_workspaces": exclude_future_workspaces,
+                "request_approval": request_approval,
+                "approval_request_reason": approval_request_reason,
+            }
+        )
+        if isinstance(team_ids, (list, tuple)):
+            kwargs.update({"team_ids": ",".join(team_ids)})
+        else:
+            kwargs.update({"team_ids": team_ids})
+        if isinstance(bot_scopes, (list, tuple)):
+            kwargs.update({"bot_scopes": ",".join(bot_scopes)})
+        else:
+            kwargs.update({"bot_scopes": bot_scopes})
+        if isinstance(user_scopes, (list, tuple)):
+            kwargs.update({"user_scopes": ",".join(user_scopes)})
+        else:
+            kwargs.update({"user_scopes": user_scopes})
+        return self.api_call("apps.managedInstall", params=kwargs)
+
     def apps_uninstall(
         self,
         *,
