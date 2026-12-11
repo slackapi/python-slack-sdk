@@ -340,6 +340,489 @@ def title_length(self) -&gt; bool:
 </li>
 </ul>
 </dd>
+<dt id="slack_sdk.models.blocks.basic_components.DataVisualizationAxisConfig"><code class="flex name class">
+<span>class <span class="ident">DataVisualizationAxisConfig</span></span>
+<span>(</span><span>*,<br>categories: Sequence[str],<br>x_label: str | None = None,<br>y_label: str | None = None,<br>**others: dict)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">class DataVisualizationAxisConfig(JsonObject):
+    &#34;&#34;&#34;Axis configuration for a bar, area, or line chart in a data visualization block.&#34;&#34;&#34;
+
+    attributes = {&#34;categories&#34;, &#34;x_label&#34;, &#34;y_label&#34;}
+    category_max_length = 20
+    label_max_length = 50
+
+    def __init__(
+        self,
+        *,
+        categories: Sequence[str],
+        x_label: Optional[str] = None,
+        y_label: Optional[str] = None,
+        **others: dict,
+    ):
+        &#34;&#34;&#34;X-axis categories and axis titles.
+
+        https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block
+
+        Args:
+            categories (required): Category labels for the x-axis. Defines valid labels and their left-to-right
+                display order. Each category label has a maximum of 20 characters.
+            x_label: Descriptive title displayed below the x-axis (e.g., &#34;Time of Day&#34;). Maximum of 50 characters.
+            y_label: Descriptive title displayed beside the y-axis (e.g., &#34;Latency (ms)&#34;). Maximum of 50 characters.
+        &#34;&#34;&#34;
+        show_unknown_key_warning(self, others)
+        self.categories = categories
+        self.x_label = x_label
+        self.y_label = y_label
+
+    @JsonValidator(f&#34;categories attribute cannot exceed {category_max_length} characters each&#34;)
+    def _validate_categories_length(self):
+        return all(len(c) &lt;= self.category_max_length for c in self.categories)
+
+    @JsonValidator(f&#34;x_label attribute cannot exceed {label_max_length} characters&#34;)
+    def _validate_x_label_length(self):
+        return self.x_label is None or len(self.x_label) &lt;= self.label_max_length
+
+    @JsonValidator(f&#34;y_label attribute cannot exceed {label_max_length} characters&#34;)
+    def _validate_y_label_length(self):
+        return self.y_label is None or len(self.y_label) &lt;= self.label_max_length</code></pre>
+</details>
+<div class="desc"><p>Axis configuration for a bar, area, or line chart in a data visualization block.</p>
+<p>X-axis categories and axis titles.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block">https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>categories</code></strong> :&ensp;<code>required</code></dt>
+<dd>Category labels for the x-axis. Defines valid labels and their left-to-right
+display order. Each category label has a maximum of 20 characters.</dd>
+<dt><strong><code>x_label</code></strong></dt>
+<dd>Descriptive title displayed below the x-axis (e.g., "Time of Day"). Maximum of 50 characters.</dd>
+<dt><strong><code>y_label</code></strong></dt>
+<dd>Descriptive title displayed beside the y-axis (e.g., "Latency (ms)"). Maximum of 50 characters.</dd>
+</dl></div>
+<h3>Ancestors</h3>
+<ul class="hlist">
+<li><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></li>
+<li><a title="slack_sdk.models.basic_objects.BaseObject" href="../basic_objects.html#slack_sdk.models.basic_objects.BaseObject">BaseObject</a></li>
+</ul>
+<h3>Class variables</h3>
+<dl>
+<dt id="slack_sdk.models.blocks.basic_components.DataVisualizationAxisConfig.attributes"><code class="name">var <span class="ident">attributes</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.basic_components.DataVisualizationAxisConfig.category_max_length"><code class="name">var <span class="ident">category_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.basic_components.DataVisualizationAxisConfig.label_max_length"><code class="name">var <span class="ident">label_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+</dl>
+<h3>Inherited members</h3>
+<ul class="hlist">
+<li><code><b><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></b></code>:
+<ul class="hlist">
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes">get_non_null_attributes</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.to_dict" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.to_dict">to_dict</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.validate_json" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.validate_json">validate_json</a></code></li>
+</ul>
+</li>
+</ul>
+</dd>
+<dt id="slack_sdk.models.blocks.basic_components.DataVisualizationChart"><code class="flex name class">
+<span>class <span class="ident">DataVisualizationChart</span></span>
+<span>(</span><span>*,<br>type: str,<br>segments: Sequence[Dict[str, Any] | <a title="slack_sdk.models.blocks.basic_components.DataVisualizationSegment" href="#slack_sdk.models.blocks.basic_components.DataVisualizationSegment">DataVisualizationSegment</a>] | None = None,<br>series: Sequence[Dict[str, Any] | <a title="slack_sdk.models.blocks.basic_components.DataVisualizationSeries" href="#slack_sdk.models.blocks.basic_components.DataVisualizationSeries">DataVisualizationSeries</a>] | None = None,<br>axis_config: Dict[str, Any] | <a title="slack_sdk.models.blocks.basic_components.DataVisualizationAxisConfig" href="#slack_sdk.models.blocks.basic_components.DataVisualizationAxisConfig">DataVisualizationAxisConfig</a> | None = None,<br>**others: dict)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">class DataVisualizationChart(JsonObject):
+    &#34;&#34;&#34;Chart for a data visualization block.&#34;&#34;&#34;
+
+    attributes = {&#34;type&#34;, &#34;segments&#34;, &#34;series&#34;, &#34;axis_config&#34;}
+    valid_types = {&#34;pie&#34;, &#34;bar&#34;, &#34;area&#34;, &#34;line&#34;}
+    segments_max_length = 12
+    series_max_length = 12
+
+    def __init__(
+        self,
+        *,
+        type: str,
+        segments: Optional[Sequence[Union[Dict[str, Any], &#34;DataVisualizationSegment&#34;]]] = None,
+        series: Optional[Sequence[Union[Dict[str, Any], &#34;DataVisualizationSeries&#34;]]] = None,
+        axis_config: Optional[Union[Dict[str, Any], &#34;DataVisualizationAxisConfig&#34;]] = None,
+        **others: dict,
+    ):
+        &#34;&#34;&#34;The chart-specific payload. Must be one of the following: pie, bar, area, or line.
+
+        https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block
+
+        Args:
+            type (required): The type of chart: pie, bar, area, or line.
+            segments: Labeled slices that make up the pie. Min 1, max 12. Required for a pie chart.
+            series: Series to plot as bar groups, filled areas, or lines. Min 1, max 12.
+                Required for a bar, area, or line chart.
+            axis_config: X-axis categories and axis titles. Required for a bar, area, or line chart.
+        &#34;&#34;&#34;
+        show_unknown_key_warning(self, others)
+        self.type = type
+        self.segments = (
+            [DataVisualizationSegment(**s) if isinstance(s, dict) else s for s in segments] if segments is not None else None
+        )
+        self.series = (
+            [DataVisualizationSeries(**s) if isinstance(s, dict) else s for s in series] if series is not None else None
+        )
+        self.axis_config = DataVisualizationAxisConfig(**axis_config) if isinstance(axis_config, dict) else axis_config
+
+    @JsonValidator(&#34;type must be a valid value (pie, bar, area, line)&#34;)
+    def _validate_type(self):
+        return self.type in self.valid_types
+
+    @JsonValidator(f&#34;a pie chart requires 1 to {segments_max_length} segments&#34;)
+    def _validate_segments(self):
+        if self.type != &#34;pie&#34;:
+            return True
+        return self.segments is not None and 1 &lt;= len(self.segments) &lt;= self.segments_max_length
+
+    @JsonValidator(f&#34;a bar, area, or line chart requires 1 to {series_max_length} series&#34;)
+    def _validate_series(self):
+        if self.type == &#34;pie&#34;:
+            return True
+        return self.series is not None and 1 &lt;= len(self.series) &lt;= self.series_max_length
+
+    @JsonValidator(&#34;a bar, area, or line chart requires axis_config&#34;)
+    def _validate_axis_config(self):
+        return self.type == &#34;pie&#34; or self.axis_config is not None
+
+    @JsonValidator(&#34;series names must be unique&#34;)
+    def _validate_series_names_unique(self):
+        names = [s.name for s in self.series or []]
+        return len(names) == len(set(names))
+
+    @JsonValidator(&#34;each series must have exactly one data point for every axis_config category&#34;)
+    def _validate_series_labels_match_categories(self):
+        if not self.series or self.axis_config is None:
+            return True
+        categories = list(self.axis_config.categories)
+        return all(sorted(d.label for d in s.data) == sorted(categories) for s in self.series)</code></pre>
+</details>
+<div class="desc"><p>Chart for a data visualization block.</p>
+<p>The chart-specific payload. Must be one of the following: pie, bar, area, or line.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block">https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>type</code></strong> :&ensp;<code>required</code></dt>
+<dd>The type of chart: pie, bar, area, or line.</dd>
+<dt><strong><code>segments</code></strong></dt>
+<dd>Labeled slices that make up the pie. Min 1, max 12. Required for a pie chart.</dd>
+<dt><strong><code>series</code></strong></dt>
+<dd>Series to plot as bar groups, filled areas, or lines. Min 1, max 12.
+Required for a bar, area, or line chart.</dd>
+<dt><strong><code>axis_config</code></strong></dt>
+<dd>X-axis categories and axis titles. Required for a bar, area, or line chart.</dd>
+</dl></div>
+<h3>Ancestors</h3>
+<ul class="hlist">
+<li><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></li>
+<li><a title="slack_sdk.models.basic_objects.BaseObject" href="../basic_objects.html#slack_sdk.models.basic_objects.BaseObject">BaseObject</a></li>
+</ul>
+<h3>Class variables</h3>
+<dl>
+<dt id="slack_sdk.models.blocks.basic_components.DataVisualizationChart.attributes"><code class="name">var <span class="ident">attributes</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.basic_components.DataVisualizationChart.segments_max_length"><code class="name">var <span class="ident">segments_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.basic_components.DataVisualizationChart.series_max_length"><code class="name">var <span class="ident">series_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.basic_components.DataVisualizationChart.valid_types"><code class="name">var <span class="ident">valid_types</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+</dl>
+<h3>Inherited members</h3>
+<ul class="hlist">
+<li><code><b><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></b></code>:
+<ul class="hlist">
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes">get_non_null_attributes</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.to_dict" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.to_dict">to_dict</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.validate_json" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.validate_json">validate_json</a></code></li>
+</ul>
+</li>
+</ul>
+</dd>
+<dt id="slack_sdk.models.blocks.basic_components.DataVisualizationDataPoint"><code class="flex name class">
+<span>class <span class="ident">DataVisualizationDataPoint</span></span>
+<span>(</span><span>*, label: str, value: int | float, **others: dict)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">class DataVisualizationDataPoint(JsonObject):
+    &#34;&#34;&#34;Data point in a data series of a data visualization block.&#34;&#34;&#34;
+
+    attributes = {&#34;label&#34;, &#34;value&#34;}
+    label_max_length = 20
+
+    def __init__(self, *, label: str, value: Union[int, float], **others: dict):
+        &#34;&#34;&#34;A single data point of a data series.
+
+        https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block
+
+        Args:
+            label (required): The x-axis category this point belongs to. Must match one of the values in
+                axis_config.categories. Maximum of 20 characters.
+            value (required): Numeric y-axis value. Negative values are permitted.
+        &#34;&#34;&#34;
+        show_unknown_key_warning(self, others)
+        self.label = label
+        self.value = value
+
+    @JsonValidator(&#34;label attribute must be specified&#34;)
+    def _validate_label(self):
+        return bool(self.label)
+
+    @JsonValidator(f&#34;label attribute cannot exceed {label_max_length} characters&#34;)
+    def _validate_label_length(self):
+        return self.label is None or len(self.label) &lt;= self.label_max_length
+
+    @JsonValidator(&#34;value attribute must be specified&#34;)
+    def _validate_value_specified(self):
+        return self.value is not None</code></pre>
+</details>
+<div class="desc"><p>Data point in a data series of a data visualization block.</p>
+<p>A single data point of a data series.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block">https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>label</code></strong> :&ensp;<code>required</code></dt>
+<dd>The x-axis category this point belongs to. Must match one of the values in
+axis_config.categories. Maximum of 20 characters.</dd>
+<dt><strong><code>value</code></strong> :&ensp;<code>required</code></dt>
+<dd>Numeric y-axis value. Negative values are permitted.</dd>
+</dl></div>
+<h3>Ancestors</h3>
+<ul class="hlist">
+<li><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></li>
+<li><a title="slack_sdk.models.basic_objects.BaseObject" href="../basic_objects.html#slack_sdk.models.basic_objects.BaseObject">BaseObject</a></li>
+</ul>
+<h3>Class variables</h3>
+<dl>
+<dt id="slack_sdk.models.blocks.basic_components.DataVisualizationDataPoint.attributes"><code class="name">var <span class="ident">attributes</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.basic_components.DataVisualizationDataPoint.label_max_length"><code class="name">var <span class="ident">label_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+</dl>
+<h3>Inherited members</h3>
+<ul class="hlist">
+<li><code><b><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></b></code>:
+<ul class="hlist">
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes">get_non_null_attributes</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.to_dict" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.to_dict">to_dict</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.validate_json" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.validate_json">validate_json</a></code></li>
+</ul>
+</li>
+</ul>
+</dd>
+<dt id="slack_sdk.models.blocks.basic_components.DataVisualizationSegment"><code class="flex name class">
+<span>class <span class="ident">DataVisualizationSegment</span></span>
+<span>(</span><span>*, label: str, value: int | float, **others: dict)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">class DataVisualizationSegment(JsonObject):
+    &#34;&#34;&#34;Segment of a pie chart in a data visualization block.&#34;&#34;&#34;
+
+    attributes = {&#34;label&#34;, &#34;value&#34;}
+    label_max_length = 20
+
+    def __init__(self, *, label: str, value: Union[int, float], **others: dict):
+        &#34;&#34;&#34;A single labeled slice of a pie chart.
+
+        https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block
+
+        Args:
+            label (required): Display name for this slice, shown in the legend and on hover. Maximum of 20 characters.
+            value (required): Numeric weight of this slice. Must be greater than 0. Rendered percentage is the value
+                divided by the sum of all segment values.
+        &#34;&#34;&#34;
+        show_unknown_key_warning(self, others)
+        self.label = label
+        self.value = value
+
+    @JsonValidator(&#34;label attribute must be specified&#34;)
+    def _validate_label(self):
+        return bool(self.label)
+
+    @JsonValidator(f&#34;label attribute cannot exceed {label_max_length} characters&#34;)
+    def _validate_label_length(self):
+        return self.label is None or len(self.label) &lt;= self.label_max_length
+
+    @JsonValidator(&#34;value attribute must be specified&#34;)
+    def _validate_value_specified(self):
+        return self.value is not None
+
+    @JsonValidator(&#34;value attribute must be greater than 0&#34;)
+    def _validate_value(self):
+        return self.value is None or self.value &gt; 0</code></pre>
+</details>
+<div class="desc"><p>Segment of a pie chart in a data visualization block.</p>
+<p>A single labeled slice of a pie chart.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block">https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>label</code></strong> :&ensp;<code>required</code></dt>
+<dd>Display name for this slice, shown in the legend and on hover. Maximum of 20 characters.</dd>
+<dt><strong><code>value</code></strong> :&ensp;<code>required</code></dt>
+<dd>Numeric weight of this slice. Must be greater than 0. Rendered percentage is the value
+divided by the sum of all segment values.</dd>
+</dl></div>
+<h3>Ancestors</h3>
+<ul class="hlist">
+<li><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></li>
+<li><a title="slack_sdk.models.basic_objects.BaseObject" href="../basic_objects.html#slack_sdk.models.basic_objects.BaseObject">BaseObject</a></li>
+</ul>
+<h3>Class variables</h3>
+<dl>
+<dt id="slack_sdk.models.blocks.basic_components.DataVisualizationSegment.attributes"><code class="name">var <span class="ident">attributes</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.basic_components.DataVisualizationSegment.label_max_length"><code class="name">var <span class="ident">label_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+</dl>
+<h3>Inherited members</h3>
+<ul class="hlist">
+<li><code><b><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></b></code>:
+<ul class="hlist">
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes">get_non_null_attributes</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.to_dict" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.to_dict">to_dict</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.validate_json" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.validate_json">validate_json</a></code></li>
+</ul>
+</li>
+</ul>
+</dd>
+<dt id="slack_sdk.models.blocks.basic_components.DataVisualizationSeries"><code class="flex name class">
+<span>class <span class="ident">DataVisualizationSeries</span></span>
+<span>(</span><span>*,<br>name: str,<br>data: Sequence[Dict[str, Any] | <a title="slack_sdk.models.blocks.basic_components.DataVisualizationDataPoint" href="#slack_sdk.models.blocks.basic_components.DataVisualizationDataPoint">DataVisualizationDataPoint</a>],<br>**others: dict)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">class DataVisualizationSeries(JsonObject):
+    &#34;&#34;&#34;Data series of a bar, area, or line chart in a data visualization block.&#34;&#34;&#34;
+
+    attributes = {&#34;name&#34;, &#34;data&#34;}
+    name_max_length = 20
+    data_max_length = 20
+
+    def __init__(
+        self,
+        *,
+        name: str,
+        data: Sequence[Union[Dict[str, Any], &#34;DataVisualizationDataPoint&#34;]],
+        **others: dict,
+    ):
+        &#34;&#34;&#34;A single data series of a bar, area, or line chart.
+
+        https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block
+
+        Args:
+            name (required): Human-readable identifier displayed in the chart legend. Must be unique across all series
+                in the same chart. Maximum 20 characters.
+            data (required): Ordered data points. Min 1, max 20. Must contain exactly one entry for every label in
+                axis_config.categories.
+        &#34;&#34;&#34;
+        show_unknown_key_warning(self, others)
+        self.name = name
+        self.data = [DataVisualizationDataPoint(**d) if isinstance(d, dict) else d for d in data]
+
+    @JsonValidator(&#34;name attribute must be specified&#34;)
+    def _validate_name(self):
+        return bool(self.name)
+
+    @JsonValidator(f&#34;name attribute cannot exceed {name_max_length} characters&#34;)
+    def _validate_name_length(self):
+        return self.name is None or len(self.name) &lt;= self.name_max_length
+
+    @JsonValidator(f&#34;data attribute must have 1 to {data_max_length} data points&#34;)
+    def _validate_data(self):
+        return 1 &lt;= len(self.data) &lt;= self.data_max_length</code></pre>
+</details>
+<div class="desc"><p>Data series of a bar, area, or line chart in a data visualization block.</p>
+<p>A single data series of a bar, area, or line chart.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block">https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>name</code></strong> :&ensp;<code>required</code></dt>
+<dd>Human-readable identifier displayed in the chart legend. Must be unique across all series
+in the same chart. Maximum 20 characters.</dd>
+<dt><strong><code>data</code></strong> :&ensp;<code>required</code></dt>
+<dd>Ordered data points. Min 1, max 20. Must contain exactly one entry for every label in
+axis_config.categories.</dd>
+</dl></div>
+<h3>Ancestors</h3>
+<ul class="hlist">
+<li><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></li>
+<li><a title="slack_sdk.models.basic_objects.BaseObject" href="../basic_objects.html#slack_sdk.models.basic_objects.BaseObject">BaseObject</a></li>
+</ul>
+<h3>Class variables</h3>
+<dl>
+<dt id="slack_sdk.models.blocks.basic_components.DataVisualizationSeries.attributes"><code class="name">var <span class="ident">attributes</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.basic_components.DataVisualizationSeries.data_max_length"><code class="name">var <span class="ident">data_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.basic_components.DataVisualizationSeries.name_max_length"><code class="name">var <span class="ident">name_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+</dl>
+<h3>Inherited members</h3>
+<ul class="hlist">
+<li><code><b><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></b></code>:
+<ul class="hlist">
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes">get_non_null_attributes</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.to_dict" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.to_dict">to_dict</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.validate_json" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.validate_json">validate_json</a></code></li>
+</ul>
+</li>
+</ul>
+</dd>
 <dt id="slack_sdk.models.blocks.basic_components.DispatchActionConfig"><code class="flex name class">
 <span>class <span class="ident">DispatchActionConfig</span></span>
 <span>(</span><span>*, trigger_actions_on: List[Any] | None = None)</span>
@@ -1583,6 +2066,80 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 </li>
 </ul>
 </dd>
+<dt id="slack_sdk.models.blocks.basic_components.SlackIconObject"><code class="flex name class">
+<span>class <span class="ident">SlackIconObject</span></span>
+<span>(</span><span>*, name: str, **others: dict)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">class SlackIconObject(JsonObject):
+    &#34;&#34;&#34;icon typed object.&#34;&#34;&#34;
+
+    type = &#34;icon&#34;
+    attributes = {&#34;name&#34;, &#34;type&#34;}
+
+    def __init__(self, *, name: str, **others: dict):
+        &#34;&#34;&#34;Defines an object containing Slack icon information to be used in a card block.
+
+        https://docs.slack.dev/reference/block-kit/composition-objects/slack-icon-object
+
+        Args:
+            name (required): One of the following: archive, book, bookmark, bot, bug, calendar, call, caret-left,
+                caret-right, check, clipboard, code, comment, compass, copy, cube, download, edit, email, eye-closed,
+                eye-open, file, flag, folder, gear, globe, heart, help, image, info, key, lightbulb, link, map, mobile,
+                new-window, pin, plus, refine, refresh, rocket, save, screen, share, sparkle, star, star-filled, tag,
+                thumbs-down, thumbs-up, trash, upload, user, warning
+        &#34;&#34;&#34;
+        show_unknown_key_warning(self, others)
+        self.name = name
+
+    @JsonValidator(&#34;name attribute must be specified&#34;)
+    def _validate_name(self):
+        return bool(self.name)</code></pre>
+</details>
+<div class="desc"><p>icon typed object.</p>
+<p>Defines an object containing Slack icon information to be used in a card block.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/composition-objects/slack-icon-object">https://docs.slack.dev/reference/block-kit/composition-objects/slack-icon-object</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>name</code></strong> :&ensp;<code>required</code></dt>
+<dd>One of the following: archive, book, bookmark, bot, bug, calendar, call, caret-left,
+caret-right, check, clipboard, code, comment, compass, copy, cube, download, edit, email, eye-closed,
+eye-open, file, flag, folder, gear, globe, heart, help, image, info, key, lightbulb, link, map, mobile,
+new-window, pin, plus, refine, refresh, rocket, save, screen, share, sparkle, star, star-filled, tag,
+thumbs-down, thumbs-up, trash, upload, user, warning</dd>
+</dl></div>
+<h3>Ancestors</h3>
+<ul class="hlist">
+<li><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></li>
+<li><a title="slack_sdk.models.basic_objects.BaseObject" href="../basic_objects.html#slack_sdk.models.basic_objects.BaseObject">BaseObject</a></li>
+</ul>
+<h3>Class variables</h3>
+<dl>
+<dt id="slack_sdk.models.blocks.basic_components.SlackIconObject.attributes"><code class="name">var <span class="ident">attributes</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.basic_components.SlackIconObject.type"><code class="name">var <span class="ident">type</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+</dl>
+<h3>Inherited members</h3>
+<ul class="hlist">
+<li><code><b><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></b></code>:
+<ul class="hlist">
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes">get_non_null_attributes</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.to_dict" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.to_dict">to_dict</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.validate_json" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.validate_json">validate_json</a></code></li>
+</ul>
+</li>
+</ul>
+</dd>
 <dt id="slack_sdk.models.blocks.basic_components.TableBlockColumnSettings"><code class="flex name class">
 <span>class <span class="ident">TableBlockColumnSettings</span></span>
 <span>(</span><span>*, align: str | None = None, is_wrapped: bool | None = None, **others: dict)</span>
@@ -1934,6 +2491,45 @@ def subtype(self) -&gt; Optional[str]:
 </ul>
 </li>
 <li>
+<h4><code><a title="slack_sdk.models.blocks.basic_components.DataVisualizationAxisConfig" href="#slack_sdk.models.blocks.basic_components.DataVisualizationAxisConfig">DataVisualizationAxisConfig</a></code></h4>
+<ul class="">
+<li><code><a title="slack_sdk.models.blocks.basic_components.DataVisualizationAxisConfig.attributes" href="#slack_sdk.models.blocks.basic_components.DataVisualizationAxisConfig.attributes">attributes</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.basic_components.DataVisualizationAxisConfig.category_max_length" href="#slack_sdk.models.blocks.basic_components.DataVisualizationAxisConfig.category_max_length">category_max_length</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.basic_components.DataVisualizationAxisConfig.label_max_length" href="#slack_sdk.models.blocks.basic_components.DataVisualizationAxisConfig.label_max_length">label_max_length</a></code></li>
+</ul>
+</li>
+<li>
+<h4><code><a title="slack_sdk.models.blocks.basic_components.DataVisualizationChart" href="#slack_sdk.models.blocks.basic_components.DataVisualizationChart">DataVisualizationChart</a></code></h4>
+<ul class="">
+<li><code><a title="slack_sdk.models.blocks.basic_components.DataVisualizationChart.attributes" href="#slack_sdk.models.blocks.basic_components.DataVisualizationChart.attributes">attributes</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.basic_components.DataVisualizationChart.segments_max_length" href="#slack_sdk.models.blocks.basic_components.DataVisualizationChart.segments_max_length">segments_max_length</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.basic_components.DataVisualizationChart.series_max_length" href="#slack_sdk.models.blocks.basic_components.DataVisualizationChart.series_max_length">series_max_length</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.basic_components.DataVisualizationChart.valid_types" href="#slack_sdk.models.blocks.basic_components.DataVisualizationChart.valid_types">valid_types</a></code></li>
+</ul>
+</li>
+<li>
+<h4><code><a title="slack_sdk.models.blocks.basic_components.DataVisualizationDataPoint" href="#slack_sdk.models.blocks.basic_components.DataVisualizationDataPoint">DataVisualizationDataPoint</a></code></h4>
+<ul class="">
+<li><code><a title="slack_sdk.models.blocks.basic_components.DataVisualizationDataPoint.attributes" href="#slack_sdk.models.blocks.basic_components.DataVisualizationDataPoint.attributes">attributes</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.basic_components.DataVisualizationDataPoint.label_max_length" href="#slack_sdk.models.blocks.basic_components.DataVisualizationDataPoint.label_max_length">label_max_length</a></code></li>
+</ul>
+</li>
+<li>
+<h4><code><a title="slack_sdk.models.blocks.basic_components.DataVisualizationSegment" href="#slack_sdk.models.blocks.basic_components.DataVisualizationSegment">DataVisualizationSegment</a></code></h4>
+<ul class="">
+<li><code><a title="slack_sdk.models.blocks.basic_components.DataVisualizationSegment.attributes" href="#slack_sdk.models.blocks.basic_components.DataVisualizationSegment.attributes">attributes</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.basic_components.DataVisualizationSegment.label_max_length" href="#slack_sdk.models.blocks.basic_components.DataVisualizationSegment.label_max_length">label_max_length</a></code></li>
+</ul>
+</li>
+<li>
+<h4><code><a title="slack_sdk.models.blocks.basic_components.DataVisualizationSeries" href="#slack_sdk.models.blocks.basic_components.DataVisualizationSeries">DataVisualizationSeries</a></code></h4>
+<ul class="">
+<li><code><a title="slack_sdk.models.blocks.basic_components.DataVisualizationSeries.attributes" href="#slack_sdk.models.blocks.basic_components.DataVisualizationSeries.attributes">attributes</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.basic_components.DataVisualizationSeries.data_max_length" href="#slack_sdk.models.blocks.basic_components.DataVisualizationSeries.data_max_length">data_max_length</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.basic_components.DataVisualizationSeries.name_max_length" href="#slack_sdk.models.blocks.basic_components.DataVisualizationSeries.name_max_length">name_max_length</a></code></li>
+</ul>
+</li>
+<li>
 <h4><code><a title="slack_sdk.models.blocks.basic_components.DispatchActionConfig" href="#slack_sdk.models.blocks.basic_components.DispatchActionConfig">DispatchActionConfig</a></code></h4>
 <ul class="">
 <li><code><a title="slack_sdk.models.blocks.basic_components.DispatchActionConfig.attributes" href="#slack_sdk.models.blocks.basic_components.DispatchActionConfig.attributes">attributes</a></code></li>
@@ -2014,6 +2610,13 @@ def subtype(self) -&gt; Optional[str]:
 <h4><code><a title="slack_sdk.models.blocks.basic_components.SlackFile" href="#slack_sdk.models.blocks.basic_components.SlackFile">SlackFile</a></code></h4>
 <ul class="">
 <li><code><a title="slack_sdk.models.blocks.basic_components.SlackFile.attributes" href="#slack_sdk.models.blocks.basic_components.SlackFile.attributes">attributes</a></code></li>
+</ul>
+</li>
+<li>
+<h4><code><a title="slack_sdk.models.blocks.basic_components.SlackIconObject" href="#slack_sdk.models.blocks.basic_components.SlackIconObject">SlackIconObject</a></code></h4>
+<ul class="">
+<li><code><a title="slack_sdk.models.blocks.basic_components.SlackIconObject.attributes" href="#slack_sdk.models.blocks.basic_components.SlackIconObject.attributes">attributes</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.basic_components.SlackIconObject.type" href="#slack_sdk.models.blocks.basic_components.SlackIconObject.type">type</a></code></li>
 </ul>
 </li>
 <li>

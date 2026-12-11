@@ -2550,6 +2550,55 @@ el.replaceWith(d);
         kwargs.update({&#34;error&#34;: error})
         return await self.api_call(&#34;api.test&#34;, params=kwargs)
 
+    async def apps_auth_external_delete(
+        self,
+        *,
+        app_id: Optional[str] = None,
+        provider_key: Optional[str] = None,
+        external_token_id: Optional[str] = None,
+        **kwargs,
+    ) -&gt; AsyncSlackResponse:
+        &#34;&#34;&#34;Delete external auth tokens only on the Slack side.
+
+        https://docs.slack.dev/reference/methods/apps.auth.external.delete
+
+        Args:
+            app_id: The id of the app whose tokens you want to delete
+            provider_key: The provider key of the provider whose tokens you want to delete
+            external_token_id: The id of the token that you want to delete
+        &#34;&#34;&#34;
+        kwargs.update(
+            {
+                &#34;app_id&#34;: app_id,
+                &#34;provider_key&#34;: provider_key,
+                &#34;external_token_id&#34;: external_token_id,
+            }
+        )
+        return await self.api_call(&#34;apps.auth.external.delete&#34;, params=kwargs)
+
+    async def apps_auth_external_get(
+        self,
+        *,
+        external_token_id: str,
+        force_refresh: Optional[bool] = None,
+        **kwargs,
+    ) -&gt; AsyncSlackResponse:
+        &#34;&#34;&#34;Get the access token for the provided token ID.
+
+        https://docs.slack.dev/reference/methods/apps.auth.external.get
+
+        Args:
+            external_token_id: The id of the token you want to get the token for
+            force_refresh: Always refresh existing token before returning even when the token has not expired
+        &#34;&#34;&#34;
+        kwargs.update(
+            {
+                &#34;external_token_id&#34;: external_token_id,
+                &#34;force_refresh&#34;: force_refresh,
+            }
+        )
+        return await self.api_call(&#34;apps.auth.external.get&#34;, params=kwargs)
+
     async def apps_connections_open(
         self,
         *,
@@ -5598,6 +5647,53 @@ el.replaceWith(d);
             auth={&#34;client_id&#34;: client_id, &#34;client_secret&#34;: client_secret},
         )
 
+    async def oauth_v2_beginShortTokenRotation(
+        self,
+        *,
+        client_id: str,
+        client_secret: str,
+        token: str,
+        **kwargs,
+    ) -&gt; AsyncSlackResponse:
+        &#34;&#34;&#34;Call this to rotate the secret on an old API token with a short secret.
+
+        Must be paired with a call to oauth.v2.completeShortTokenRotation to confirm the change.
+
+        https://docs.slack.dev/reference/methods/oauth.v2.beginShortTokenRotation
+
+        Args:
+            client_id: Issued when you created your application. Must be the app the token being rotated was issued to.
+            client_secret: Issued when you created your application.
+            token: The xoxp token being rotated.
+        &#34;&#34;&#34;
+        kwargs.update({&#34;client_id&#34;: client_id, &#34;client_secret&#34;: client_secret})
+        return await self.api_call(&#34;oauth.v2.beginShortTokenRotation&#34;, params={&#34;token&#34;: token}, data=kwargs)
+
+    async def oauth_v2_completeShortTokenRotation(
+        self,
+        *,
+        client_id: str,
+        client_secret: str,
+        token: str,
+        new_token: str,
+        **kwargs,
+    ) -&gt; AsyncSlackResponse:
+        &#34;&#34;&#34;Call this to finish rotating the secret on an old API token with a short secret.
+
+        Must be paired with a call to oauth.v2.beginShortTokenRotation to start the process.
+
+        https://docs.slack.dev/reference/methods/oauth.v2.completeShortTokenRotation
+
+        Args:
+            client_id: Issued when you created your application. Must be the app the token being rotated was issued to.
+            client_secret: Issued when you created your application.
+            token: The original short xoxp token being rotated (the one passed to oauth.v2.beginShortTokenRotation).
+              Authenticates the request.
+            new_token: The new xoxp token returned by oauth.v2.beginShortTokenRotation.
+        &#34;&#34;&#34;
+        kwargs.update({&#34;client_id&#34;: client_id, &#34;client_secret&#34;: client_secret, &#34;new_token&#34;: new_token})
+        return await self.api_call(&#34;oauth.v2.completeShortTokenRotation&#34;, params={&#34;token&#34;: token}, data=kwargs)
+
     async def oauth_v2_exchange(
         self,
         *,
@@ -5610,8 +5706,8 @@ el.replaceWith(d);
 
         https://docs.slack.dev/reference/methods/oauth.v2.exchange
         &#34;&#34;&#34;
-        kwargs.update({&#34;client_id&#34;: client_id, &#34;client_secret&#34;: client_secret, &#34;token&#34;: token})
-        return await self.api_call(&#34;oauth.v2.exchange&#34;, params=kwargs)
+        kwargs.update({&#34;client_id&#34;: client_id, &#34;client_secret&#34;: client_secret})
+        return await self.api_call(&#34;oauth.v2.exchange&#34;, params={&#34;token&#34;: token}, data=kwargs)
 
     async def oauth_v2_user_access(
         self,
@@ -6044,6 +6140,36 @@ el.replaceWith(d);
         )
         return await self.api_call(&#34;search.messages&#34;, http_verb=&#34;GET&#34;, params=kwargs)
 
+    async def slackbot_feedback_list(
+        self,
+        *,
+        since: int,
+        until: int,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+        **kwargs,
+    ) -&gt; AsyncSlackResponse:
+        &#34;&#34;&#34;List the feedback people gave Slackbot in this org, newest first. Only the last 30 days are kept.
+
+        https://docs.slack.dev/reference/methods/slackbot.feedback.list
+
+        Args:
+            since: Start of the window in unix seconds, included. Must be within the last 30 days on the first page. Later
+              pages with a `cursor` keep the same `since`.
+            until: End of the window in unix seconds, included.
+            limit: Maximum number of feedback items to return. Must be between 1 and 200 both inclusive.
+            cursor: Set `cursor` to `next_cursor` returned by the previous call to get the next page.
+        &#34;&#34;&#34;
+        kwargs.update(
+            {
+                &#34;since&#34;: since,
+                &#34;until&#34;: until,
+                &#34;limit&#34;: limit,
+                &#34;cursor&#34;: cursor,
+            }
+        )
+        return await self.api_call(&#34;slackbot.feedback.list&#34;, params=kwargs)
+
     async def slackbot_skills_create(
         self,
         *,
@@ -6393,6 +6519,40 @@ el.replaceWith(d);
         &#34;&#34;&#34;
         kwargs.update({&#34;skill_set_id&#34;: skill_set_id, &#34;display_name&#34;: display_name, &#34;description&#34;: description})
         return await self.api_call(&#34;slackbot.skillSets.update&#34;, params=kwargs)
+
+    async def slackbot_traces_list(
+        self,
+        *,
+        since: int,
+        until: int,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+        **kwargs,
+    ) -&gt; AsyncSlackResponse:
+        &#34;&#34;&#34;List Slackbot traces in this org as OTLP JSON, oldest first. Only the last 30 days are kept.
+
+        Traces are loaded once a day, so a trace can take up to a day to show up. When pulling on a schedule, leave a gap
+        of a day or more between `until` and now.
+
+        https://docs.slack.dev/reference/methods/slackbot.traces.list
+
+        Args:
+            since: Start of the window in unix seconds, included. Must be within the last 30 days on the first page. Later
+              pages with a `cursor` keep the same `since`.
+            until: End of the window in unix seconds, included.
+            limit: Maximum number of spans to return. Must be between 1 and 1,000 both inclusive. A trace&#39;s spans can be
+              split across pages; OTel tools join them by `traceId`.
+            cursor: Set `cursor` to `next_cursor` returned by the previous call to get the next page.
+        &#34;&#34;&#34;
+        kwargs.update(
+            {
+                &#34;since&#34;: since,
+                &#34;until&#34;: until,
+                &#34;limit&#34;: limit,
+                &#34;cursor&#34;: cursor,
+            }
+        )
+        return await self.api_call(&#34;slackbot.traces.list&#34;, params=kwargs)
 
     async def slackLists_access_delete(
         self,
@@ -11476,6 +11636,95 @@ stored once. Omit for other permission types.</dd>
 <div class="desc"><p>Checks API calling code.</p>
 <p><a href="https://docs.slack.dev/reference/methods/api.test">https://docs.slack.dev/reference/methods/api.test</a></p></div>
 </dd>
+<dt id="slack_sdk.web.async_client.AsyncWebClient.apps_auth_external_delete"><code class="name flex">
+<span>async def <span class="ident">apps_auth_external_delete</span></span>(<span>self,<br>*,<br>app_id: str | None = None,<br>provider_key: str | None = None,<br>external_token_id: str | None = None,<br>**kwargs) ‑> <a title="slack_sdk.web.async_slack_response.AsyncSlackResponse" href="async_slack_response.html#slack_sdk.web.async_slack_response.AsyncSlackResponse">AsyncSlackResponse</a></span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">async def apps_auth_external_delete(
+    self,
+    *,
+    app_id: Optional[str] = None,
+    provider_key: Optional[str] = None,
+    external_token_id: Optional[str] = None,
+    **kwargs,
+) -&gt; AsyncSlackResponse:
+    &#34;&#34;&#34;Delete external auth tokens only on the Slack side.
+
+    https://docs.slack.dev/reference/methods/apps.auth.external.delete
+
+    Args:
+        app_id: The id of the app whose tokens you want to delete
+        provider_key: The provider key of the provider whose tokens you want to delete
+        external_token_id: The id of the token that you want to delete
+    &#34;&#34;&#34;
+    kwargs.update(
+        {
+            &#34;app_id&#34;: app_id,
+            &#34;provider_key&#34;: provider_key,
+            &#34;external_token_id&#34;: external_token_id,
+        }
+    )
+    return await self.api_call(&#34;apps.auth.external.delete&#34;, params=kwargs)</code></pre>
+</details>
+<div class="desc"><p>Delete external auth tokens only on the Slack side.</p>
+<p><a href="https://docs.slack.dev/reference/methods/apps.auth.external.delete">https://docs.slack.dev/reference/methods/apps.auth.external.delete</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>app_id</code></strong></dt>
+<dd>The id of the app whose tokens you want to delete</dd>
+<dt><strong><code>provider_key</code></strong></dt>
+<dd>The provider key of the provider whose tokens you want to delete</dd>
+<dt><strong><code>external_token_id</code></strong></dt>
+<dd>The id of the token that you want to delete</dd>
+</dl></div>
+</dd>
+<dt id="slack_sdk.web.async_client.AsyncWebClient.apps_auth_external_get"><code class="name flex">
+<span>async def <span class="ident">apps_auth_external_get</span></span>(<span>self, *, external_token_id: str, force_refresh: bool | None = None, **kwargs) ‑> <a title="slack_sdk.web.async_slack_response.AsyncSlackResponse" href="async_slack_response.html#slack_sdk.web.async_slack_response.AsyncSlackResponse">AsyncSlackResponse</a></span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">async def apps_auth_external_get(
+    self,
+    *,
+    external_token_id: str,
+    force_refresh: Optional[bool] = None,
+    **kwargs,
+) -&gt; AsyncSlackResponse:
+    &#34;&#34;&#34;Get the access token for the provided token ID.
+
+    https://docs.slack.dev/reference/methods/apps.auth.external.get
+
+    Args:
+        external_token_id: The id of the token you want to get the token for
+        force_refresh: Always refresh existing token before returning even when the token has not expired
+    &#34;&#34;&#34;
+    kwargs.update(
+        {
+            &#34;external_token_id&#34;: external_token_id,
+            &#34;force_refresh&#34;: force_refresh,
+        }
+    )
+    return await self.api_call(&#34;apps.auth.external.get&#34;, params=kwargs)</code></pre>
+</details>
+<div class="desc"><p>Get the access token for the provided token ID.</p>
+<p><a href="https://docs.slack.dev/reference/methods/apps.auth.external.get">https://docs.slack.dev/reference/methods/apps.auth.external.get</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>external_token_id</code></strong></dt>
+<dd>The id of the token you want to get the token for</dd>
+<dt><strong><code>force_refresh</code></strong></dt>
+<dd>Always refresh existing token before returning even when the token has not expired</dd>
+</dl></div>
+</dd>
 <dt id="slack_sdk.web.async_client.AsyncWebClient.apps_connections_open"><code class="name flex">
 <span>async def <span class="ident">apps_connections_open</span></span>(<span>self, *, app_token: str, **kwargs) ‑> <a title="slack_sdk.web.async_slack_response.AsyncSlackResponse" href="async_slack_response.html#slack_sdk.web.async_slack_response.AsyncSlackResponse">AsyncSlackResponse</a></span>
 </code></dt>
@@ -16292,6 +16541,100 @@ and <a href="https://docs.slack.dev/reference/methods/files.info">https://docs.s
 <dd>The <code>refresh_token</code> param as described in the OAuth spec.</dd>
 </dl></div>
 </dd>
+<dt id="slack_sdk.web.async_client.AsyncWebClient.oauth_v2_beginShortTokenRotation"><code class="name flex">
+<span>async def <span class="ident">oauth_v2_beginShortTokenRotation</span></span>(<span>self, *, client_id: str, client_secret: str, token: str, **kwargs) ‑> <a title="slack_sdk.web.async_slack_response.AsyncSlackResponse" href="async_slack_response.html#slack_sdk.web.async_slack_response.AsyncSlackResponse">AsyncSlackResponse</a></span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">async def oauth_v2_beginShortTokenRotation(
+    self,
+    *,
+    client_id: str,
+    client_secret: str,
+    token: str,
+    **kwargs,
+) -&gt; AsyncSlackResponse:
+    &#34;&#34;&#34;Call this to rotate the secret on an old API token with a short secret.
+
+    Must be paired with a call to oauth.v2.completeShortTokenRotation to confirm the change.
+
+    https://docs.slack.dev/reference/methods/oauth.v2.beginShortTokenRotation
+
+    Args:
+        client_id: Issued when you created your application. Must be the app the token being rotated was issued to.
+        client_secret: Issued when you created your application.
+        token: The xoxp token being rotated.
+    &#34;&#34;&#34;
+    kwargs.update({&#34;client_id&#34;: client_id, &#34;client_secret&#34;: client_secret})
+    return await self.api_call(&#34;oauth.v2.beginShortTokenRotation&#34;, params={&#34;token&#34;: token}, data=kwargs)</code></pre>
+</details>
+<div class="desc"><p>Call this to rotate the secret on an old API token with a short secret.</p>
+<p>Must be paired with a call to oauth.v2.completeShortTokenRotation to confirm the change.</p>
+<p><a href="https://docs.slack.dev/reference/methods/oauth.v2.beginShortTokenRotation">https://docs.slack.dev/reference/methods/oauth.v2.beginShortTokenRotation</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>client_id</code></strong></dt>
+<dd>Issued when you created your application. Must be the app the token being rotated was issued to.</dd>
+<dt><strong><code>client_secret</code></strong></dt>
+<dd>Issued when you created your application.</dd>
+<dt><strong><code>token</code></strong></dt>
+<dd>The xoxp token being rotated.</dd>
+</dl></div>
+</dd>
+<dt id="slack_sdk.web.async_client.AsyncWebClient.oauth_v2_completeShortTokenRotation"><code class="name flex">
+<span>async def <span class="ident">oauth_v2_completeShortTokenRotation</span></span>(<span>self, *, client_id: str, client_secret: str, token: str, new_token: str, **kwargs) ‑> <a title="slack_sdk.web.async_slack_response.AsyncSlackResponse" href="async_slack_response.html#slack_sdk.web.async_slack_response.AsyncSlackResponse">AsyncSlackResponse</a></span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">async def oauth_v2_completeShortTokenRotation(
+    self,
+    *,
+    client_id: str,
+    client_secret: str,
+    token: str,
+    new_token: str,
+    **kwargs,
+) -&gt; AsyncSlackResponse:
+    &#34;&#34;&#34;Call this to finish rotating the secret on an old API token with a short secret.
+
+    Must be paired with a call to oauth.v2.beginShortTokenRotation to start the process.
+
+    https://docs.slack.dev/reference/methods/oauth.v2.completeShortTokenRotation
+
+    Args:
+        client_id: Issued when you created your application. Must be the app the token being rotated was issued to.
+        client_secret: Issued when you created your application.
+        token: The original short xoxp token being rotated (the one passed to oauth.v2.beginShortTokenRotation).
+          Authenticates the request.
+        new_token: The new xoxp token returned by oauth.v2.beginShortTokenRotation.
+    &#34;&#34;&#34;
+    kwargs.update({&#34;client_id&#34;: client_id, &#34;client_secret&#34;: client_secret, &#34;new_token&#34;: new_token})
+    return await self.api_call(&#34;oauth.v2.completeShortTokenRotation&#34;, params={&#34;token&#34;: token}, data=kwargs)</code></pre>
+</details>
+<div class="desc"><p>Call this to finish rotating the secret on an old API token with a short secret.</p>
+<p>Must be paired with a call to oauth.v2.beginShortTokenRotation to start the process.</p>
+<p><a href="https://docs.slack.dev/reference/methods/oauth.v2.completeShortTokenRotation">https://docs.slack.dev/reference/methods/oauth.v2.completeShortTokenRotation</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>client_id</code></strong></dt>
+<dd>Issued when you created your application. Must be the app the token being rotated was issued to.</dd>
+<dt><strong><code>client_secret</code></strong></dt>
+<dd>Issued when you created your application.</dd>
+<dt><strong><code>token</code></strong></dt>
+<dd>The original short xoxp token being rotated (the one passed to oauth.v2.beginShortTokenRotation).
+Authenticates the request.</dd>
+<dt><strong><code>new_token</code></strong></dt>
+<dd>The new xoxp token returned by oauth.v2.beginShortTokenRotation.</dd>
+</dl></div>
+</dd>
 <dt id="slack_sdk.web.async_client.AsyncWebClient.oauth_v2_exchange"><code class="name flex">
 <span>async def <span class="ident">oauth_v2_exchange</span></span>(<span>self, *, token: str, client_id: str, client_secret: str, **kwargs) ‑> <a title="slack_sdk.web.async_slack_response.AsyncSlackResponse" href="async_slack_response.html#slack_sdk.web.async_slack_response.AsyncSlackResponse">AsyncSlackResponse</a></span>
 </code></dt>
@@ -16312,8 +16655,8 @@ and <a href="https://docs.slack.dev/reference/methods/files.info">https://docs.s
 
     https://docs.slack.dev/reference/methods/oauth.v2.exchange
     &#34;&#34;&#34;
-    kwargs.update({&#34;client_id&#34;: client_id, &#34;client_secret&#34;: client_secret, &#34;token&#34;: token})
-    return await self.api_call(&#34;oauth.v2.exchange&#34;, params=kwargs)</code></pre>
+    kwargs.update({&#34;client_id&#34;: client_id, &#34;client_secret&#34;: client_secret})
+    return await self.api_call(&#34;oauth.v2.exchange&#34;, params={&#34;token&#34;: token}, data=kwargs)</code></pre>
 </details>
 <div class="desc"><p>Exchanges a legacy access token for a new expiring access token and refresh token.</p>
 <p><a href="https://docs.slack.dev/reference/methods/oauth.v2.exchange">https://docs.slack.dev/reference/methods/oauth.v2.exchange</a></p></div>
@@ -17376,6 +17719,60 @@ and <a href="https://docs.slack.dev/reference/methods/files.info">https://docs.s
 <div class="desc"><p>Update a List.</p>
 <p><a href="https://docs.slack.dev/reference/methods/slackLists.update">https://docs.slack.dev/reference/methods/slackLists.update</a></p></div>
 </dd>
+<dt id="slack_sdk.web.async_client.AsyncWebClient.slackbot_feedback_list"><code class="name flex">
+<span>async def <span class="ident">slackbot_feedback_list</span></span>(<span>self,<br>*,<br>since: int,<br>until: int,<br>limit: int | None = None,<br>cursor: str | None = None,<br>**kwargs) ‑> <a title="slack_sdk.web.async_slack_response.AsyncSlackResponse" href="async_slack_response.html#slack_sdk.web.async_slack_response.AsyncSlackResponse">AsyncSlackResponse</a></span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">async def slackbot_feedback_list(
+    self,
+    *,
+    since: int,
+    until: int,
+    limit: Optional[int] = None,
+    cursor: Optional[str] = None,
+    **kwargs,
+) -&gt; AsyncSlackResponse:
+    &#34;&#34;&#34;List the feedback people gave Slackbot in this org, newest first. Only the last 30 days are kept.
+
+    https://docs.slack.dev/reference/methods/slackbot.feedback.list
+
+    Args:
+        since: Start of the window in unix seconds, included. Must be within the last 30 days on the first page. Later
+          pages with a `cursor` keep the same `since`.
+        until: End of the window in unix seconds, included.
+        limit: Maximum number of feedback items to return. Must be between 1 and 200 both inclusive.
+        cursor: Set `cursor` to `next_cursor` returned by the previous call to get the next page.
+    &#34;&#34;&#34;
+    kwargs.update(
+        {
+            &#34;since&#34;: since,
+            &#34;until&#34;: until,
+            &#34;limit&#34;: limit,
+            &#34;cursor&#34;: cursor,
+        }
+    )
+    return await self.api_call(&#34;slackbot.feedback.list&#34;, params=kwargs)</code></pre>
+</details>
+<div class="desc"><p>List the feedback people gave Slackbot in this org, newest first. Only the last 30 days are kept.</p>
+<p><a href="https://docs.slack.dev/reference/methods/slackbot.feedback.list">https://docs.slack.dev/reference/methods/slackbot.feedback.list</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>since</code></strong></dt>
+<dd>Start of the window in unix seconds, included. Must be within the last 30 days on the first page. Later
+pages with a <code>cursor</code> keep the same <code>since</code>.</dd>
+<dt><strong><code>until</code></strong></dt>
+<dd>End of the window in unix seconds, included.</dd>
+<dt><strong><code>limit</code></strong></dt>
+<dd>Maximum number of feedback items to return. Must be between 1 and 200 both inclusive.</dd>
+<dt><strong><code>cursor</code></strong></dt>
+<dd>Set <code>cursor</code> to <code>next_cursor</code> returned by the previous call to get the next page.</dd>
+</dl></div>
+</dd>
 <dt id="slack_sdk.web.async_client.AsyncWebClient.slackbot_skillSets_create"><code class="name flex">
 <span>async def <span class="ident">slackbot_skillSets_create</span></span>(<span>self, *, display_name: str, description: str | None = None, **kwargs) ‑> <a title="slack_sdk.web.async_slack_response.AsyncSlackResponse" href="async_slack_response.html#slack_sdk.web.async_slack_response.AsyncSlackResponse">AsyncSlackResponse</a></span>
 </code></dt>
@@ -18048,6 +18445,67 @@ returned by a previous request's <code>response_metadata</code>. Must be used wi
 <dd>Max 200 characters. May contain <code>{skill}</code>. Send an empty string to clear.</dd>
 <dt><strong><code>mcp_servers</code></strong></dt>
 <dd>Apps the skill needs. Replaces the whole list; send <code>[]</code> to clear.</dd>
+</dl></div>
+</dd>
+<dt id="slack_sdk.web.async_client.AsyncWebClient.slackbot_traces_list"><code class="name flex">
+<span>async def <span class="ident">slackbot_traces_list</span></span>(<span>self,<br>*,<br>since: int,<br>until: int,<br>limit: int | None = None,<br>cursor: str | None = None,<br>**kwargs) ‑> <a title="slack_sdk.web.async_slack_response.AsyncSlackResponse" href="async_slack_response.html#slack_sdk.web.async_slack_response.AsyncSlackResponse">AsyncSlackResponse</a></span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">async def slackbot_traces_list(
+    self,
+    *,
+    since: int,
+    until: int,
+    limit: Optional[int] = None,
+    cursor: Optional[str] = None,
+    **kwargs,
+) -&gt; AsyncSlackResponse:
+    &#34;&#34;&#34;List Slackbot traces in this org as OTLP JSON, oldest first. Only the last 30 days are kept.
+
+    Traces are loaded once a day, so a trace can take up to a day to show up. When pulling on a schedule, leave a gap
+    of a day or more between `until` and now.
+
+    https://docs.slack.dev/reference/methods/slackbot.traces.list
+
+    Args:
+        since: Start of the window in unix seconds, included. Must be within the last 30 days on the first page. Later
+          pages with a `cursor` keep the same `since`.
+        until: End of the window in unix seconds, included.
+        limit: Maximum number of spans to return. Must be between 1 and 1,000 both inclusive. A trace&#39;s spans can be
+          split across pages; OTel tools join them by `traceId`.
+        cursor: Set `cursor` to `next_cursor` returned by the previous call to get the next page.
+    &#34;&#34;&#34;
+    kwargs.update(
+        {
+            &#34;since&#34;: since,
+            &#34;until&#34;: until,
+            &#34;limit&#34;: limit,
+            &#34;cursor&#34;: cursor,
+        }
+    )
+    return await self.api_call(&#34;slackbot.traces.list&#34;, params=kwargs)</code></pre>
+</details>
+<div class="desc"><p>List Slackbot traces in this org as OTLP JSON, oldest first. Only the last 30 days are kept.</p>
+<p>Traces are loaded once a day, so a trace can take up to a day to show up. When pulling on a schedule, leave a gap
+of a day or more between <code>until</code> and now.</p>
+<p><a href="https://docs.slack.dev/reference/methods/slackbot.traces.list">https://docs.slack.dev/reference/methods/slackbot.traces.list</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>since</code></strong></dt>
+<dd>Start of the window in unix seconds, included. Must be within the last 30 days on the first page. Later
+pages with a <code>cursor</code> keep the same <code>since</code>.</dd>
+<dt><strong><code>until</code></strong></dt>
+<dd>End of the window in unix seconds, included.</dd>
+<dt><strong><code>limit</code></strong></dt>
+<dd>Maximum number of spans to return. Must be between 1 and 1,000 both inclusive. A trace's spans can be
+split across pages; OTel tools join them by <code>traceId</code>.</dd>
+<dt><strong><code>cursor</code></strong></dt>
+<dd>Set <code>cursor</code> to <code>next_cursor</code> returned by the previous call to get the next page.</dd>
 </dl></div>
 </dd>
 <dt id="slack_sdk.web.async_client.AsyncWebClient.stars_add"><code class="name flex">
@@ -19724,6 +20182,8 @@ to learn more about updating views and avoiding race conditions with the hash ar
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.agents_sessions_rename" href="#slack_sdk.web.async_client.AsyncWebClient.agents_sessions_rename">agents_sessions_rename</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.agents_sessions_setStatus" href="#slack_sdk.web.async_client.AsyncWebClient.agents_sessions_setStatus">agents_sessions_setStatus</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.api_test" href="#slack_sdk.web.async_client.AsyncWebClient.api_test">api_test</a></code></li>
+<li><code><a title="slack_sdk.web.async_client.AsyncWebClient.apps_auth_external_delete" href="#slack_sdk.web.async_client.AsyncWebClient.apps_auth_external_delete">apps_auth_external_delete</a></code></li>
+<li><code><a title="slack_sdk.web.async_client.AsyncWebClient.apps_auth_external_get" href="#slack_sdk.web.async_client.AsyncWebClient.apps_auth_external_get">apps_auth_external_get</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.apps_connections_open" href="#slack_sdk.web.async_client.AsyncWebClient.apps_connections_open">apps_connections_open</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.apps_event_authorizations_list" href="#slack_sdk.web.async_client.AsyncWebClient.apps_event_authorizations_list">apps_event_authorizations_list</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.apps_icon_set" href="#slack_sdk.web.async_client.AsyncWebClient.apps_icon_set">apps_icon_set</a></code></li>
@@ -19880,6 +20340,8 @@ to learn more about updating views and avoiding race conditions with the hash ar
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.mpim_replies" href="#slack_sdk.web.async_client.AsyncWebClient.mpim_replies">mpim_replies</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.oauth_access" href="#slack_sdk.web.async_client.AsyncWebClient.oauth_access">oauth_access</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.oauth_v2_access" href="#slack_sdk.web.async_client.AsyncWebClient.oauth_v2_access">oauth_v2_access</a></code></li>
+<li><code><a title="slack_sdk.web.async_client.AsyncWebClient.oauth_v2_beginShortTokenRotation" href="#slack_sdk.web.async_client.AsyncWebClient.oauth_v2_beginShortTokenRotation">oauth_v2_beginShortTokenRotation</a></code></li>
+<li><code><a title="slack_sdk.web.async_client.AsyncWebClient.oauth_v2_completeShortTokenRotation" href="#slack_sdk.web.async_client.AsyncWebClient.oauth_v2_completeShortTokenRotation">oauth_v2_completeShortTokenRotation</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.oauth_v2_exchange" href="#slack_sdk.web.async_client.AsyncWebClient.oauth_v2_exchange">oauth_v2_exchange</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.oauth_v2_user_access" href="#slack_sdk.web.async_client.AsyncWebClient.oauth_v2_user_access">oauth_v2_user_access</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.openid_connect_token" href="#slack_sdk.web.async_client.AsyncWebClient.openid_connect_token">openid_connect_token</a></code></li>
@@ -19913,6 +20375,7 @@ to learn more about updating views and avoiding race conditions with the hash ar
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.slackLists_items_list" href="#slack_sdk.web.async_client.AsyncWebClient.slackLists_items_list">slackLists_items_list</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.slackLists_items_update" href="#slack_sdk.web.async_client.AsyncWebClient.slackLists_items_update">slackLists_items_update</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.slackLists_update" href="#slack_sdk.web.async_client.AsyncWebClient.slackLists_update">slackLists_update</a></code></li>
+<li><code><a title="slack_sdk.web.async_client.AsyncWebClient.slackbot_feedback_list" href="#slack_sdk.web.async_client.AsyncWebClient.slackbot_feedback_list">slackbot_feedback_list</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.slackbot_skillSets_create" href="#slack_sdk.web.async_client.AsyncWebClient.slackbot_skillSets_create">slackbot_skillSets_create</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.slackbot_skillSets_delete" href="#slack_sdk.web.async_client.AsyncWebClient.slackbot_skillSets_delete">slackbot_skillSets_delete</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.slackbot_skillSets_info" href="#slack_sdk.web.async_client.AsyncWebClient.slackbot_skillSets_info">slackbot_skillSets_info</a></code></li>
@@ -19929,6 +20392,7 @@ to learn more about updating views and avoiding race conditions with the hash ar
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.slackbot_skills_library_remove" href="#slack_sdk.web.async_client.AsyncWebClient.slackbot_skills_library_remove">slackbot_skills_library_remove</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.slackbot_skills_list" href="#slack_sdk.web.async_client.AsyncWebClient.slackbot_skills_list">slackbot_skills_list</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.slackbot_skills_update" href="#slack_sdk.web.async_client.AsyncWebClient.slackbot_skills_update">slackbot_skills_update</a></code></li>
+<li><code><a title="slack_sdk.web.async_client.AsyncWebClient.slackbot_traces_list" href="#slack_sdk.web.async_client.AsyncWebClient.slackbot_traces_list">slackbot_traces_list</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.stars_add" href="#slack_sdk.web.async_client.AsyncWebClient.stars_add">stars_add</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.stars_list" href="#slack_sdk.web.async_client.AsyncWebClient.stars_list">stars_list</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.stars_remove" href="#slack_sdk.web.async_client.AsyncWebClient.stars_remove">stars_remove</a></code></li>
