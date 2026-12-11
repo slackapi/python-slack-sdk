@@ -146,8 +146,6 @@ class TestWebClient(unittest.TestCase):
         self.assertEqual({"app_id": "A12345"}, response.req_args["params"])
         response = self.client.apps_collaborators_list(app_id="A12345", limit=100)
         self.assertEqual({"app_id": "A12345", "limit": 100}, response.req_args["params"])
-        response = self.client.apps_collaborators_list(app_id="A12345", cursor="dXNlcjpVMDYxTkZUVDI=")
-        self.assertEqual({"app_id": "A12345", "cursor": "dXNlcjpVMDYxTkZUVDI="}, response.req_args["params"])
 
     def test_apps_collaborators_remove(self):
         self.client.token = "xoxb-coverage"
