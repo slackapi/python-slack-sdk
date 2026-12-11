@@ -15,6 +15,8 @@ from slack_sdk.socket_mode.request import SocketModeRequest
 from slack_sdk.socket_mode.response import SocketModeResponse
 from slack_sdk.web.async_client import AsyncWebClient
 
+_running_listener_tasks: Set[Future] = set()
+
 
 class AsyncBaseSocketModeClient:
     logger: Logger
@@ -39,7 +41,6 @@ class AsyncBaseSocketModeClient:
             Callable[["AsyncBaseSocketModeClient", SocketModeRequest], Awaitable[None]],
         ]
     ]
-    message_listener_tasks: Set[Future]
 
     async def issue_new_wss_url(self) -> str:
         try:
@@ -137,8 +138,8 @@ class AsyncBaseSocketModeClient:
             if raw_message.startswith("{"):
                 message = json.loads(raw_message)
             task = asyncio.ensure_future(self.run_message_listeners(message, raw_message))
-            self.message_listener_tasks.add(task)
-            task.add_done_callback(self.message_listener_tasks.discard)
+            _running_listener_tasks.add(task)
+            task.add_done_callback(_running_listener_tasks.discard)
 
     async def run_message_listeners(self, message: dict, raw_message: str) -> None:
         session_id = await self.session_id()

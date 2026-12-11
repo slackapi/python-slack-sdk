@@ -13,7 +13,7 @@ from asyncio import AbstractEventLoop
 from asyncio import Future, Lock
 from asyncio import Queue
 from logging import Logger
-from typing import Union, Optional, List, Set, Callable, Awaitable
+from typing import Union, Optional, List, Callable, Awaitable
 
 import aiohttp
 from aiohttp import ClientWebSocketResponse, WSMessage, WSMsgType, ClientConnectionError
@@ -50,7 +50,6 @@ class SocketModeClient(AsyncBaseSocketModeClient):
 
     message_receiver: Optional[Future]
     message_processor: Future
-    message_listener_tasks: Set[Future]
 
     proxy: Optional[str]
     ping_interval: float
@@ -118,7 +117,6 @@ class SocketModeClient(AsyncBaseSocketModeClient):
 
         self.wss_uri = None
         self.message_queue = Queue()
-        self.message_listener_tasks = set()
         self.message_listeners = []
         self.socket_mode_request_listeners = []
         self.current_session = None

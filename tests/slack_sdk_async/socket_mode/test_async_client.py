@@ -5,7 +5,7 @@ import unittest
 import weakref
 from unittest.mock import patch
 
-from slack_sdk.socket_mode.async_client import AsyncBaseSocketModeClient
+from slack_sdk.socket_mode.async_client import AsyncBaseSocketModeClient, _running_listener_tasks
 from tests.helpers import async_test
 
 
@@ -16,7 +16,6 @@ class _FakeSocketModeClient(AsyncBaseSocketModeClient):
         self.message_queue = asyncio.Queue()
         self.message_listeners = []
         self.socket_mode_request_listeners = []
-        self.message_listener_tasks = set()
         self.connect_operation_lock = asyncio.Lock()
         self.trace_enabled = False
         self.wss_uri = "wss://example.com/original"
@@ -156,6 +155,6 @@ class TestAsyncBaseSocketModeClient(unittest.TestCase):
         self.assertIsNotNone(future, "the running message listener was garbage-collected")
 
         future.set_result(None)
-        await asyncio.gather(*client.message_listener_tasks)
+        await asyncio.gather(*_running_listener_tasks)
         self.assertEqual(handled, ['{"type": "events_api"}'])
-        self.assertEqual(client.message_listener_tasks, set(), "a finished listener task was kept")
+        self.assertEqual(_running_listener_tasks, set(), "a finished listener task was kept")
