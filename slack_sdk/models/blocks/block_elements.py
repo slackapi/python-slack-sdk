@@ -2173,6 +2173,29 @@ class RichTextElementParts:
             style: Optional[Union[dict, "RichTextElementParts.TextStyle"]] = None,
             **others: dict,
         ):
+            """Renders a rich app attachment or entity reference.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/attachment-mention-element
+
+            Args:
+                url (required): The URL of the app attachment or entity to reference.
+                text: Fallback text if attachment not found.
+                app_id: The app ID that produced the unfurl. Used to fetch the app's profile for use in rendering.
+                entity_id: The Work Object entity ID when the attachment is a Work Object.
+                icon_url: An optional override of the icon URL. This will typically be used for adding the Work Object
+                    product icon, which can be different from the app's icon.
+                channel_id: The encoded channel ID where this attachment lives.
+                ts: The encoded message timestamp where this attachment lives.
+                full_size_preview_enabled: Whether the work object supports full size preview.
+                icon_name: An optional icon name identifier for the attachment (e.g., sf-account, sf-record, sf-list
+                    for Salesforce attachments).
+                reference_object_type: An optional type identifier for the referenced object (e.g., list_view, record
+                    for Salesforce attachments).
+                product_name: The product name for the Work Object (e.g., Google Docs, Google Sheets). Used to
+                    determine per-product click behavior preferences when the attachment is not available.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, underline, and unlink.
+            """
             super().__init__(type=self.type)
             show_unknown_key_warning(self, others)
             self.url = url
@@ -2187,6 +2210,15 @@ class RichTextElementParts:
             self.reference_object_type = reference_object_type
             self.product_name = product_name
             self.style = style
+
+        @JsonValidator("url attribute must be specified")
+        def _validate_url(self):
+            return bool(self.url)
+
+        @JsonValidator("style attribute cannot set code on an attachment_mention element")
+        def _validate_style_code(self):
+            code = self.style.get("code") if isinstance(self.style, dict) else getattr(self.style, "code", None)
+            return not code
 
     class Text(RichTextElement):
         type = "text"

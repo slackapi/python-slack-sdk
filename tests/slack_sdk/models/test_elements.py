@@ -1,3 +1,4 @@
+import re
 import unittest
 
 from slack_sdk.errors import SlackObjectFormationError
@@ -111,13 +112,30 @@ class AttachmentMentionElementTests(unittest.TestCase):
         self.assertDictEqual(input, RichTextElementParts.AttachmentMention(**input).to_dict())
 
     def test_document(self):
-        # Matches the docs reference example field-for-field:
-        # https://docs.slack.dev/reference/block-kit/block-elements/attachment-mention-element
         input = {
-            "type": "attachment_mention",
-            "url": "https://example.com/attachment",
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [{"type": "attachment_mention", "url": "https://example.com/attachment"}],
+                }
+            ],
         }
-        self.assertDictEqual(input, RichTextElementParts.AttachmentMention(**input).to_dict())
+        block = RichTextBlock(**input)
+        self.assertDictEqual(input, block.to_dict())
+        self.assertIsInstance(block.elements[0].elements[0], RichTextElementParts.AttachmentMention)
+
+    def test_validation(self):
+        for element, message in [
+            (RichTextElementParts.AttachmentMention(url=""), "url attribute must be specified"),
+            (
+                RichTextElementParts.AttachmentMention(url="https://example.com/attachment", style={"code": True}),
+                "style attribute cannot set code on an attachment_mention element",
+            ),
+        ]:
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
+                    element.to_dict()
 
 
 class ButtonElementTests(unittest.TestCase):
