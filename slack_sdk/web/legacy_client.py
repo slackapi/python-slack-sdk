@@ -2629,6 +2629,29 @@ class LegacyWebClient(LegacyBaseClient):
         )
         return self.api_call("apps.collaborators.list", params=kwargs)
 
+    def apps_collaborators_remove(
+        self,
+        *,
+        app_id: str,
+        user_id: str,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Remove a collaborator from a managed app.
+
+        https://docs.slack.dev/reference/methods/apps.collaborators.remove
+
+        Args:
+            app_id: The ID of the app the user is a collaborator on.
+            user_id: The ID of the user to remove as a collaborator.
+        """
+        kwargs.update(
+            {
+                "app_id": app_id,
+                "user_id": user_id,
+            }
+        )
+        return self.api_call("apps.collaborators.remove", params=kwargs)
+
     def apps_connections_open(
         self,
         *,

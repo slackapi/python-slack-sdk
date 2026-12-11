@@ -2628,6 +2628,29 @@ class AsyncWebClient(AsyncBaseClient):
         )
         return await self.api_call("apps.collaborators.list", params=kwargs)
 
+    async def apps_collaborators_remove(
+        self,
+        *,
+        app_id: str,
+        user_id: str,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Remove a collaborator from a managed app.
+
+        https://docs.slack.dev/reference/methods/apps.collaborators.remove
+
+        Args:
+            app_id: The ID of the app the user is a collaborator on.
+            user_id: The ID of the user to remove as a collaborator.
+        """
+        kwargs.update(
+            {
+                "app_id": app_id,
+                "user_id": user_id,
+            }
+        )
+        return await self.api_call("apps.collaborators.remove", params=kwargs)
+
     async def apps_connections_open(
         self,
         *,
