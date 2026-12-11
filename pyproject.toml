@@ -4,9 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "slack_sdk"
-dynamic = ["version", "readme", "authors", "optional-dependencies"]
+dynamic = ["version", "readme", "optional-dependencies"]
 description = "The Slack API Platform SDK for Python"
 license = { text = "MIT" }
+authors = [{ name = "Slack Technologies, LLC" }, { email = "opensource@slack.com" }]
 requires-python = ">=3.7"
 keywords = [
 	"slack",
@@ -42,6 +43,7 @@ classifiers = [
 
 
 [project.urls]
+Homepage = "https://github.com/slackapi/python-slack-sdk"
 Documentation = "https://docs.slack.dev/tools/python-slack-sdk/"
 Source = "https://github.com/slackapi/python-slack-sdk"
 
@@ -52,9 +54,6 @@ include = ["slack*", "slack_sdk*"]
 version = { attr = "slack_sdk.version.__version__" }
 readme = { file = ["README.md"], content-type = "text/markdown" }
 optional-dependencies.optional = { file = ["requirements/optional.txt"] }
-
-[tool.distutils.bdist_wheel]
-universal = true
 
 [tool.ruff]
 line-length = 125
@@ -83,8 +82,6 @@ docstring-code-format = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-log_file = "logs/pytest.log"
-log_file_level = "DEBUG"
 log_format = "%(asctime)s %(levelname)s %(message)s"
 log_date_format = "%Y-%m-%d %H:%M:%S"
 filterwarnings = [

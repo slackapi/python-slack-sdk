@@ -87,7 +87,9 @@ el.replaceWith(d);
         show_unknown_key_warning(self, others)
 
     @classmethod
-    def parse(cls, block_element: Union[dict, &#34;BlockElement&#34;]) -&gt; Optional[Union[&#34;BlockElement&#34;, TextObject]]:
+    def parse(
+        cls, block_element: Optional[Union[dict, &#34;BlockElement&#34;, TextObject]]
+    ) -&gt; Optional[Union[&#34;BlockElement&#34;, TextObject]]:
         if block_element is None:
             return None
         elif isinstance(block_element, dict):
@@ -110,7 +112,7 @@ el.replaceWith(d);
     def parse_all(
         cls, block_elements: Sequence[Union[dict, &#34;BlockElement&#34;, TextObject]]
     ) -&gt; List[Union[&#34;BlockElement&#34;, TextObject]]:
-        return [cls.parse(e) for e in block_elements or []]  # type: ignore[arg-type, misc]
+        return [cls.parse(e) for e in block_elements or []]  # type: ignore[misc]
 
     @classmethod
     def _get_sub_block_elements(cls: Type[&#34;BlockElement&#34;]) -&gt; Iterator[Type[&#34;BlockElement&#34;]]:
@@ -147,7 +149,7 @@ el.replaceWith(d);
 <h3>Static methods</h3>
 <dl>
 <dt id="slack_sdk.models.blocks.block_elements.BlockElement.parse"><code class="name flex">
-<span>def <span class="ident">parse</span></span>(<span>block_element: dict | <a title="slack_sdk.models.blocks.block_elements.BlockElement" href="#slack_sdk.models.blocks.block_elements.BlockElement">BlockElement</a>) ‑> <a title="slack_sdk.models.blocks.block_elements.BlockElement" href="#slack_sdk.models.blocks.block_elements.BlockElement">BlockElement</a> | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None</span>
+<span>def <span class="ident">parse</span></span>(<span>block_element: dict | <a title="slack_sdk.models.blocks.block_elements.BlockElement" href="#slack_sdk.models.blocks.block_elements.BlockElement">BlockElement</a> | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None) ‑> <a title="slack_sdk.models.blocks.block_elements.BlockElement" href="#slack_sdk.models.blocks.block_elements.BlockElement">BlockElement</a> | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None</span>
 </code></dt>
 <dd>
 <div class="desc"></div>
@@ -187,7 +189,7 @@ def subtype(self) -&gt; Optional[str]:
 </dd>
 <dt id="slack_sdk.models.blocks.block_elements.ButtonElement"><code class="flex name class">
 <span>class <span class="ident">ButtonElement</span></span>
-<span>(</span><span>*,<br>text: str | dict | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a>,<br>action_id: str | None = None,<br>url: str | None = None,<br>value: str | None = None,<br>style: str | None = None,<br>confirm: dict | <a title="slack_sdk.models.blocks.basic_components.ConfirmObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.ConfirmObject">ConfirmObject</a> | None = None,<br>accessibility_label: str | None = None,<br>**others: dict)</span>
+<span>(</span><span>*,<br>text: str | dict | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a>,<br>action_id: str | None = None,<br>url: str | None = None,<br>value: str | None = None,<br>style: str | None = None,<br>confirm: dict | <a title="slack_sdk.models.blocks.basic_components.ConfirmObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.ConfirmObject">ConfirmObject</a> | None = None,<br>accessibility_label: str | None = None,<br>agent_prompt: str | None = None,<br>agent_prompt_display: str | None = None,<br>visible_to_user_ids: List[str] | None = None,<br>**others: dict)</span>
 </code></dt>
 <dd>
 <details class="source">
@@ -199,10 +201,23 @@ def subtype(self) -&gt; Optional[str]:
     text_max_length = 75
     url_max_length = 3000
     value_max_length = 2000
+    agent_prompt_max_length = 4000
 
     @property
     def attributes(self) -&gt; Set[str]:  # type: ignore[override]
-        return super().attributes.union({&#34;text&#34;, &#34;url&#34;, &#34;value&#34;, &#34;style&#34;, &#34;confirm&#34;, &#34;accessibility_label&#34;})
+        return super().attributes.union(
+            {
+                &#34;text&#34;,
+                &#34;url&#34;,
+                &#34;value&#34;,
+                &#34;style&#34;,
+                &#34;confirm&#34;,
+                &#34;accessibility_label&#34;,
+                &#34;agent_prompt&#34;,
+                &#34;agent_prompt_display&#34;,
+                &#34;visible_to_user_ids&#34;,
+            }
+        )
 
     def __init__(
         self,
@@ -214,6 +229,9 @@ def subtype(self) -&gt; Optional[str]:
         style: Optional[str] = None,  # primary, danger
         confirm: Optional[Union[dict, ConfirmObject]] = None,
         accessibility_label: Optional[str] = None,
+        agent_prompt: Optional[str] = None,
+        agent_prompt_display: Optional[str] = None,
+        visible_to_user_ids: Optional[List[str]] = None,
         **others: dict,
     ):
         &#34;&#34;&#34;An interactive element that inserts a button.
@@ -245,6 +263,12 @@ def subtype(self) -&gt; Optional[str]:
             accessibility_label: A label for longer descriptive text about a button element.
                 This label will be read out by screen readers instead of the button text object.
                 Maximum length for this field is 75 characters.
+            agent_prompt: A prompt sent to Slackbot when the button is clicked, if Slackbot AI is available to the user.
+                Maximum length for this field is 4000 characters.
+            agent_prompt_display: Short text shown instead of the full agent_prompt in the user&#39;s Slackbot message.
+                Only takes effect alongside agent_prompt and defaults to the button&#39;s text.
+            visible_to_user_ids: User IDs for which the button appears.
+                If not provided, the button is visible to all users.
         &#34;&#34;&#34;
         super().__init__(action_id=action_id, type=self.type)
         show_unknown_key_warning(self, others)
@@ -254,8 +278,11 @@ def subtype(self) -&gt; Optional[str]:
         self.url = url
         self.value = value
         self.style = style
-        self.confirm = ConfirmObject.parse(confirm)  # type: ignore[arg-type]
+        self.confirm = ConfirmObject.parse(confirm)
         self.accessibility_label = accessibility_label
+        self.agent_prompt = agent_prompt
+        self.agent_prompt_display = agent_prompt_display
+        self.visible_to_user_ids = visible_to_user_ids
 
     @JsonValidator(f&#34;text attribute cannot exceed {text_max_length} characters&#34;)
     def _validate_text_length(self) -&gt; bool:
@@ -275,7 +302,11 @@ def subtype(self) -&gt; Optional[str]:
 
     @JsonValidator(f&#34;accessibility_label attribute cannot exceed {text_max_length} characters&#34;)
     def _validate_accessibility_label_length(self) -&gt; bool:
-        return self.accessibility_label is None or len(self.accessibility_label) &lt;= self.text_max_length</code></pre>
+        return self.accessibility_label is None or len(self.accessibility_label) &lt;= self.text_max_length
+
+    @JsonValidator(f&#34;agent_prompt attribute cannot exceed {agent_prompt_max_length} characters&#34;)
+    def _validate_agent_prompt_length(self) -&gt; bool:
+        return self.agent_prompt is None or len(self.agent_prompt) &lt;= self.agent_prompt_max_length</code></pre>
 </details>
 <div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
 <p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p>
@@ -315,6 +346,15 @@ If you don't include this field, the default button style will be used.</dd>
 <dd>A label for longer descriptive text about a button element.
 This label will be read out by screen readers instead of the button text object.
 Maximum length for this field is 75 characters.</dd>
+<dt><strong><code>agent_prompt</code></strong></dt>
+<dd>A prompt sent to Slackbot when the button is clicked, if Slackbot AI is available to the user.
+Maximum length for this field is 4000 characters.</dd>
+<dt><strong><code>agent_prompt_display</code></strong></dt>
+<dd>Short text shown instead of the full agent_prompt in the user's Slackbot message.
+Only takes effect alongside agent_prompt and defaults to the button's text.</dd>
+<dt><strong><code>visible_to_user_ids</code></strong></dt>
+<dd>User IDs for which the button appears.
+If not provided, the button is visible to all users.</dd>
 </dl></div>
 <h3>Ancestors</h3>
 <ul class="hlist">
@@ -329,6 +369,10 @@ Maximum length for this field is 75 characters.</dd>
 </ul>
 <h3>Class variables</h3>
 <dl>
+<dt id="slack_sdk.models.blocks.block_elements.ButtonElement.agent_prompt_max_length"><code class="name">var <span class="ident">agent_prompt_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
 <dt id="slack_sdk.models.blocks.block_elements.ButtonElement.text_max_length"><code class="name">var <span class="ident">text_max_length</span></code></dt>
 <dd>
 <div class="desc"><p>The type of the None singleton.</p></div>
@@ -411,8 +455,8 @@ Maximum length for this field is 75 characters.</dd>
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -545,8 +589,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -674,7 +718,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -788,7 +832,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         self.exclude_external_shared_channels = exclude_external_shared_channels
 
     @classmethod
-    def parse(cls, filter: Union[dict, &#34;ConversationFilter&#34;]):
+    def parse(cls, filter: Optional[Union[dict, &#34;ConversationFilter&#34;]]):
         if filter is None:
             return None
         elif isinstance(filter, ConversationFilter):
@@ -836,7 +880,7 @@ from conversation lists. Defaults to false.</dd>
 <h3>Static methods</h3>
 <dl>
 <dt id="slack_sdk.models.blocks.block_elements.ConversationFilter.parse"><code class="name flex">
-<span>def <span class="ident">parse</span></span>(<span>filter: dict | <a title="slack_sdk.models.blocks.block_elements.ConversationFilter" href="#slack_sdk.models.blocks.block_elements.ConversationFilter">ConversationFilter</a>)</span>
+<span>def <span class="ident">parse</span></span>(<span>filter: dict | <a title="slack_sdk.models.blocks.block_elements.ConversationFilter" href="#slack_sdk.models.blocks.block_elements.ConversationFilter">ConversationFilter</a> | None)</span>
 </code></dt>
 <dd>
 <div class="desc"></div>
@@ -917,8 +961,8 @@ from conversation lists. Defaults to false.</dd>
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -926,7 +970,7 @@ from conversation lists. Defaults to false.</dd>
         self.initial_conversations = initial_conversations
         self.max_selected_items = max_selected_items
         self.default_to_current_conversation = default_to_current_conversation
-        self.filter = ConversationFilter.parse(filter)  # type: ignore[arg-type]</code></pre>
+        self.filter = ConversationFilter.parse(filter)</code></pre>
 </details>
 <div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
 <p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p>
@@ -1079,8 +1123,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -1225,8 +1269,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -1359,14 +1403,14 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
 
         self.initial_date_time = initial_date_time
 
-    @JsonValidator(&#34;initial_date_time attribute must be between 0 and 99999999 seconds&#34;)
+    @JsonValidator(&#34;initial_date_time attribute must be between 0 and 9999999999 seconds&#34;)
     def _validate_initial_date_time_valid(self) -&gt; bool:
         return self.initial_date_time is None or (0 &lt;= self.initial_date_time &lt;= 9999999999)</code></pre>
 </details>
@@ -1490,7 +1534,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -1626,8 +1670,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -1768,8 +1812,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -2331,8 +2375,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         # It&#39;s fine to pass any kwargs to the held dict here although the class does not do any validation.
         # show_unknown_key_warning(self, others)
 
-        self.placeholder = TextObject.parse(placeholder)  # type: ignore[arg-type]
-        self.confirm = ConfirmObject.parse(confirm)  # type: ignore[arg-type]
+        self.placeholder = TextObject.parse(placeholder)
+        self.confirm = ConfirmObject.parse(confirm)
         self.focus_on_load = focus_on_load
 
     @JsonValidator(f&#34;placeholder attribute cannot exceed {placeholder_max_length} characters&#34;)
@@ -2611,6 +2655,7 @@ If you don't include this field, the default button style will be used.</dd>
 <li><code><b><a title="slack_sdk.models.blocks.block_elements.ButtonElement" href="#slack_sdk.models.blocks.block_elements.ButtonElement">ButtonElement</a></b></code>:
 <ul class="hlist">
 <li><code><a title="slack_sdk.models.blocks.block_elements.ButtonElement.action_id_max_length" href="#slack_sdk.models.blocks.block_elements.InteractiveElement.action_id_max_length">action_id_max_length</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.block_elements.ButtonElement.agent_prompt_max_length" href="#slack_sdk.models.blocks.block_elements.ButtonElement.agent_prompt_max_length">agent_prompt_max_length</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.block_elements.ButtonElement.attributes" href="#slack_sdk.models.blocks.block_elements.InteractiveElement.attributes">attributes</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.block_elements.ButtonElement.get_non_null_attributes" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes">get_non_null_attributes</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.block_elements.ButtonElement.logger" href="#slack_sdk.models.blocks.block_elements.BlockElement.logger">logger</a></code></li>
@@ -2683,7 +2728,7 @@ If you don't include this field, the default button style will be used.</dd>
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -2830,7 +2875,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         show_unknown_key_warning(self, others)
 
         self.options = options
-        self.confirm = ConfirmObject.parse(confirm)  # type: ignore[arg-type]
+        self.confirm = ConfirmObject.parse(confirm)
 
     @JsonValidator(f&#34;options attribute must have between {options_min_length} and {options_max_length} items&#34;)
     def _validate_options_length(self) -&gt; bool:
@@ -2965,7 +3010,7 @@ after a menu item is selected.</dd>
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -3110,7 +3155,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -3208,16 +3253,23 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 </ul>
 <h3>Subclasses</h3>
 <ul class="hlist">
+<li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.AttachmentMention" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.AttachmentMention">RichTextElementParts.AttachmentMention</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Broadcast" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.Broadcast">RichTextElementParts.Broadcast</a></li>
+<li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Canvas" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.Canvas">RichTextElementParts.Canvas</a></li>
+<li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.CanvasMessageUnfurl" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.CanvasMessageUnfurl">RichTextElementParts.CanvasMessageUnfurl</a></li>
+<li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.CanvasUserMention" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.CanvasUserMention">RichTextElementParts.CanvasUserMention</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Channel" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.Channel">RichTextElementParts.Channel</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Color" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.Color">RichTextElementParts.Color</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Date" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.Date">RichTextElementParts.Date</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Emoji" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.Emoji">RichTextElementParts.Emoji</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Link" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.Link">RichTextElementParts.Link</a></li>
+<li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.MessageMention" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.MessageMention">RichTextElementParts.MessageMention</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Team" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.Team">RichTextElementParts.Team</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Text" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.Text">RichTextElementParts.Text</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.User" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.User">RichTextElementParts.User</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.UserGroup" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.UserGroup">RichTextElementParts.UserGroup</a></li>
+<li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.WorkObjectMention" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.WorkObjectMention">RichTextElementParts.WorkObjectMention</a></li>
+<li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.WorkflowMention" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.WorkflowMention">RichTextElementParts.WorkflowMention</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextListElement" href="#slack_sdk.models.blocks.block_elements.RichTextListElement">RichTextListElement</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextPreformattedElement" href="#slack_sdk.models.blocks.block_elements.RichTextPreformattedElement">RichTextPreformattedElement</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextQuoteElement" href="#slack_sdk.models.blocks.block_elements.RichTextQuoteElement">RichTextQuoteElement</a></li>
@@ -3271,6 +3323,92 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
             }
             return {k: v for k, v in result.items() if v is not None}
 
+    class AttachmentMention(RichTextElement):
+        type = &#34;attachment_mention&#34;
+
+        @property
+        def attributes(self) -&gt; Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    &#34;url&#34;,
+                    &#34;text&#34;,
+                    &#34;app_id&#34;,
+                    &#34;entity_id&#34;,
+                    &#34;icon_url&#34;,
+                    &#34;channel_id&#34;,
+                    &#34;ts&#34;,
+                    &#34;full_size_preview_enabled&#34;,
+                    &#34;icon_name&#34;,
+                    &#34;reference_object_type&#34;,
+                    &#34;product_name&#34;,
+                    &#34;style&#34;,
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            url: str,
+            text: Optional[str] = None,
+            app_id: Optional[str] = None,
+            entity_id: Optional[str] = None,
+            icon_url: Optional[str] = None,
+            channel_id: Optional[str] = None,
+            ts: Optional[str] = None,
+            full_size_preview_enabled: Optional[bool] = None,
+            icon_name: Optional[str] = None,
+            reference_object_type: Optional[str] = None,
+            product_name: Optional[str] = None,
+            style: Optional[Union[dict, &#34;RichTextElementParts.TextStyle&#34;]] = None,
+            **others: dict,
+        ):
+            &#34;&#34;&#34;Renders a rich app attachment or entity reference.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/attachment-mention-element
+
+            Args:
+                url (required): The URL of the app attachment or entity to reference.
+                text: Fallback text if attachment not found.
+                app_id: The app ID that produced the unfurl. Used to fetch the app&#39;s profile for use in rendering.
+                entity_id: The Work Object entity ID when the attachment is a Work Object.
+                icon_url: An optional override of the icon URL. This will typically be used for adding the Work Object
+                    product icon, which can be different from the app&#39;s icon.
+                channel_id: The encoded channel ID where this attachment lives.
+                ts: The encoded message timestamp where this attachment lives.
+                full_size_preview_enabled: Whether the work object supports full size preview.
+                icon_name: An optional icon name identifier for the attachment (e.g., sf-account, sf-record, sf-list
+                    for Salesforce attachments).
+                reference_object_type: An optional type identifier for the referenced object (e.g., list_view, record
+                    for Salesforce attachments).
+                product_name: The product name for the Work Object (e.g., Google Docs, Google Sheets). Used to
+                    determine per-product click behavior preferences when the attachment is not available.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, underline, and unlink.
+            &#34;&#34;&#34;
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.url = url
+            self.text = text
+            self.app_id = app_id
+            self.entity_id = entity_id
+            self.icon_url = icon_url
+            self.channel_id = channel_id
+            self.ts = ts
+            self.full_size_preview_enabled = full_size_preview_enabled
+            self.icon_name = icon_name
+            self.reference_object_type = reference_object_type
+            self.product_name = product_name
+            self.style = style
+
+        @JsonValidator(&#34;url attribute must be specified&#34;)
+        def _validate_url(self):
+            return bool(self.url)
+
+        @JsonValidator(&#34;style attribute cannot set code on an attachment_mention element&#34;)
+        def _validate_style_code(self):
+            code = self.style.get(&#34;code&#34;) if isinstance(self.style, dict) else getattr(self.style, &#34;code&#34;, None)
+            return not code
+
     class Text(RichTextElement):
         type = &#34;text&#34;
 
@@ -3289,6 +3427,168 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
             show_unknown_key_warning(self, others)
             self.text = text
             self.style = style
+
+    class Canvas(RichTextElement):
+        type = &#34;canvas&#34;
+
+        @property
+        def attributes(self) -&gt; Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    &#34;file_id&#34;,
+                    &#34;label&#34;,
+                    &#34;hide_title&#34;,
+                    &#34;section_id&#34;,
+                    &#34;style&#34;,
+                    &#34;text&#34;,
+                    &#34;url&#34;,
+                    &#34;is_skill_invocation&#34;,
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            file_id: str,
+            label: Optional[str] = None,
+            hide_title: Optional[bool] = None,
+            section_id: Optional[str] = None,
+            style: Optional[Union[dict, &#34;RichTextElementParts.TextStyle&#34;]] = None,
+            text: Optional[str] = None,
+            url: Optional[str] = None,
+            is_skill_invocation: Optional[bool] = None,
+            **others: dict,
+        ):
+            &#34;&#34;&#34;Renders as a link to a canvas.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/canvas-element
+
+            Args:
+                file_id (required): The ID of the canvas to link to.
+                label: What the canvas is labeled.
+                hide_title: Whether the title should be hidden.
+                section_id: The section ID.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, underline, and unlink.
+                text: Title of the canvas.
+                url: URL of the canvas.
+                is_skill_invocation: True when this canvas element was inserted as a skill invocation.
+            &#34;&#34;&#34;
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.file_id = file_id
+            self.label = label
+            self.hide_title = hide_title
+            self.section_id = section_id
+            self.style = style
+            self.text = text
+            self.url = url
+            self.is_skill_invocation = is_skill_invocation
+
+        @JsonValidator(&#34;file_id attribute must be specified&#34;)
+        def _validate_file_id(self):
+            return bool(self.file_id)
+
+        @JsonValidator(&#34;style attribute cannot set code on a canvas element&#34;)
+        def _validate_style_code(self):
+            code = self.style.get(&#34;code&#34;) if isinstance(self.style, dict) else getattr(self.style, &#34;code&#34;, None)
+            return not code
+
+    class CanvasMessageUnfurl(RichTextElement):
+        type = &#34;canvas_message_unfurl&#34;
+
+        @property
+        def attributes(self) -&gt; Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    &#34;root_message_ts&#34;,
+                    &#34;root_message_channel&#34;,
+                    &#34;style&#34;,
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            root_message_ts: str,
+            root_message_channel: str,
+            style: Optional[Union[dict, &#34;RichTextElementParts.TextStyle&#34;]] = None,
+            **others: dict,
+        ):
+            &#34;&#34;&#34;Renders as an inline preview of a message inside a canvas message.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/canvas-message-unfurl-element
+
+            Args:
+                root_message_ts (required): The timestamp of the root message.
+                root_message_channel (required): The channel the root message was posted in.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, and underline.
+            &#34;&#34;&#34;
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.root_message_ts = root_message_ts
+            self.root_message_channel = root_message_channel
+            self.style = style
+
+        @JsonValidator(&#34;root_message_ts attribute must be specified&#34;)
+        def _validate_root_message_ts(self):
+            return bool(self.root_message_ts)
+
+        @JsonValidator(&#34;root_message_channel attribute must be specified&#34;)
+        def _validate_root_message_channel(self):
+            return bool(self.root_message_channel)
+
+        @JsonValidator(&#34;style attribute cannot set code on a canvas_message_unfurl element&#34;)
+        def _validate_style_code(self):
+            code = self.style.get(&#34;code&#34;) if isinstance(self.style, dict) else getattr(self.style, &#34;code&#34;, None)
+            return not code
+
+    class CanvasUserMention(RichTextElement):
+        type = &#34;canvas_user_mention&#34;
+
+        @property
+        def attributes(self) -&gt; Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    &#34;user_id&#34;,
+                    &#34;thread_id&#34;,
+                    &#34;style&#34;,
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            user_id: str,
+            thread_id: Optional[str] = None,
+            style: Optional[Union[dict, &#34;RichTextElementParts.TextStyle&#34;]] = None,
+            **others: dict,
+        ):
+            &#34;&#34;&#34;Renders as a user mention in canvas content.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/canvas-user-mention-element
+
+            Args:
+                user_id (required): The ID of the user to mention within canvas content.
+                thread_id: The ID of the thread.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, underline, and unlink.
+            &#34;&#34;&#34;
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.user_id = user_id
+            self.thread_id = thread_id
+            self.style = style
+
+        @JsonValidator(&#34;user_id attribute must be specified&#34;)
+        def _validate_user_id(self):
+            return bool(self.user_id)
+
+        @JsonValidator(&#34;style attribute cannot set code on a canvas_user_mention element&#34;)
+        def _validate_style_code(self):
+            code = self.style.get(&#34;code&#34;) if isinstance(self.style, dict) else getattr(self.style, &#34;code&#34;, None)
+            return not code
 
     class Channel(RichTextElement):
         type = &#34;channel&#34;
@@ -3371,6 +3671,72 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
             self.url = url
             self.text = text
             self.style = style
+
+    class MessageMention(RichTextElement):
+        type = &#34;message_mention&#34;
+
+        @property
+        def attributes(self) -&gt; Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    &#34;channel_id&#34;,
+                    &#34;message_ts&#34;,
+                    &#34;author_id&#34;,
+                    &#34;thread_ts&#34;,
+                    &#34;style&#34;,
+                    &#34;text&#34;,
+                    &#34;url&#34;,
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            channel_id: str,
+            message_ts: str,
+            author_id: Optional[str] = None,
+            thread_ts: Optional[str] = None,
+            style: Optional[Union[dict, &#34;RichTextElementParts.TextStyle&#34;]] = None,
+            text: Optional[str] = None,
+            url: Optional[str] = None,
+            **others: dict,
+        ):
+            &#34;&#34;&#34;Renders as a link to a Slack message.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/message-mention-element
+
+            Args:
+                channel_id (required): The ID of the channel containing the message.
+                message_ts (required): The timestamp of the message to link to.
+                author_id: ID of the author of the message.
+                thread_ts: Timestamp of when the message mention occurred.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, underline, and unlink.
+                text: Text representing the message.
+                url: URL of the message.
+            &#34;&#34;&#34;
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.channel_id = channel_id
+            self.message_ts = message_ts
+            self.author_id = author_id
+            self.thread_ts = thread_ts
+            self.style = style
+            self.text = text
+            self.url = url
+
+        @JsonValidator(&#34;channel_id attribute must be specified&#34;)
+        def _validate_channel_id(self):
+            return bool(self.channel_id)
+
+        @JsonValidator(&#34;message_ts attribute must be specified&#34;)
+        def _validate_message_ts(self):
+            return bool(self.message_ts)
+
+        @JsonValidator(&#34;style attribute cannot set code on a message_mention element&#34;)
+        def _validate_style_code(self):
+            code = self.style.get(&#34;code&#34;) if isinstance(self.style, dict) else getattr(self.style, &#34;code&#34;, None)
+            return not code
 
     class Team(RichTextElement):
         type = &#34;team&#34;
@@ -3471,12 +3837,181 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
             super().__init__(type=self.type)
             show_unknown_key_warning(self, others)
             self.value = value
-            self.style = style</code></pre>
+            self.style = style
+
+    class WorkObjectMention(RichTextElement):
+        type = &#34;work_object_mention&#34;
+
+        @property
+        def attributes(self) -&gt; Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    &#34;entity_id&#34;,
+                    &#34;app_id&#34;,
+                    &#34;text&#34;,
+                    &#34;url&#34;,
+                    &#34;icon_url&#34;,
+                    &#34;full_size_preview_enabled&#34;,
+                    &#34;product_name&#34;,
+                    &#34;style&#34;,
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            entity_id: str,
+            app_id: str,
+            text: str,
+            url: str,
+            icon_url: Optional[str] = None,
+            full_size_preview_enabled: Optional[bool] = None,
+            product_name: Optional[str] = None,
+            style: Optional[Union[dict, &#34;RichTextElementParts.TextStyle&#34;]] = None,
+            **others: dict,
+        ):
+            &#34;&#34;&#34;Renders as a Work Object reference.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/work-object-mention-element
+
+            Args:
+                entity_id (required): The ID of the Work Object entity.
+                app_id (required): The ID of the app associated with the Work Object.
+                text (required): The display text for the Work Object reference.
+                url (required): The URL of the Work Object.
+                icon_url: Optional product icon URL for the Work Object.
+                full_size_preview_enabled: Whether the Work Object supports full size preview.
+                product_name: The product name for the Work Object. Used to determine per-product click behavior
+                    preferences.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, unlink, and underline.
+            &#34;&#34;&#34;
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.entity_id = entity_id
+            self.app_id = app_id
+            self.text = text
+            self.url = url
+            self.icon_url = icon_url
+            self.full_size_preview_enabled = full_size_preview_enabled
+            self.product_name = product_name
+            self.style = style
+
+        @JsonValidator(&#34;entity_id attribute must be specified&#34;)
+        def _validate_entity_id(self):
+            return bool(self.entity_id)
+
+        @JsonValidator(&#34;app_id attribute must be specified&#34;)
+        def _validate_app_id(self):
+            return bool(self.app_id)
+
+        @JsonValidator(&#34;text attribute must be specified&#34;)
+        def _validate_text(self):
+            return bool(self.text)
+
+        @JsonValidator(&#34;url attribute must be specified&#34;)
+        def _validate_url(self):
+            return bool(self.url)
+
+        @JsonValidator(&#34;style attribute cannot set code on a work_object_mention element&#34;)
+        def _validate_style_code(self):
+            code = self.style.get(&#34;code&#34;) if isinstance(self.style, dict) else getattr(self.style, &#34;code&#34;, None)
+            return not code
+
+    class WorkflowMention(RichTextElement):
+        type = &#34;workflow_mention&#34;
+
+        @property
+        def attributes(self) -&gt; Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    &#34;workflow_id&#34;,
+                    &#34;function_trigger_id&#34;,
+                    &#34;text&#34;,
+                    &#34;url&#34;,
+                    &#34;channel_id&#34;,
+                    &#34;ts&#34;,
+                    &#34;style&#34;,
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            workflow_id: str,
+            function_trigger_id: str,
+            text: str,
+            url: Optional[str] = None,
+            channel_id: Optional[str] = None,
+            ts: Optional[str] = None,
+            style: Optional[Union[dict, &#34;RichTextElementParts.TextStyle&#34;]] = None,
+            **others: dict,
+        ):
+            &#34;&#34;&#34;Renders as a link to a workflow.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/workflow-mention-element
+
+            Args:
+                workflow_id (required): The ID of the workflow to link to.
+                function_trigger_id (required): The ID of the function trigger for the workflow.
+                text (required): The display text for the workflow link.
+                url: URL of the workflow.
+                channel_id: The encoded channel ID where this workflow mention lives.
+                ts: The encoded message timestamp where this workflow mention lives.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, unlink, and underline.
+            &#34;&#34;&#34;
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.workflow_id = workflow_id
+            self.function_trigger_id = function_trigger_id
+            self.text = text
+            self.url = url
+            self.channel_id = channel_id
+            self.ts = ts
+            self.style = style
+
+        @JsonValidator(&#34;workflow_id attribute must be specified&#34;)
+        def _validate_workflow_id(self):
+            return bool(self.workflow_id)
+
+        @JsonValidator(&#34;function_trigger_id attribute must be specified&#34;)
+        def _validate_function_trigger_id(self):
+            return bool(self.function_trigger_id)
+
+        @JsonValidator(&#34;text attribute must be specified&#34;)
+        def _validate_text(self):
+            return bool(self.text)
+
+        @JsonValidator(&#34;style attribute cannot set code on a workflow_mention element&#34;)
+        def _validate_style_code(self):
+            code = self.style.get(&#34;code&#34;) if isinstance(self.style, dict) else getattr(self.style, &#34;code&#34;, None)
+            return not code</code></pre>
 </details>
 <div class="desc"></div>
 <h3>Class variables</h3>
 <dl>
+<dt id="slack_sdk.models.blocks.block_elements.RichTextElementParts.AttachmentMention"><code class="name">var <span class="ident">AttachmentMention</span></code></dt>
+<dd>
+<div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
+</dd>
 <dt id="slack_sdk.models.blocks.block_elements.RichTextElementParts.Broadcast"><code class="name">var <span class="ident">Broadcast</span></code></dt>
+<dd>
+<div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.block_elements.RichTextElementParts.Canvas"><code class="name">var <span class="ident">Canvas</span></code></dt>
+<dd>
+<div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.block_elements.RichTextElementParts.CanvasMessageUnfurl"><code class="name">var <span class="ident">CanvasMessageUnfurl</span></code></dt>
+<dd>
+<div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.block_elements.RichTextElementParts.CanvasUserMention"><code class="name">var <span class="ident">CanvasUserMention</span></code></dt>
 <dd>
 <div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
 <p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
@@ -3506,6 +4041,11 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 <div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
 <p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
 </dd>
+<dt id="slack_sdk.models.blocks.block_elements.RichTextElementParts.MessageMention"><code class="name">var <span class="ident">MessageMention</span></code></dt>
+<dd>
+<div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
+</dd>
 <dt id="slack_sdk.models.blocks.block_elements.RichTextElementParts.Team"><code class="name">var <span class="ident">Team</span></code></dt>
 <dd>
 <div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
@@ -3526,6 +4066,16 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 <p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
 </dd>
 <dt id="slack_sdk.models.blocks.block_elements.RichTextElementParts.UserGroup"><code class="name">var <span class="ident">UserGroup</span></code></dt>
+<dd>
+<div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.block_elements.RichTextElementParts.WorkObjectMention"><code class="name">var <span class="ident">WorkObjectMention</span></code></dt>
+<dd>
+<div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.block_elements.RichTextElementParts.WorkflowMention"><code class="name">var <span class="ident">WorkflowMention</span></code></dt>
 <dd>
 <div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
 <p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
@@ -3571,7 +4121,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -3715,7 +4265,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 </dd>
 <dt id="slack_sdk.models.blocks.block_elements.RichTextPreformattedElement"><code class="flex name class">
 <span>class <span class="ident">RichTextPreformattedElement</span></span>
-<span>(</span><span>*,<br>elements: Sequence[dict | <a title="slack_sdk.models.blocks.block_elements.RichTextElement" href="#slack_sdk.models.blocks.block_elements.RichTextElement">RichTextElement</a>],<br>border: int | None = None,<br>**others: dict)</span>
+<span>(</span><span>*,<br>elements: Sequence[dict | <a title="slack_sdk.models.blocks.block_elements.RichTextElement" href="#slack_sdk.models.blocks.block_elements.RichTextElement">RichTextElement</a>],<br>border: int | None = None,<br>language: str | None = None,<br>**others: dict)</span>
 </code></dt>
 <dd>
 <details class="source">
@@ -3727,19 +4277,21 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 
     @property
     def attributes(self) -&gt; Set[str]:  # type: ignore[override]
-        return super().attributes.union({&#34;elements&#34;, &#34;border&#34;})
+        return super().attributes.union({&#34;elements&#34;, &#34;border&#34;, &#34;language&#34;})
 
     def __init__(
         self,
         *,
         elements: Sequence[Union[dict, RichTextElement]],
         border: Optional[int] = None,
+        language: Optional[str] = None,
         **others: dict,
     ):
         super().__init__(type=self.type)
         show_unknown_key_warning(self, others)
         self.elements = BlockElement.parse_all(elements)
-        self.border = border</code></pre>
+        self.border = border
+        self.language = language</code></pre>
 </details>
 <div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
 <p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
@@ -3767,7 +4319,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 </summary>
 <pre><code class="python">@property
 def attributes(self) -&gt; Set[str]:  # type: ignore[override]
-    return super().attributes.union({&#34;elements&#34;, &#34;border&#34;})</code></pre>
+    return super().attributes.union({&#34;elements&#34;, &#34;border&#34;, &#34;language&#34;})</code></pre>
 </details>
 <div class="desc"><p>Build an unordered collection of unique elements.</p></div>
 </dd>
@@ -3979,8 +4531,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -4150,8 +4702,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -4322,8 +4874,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -4486,8 +5038,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -4626,7 +5178,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -4856,8 +5408,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -4984,8 +5536,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         super().__init__(
             type=self.type,
             action_id=action_id,
-            placeholder=TextObject.parse(placeholder, PlainTextObject.type),  # type: ignore[arg-type]
-            confirm=ConfirmObject.parse(confirm),  # type: ignore[arg-type]
+            placeholder=TextObject.parse(placeholder, PlainTextObject.type),
+            confirm=ConfirmObject.parse(confirm),
             focus_on_load=focus_on_load,
         )
         show_unknown_key_warning(self, others)
@@ -5211,6 +5763,7 @@ Maximum length for this field is 75 characters.</dd>
 <li>
 <h4><code><a title="slack_sdk.models.blocks.block_elements.ButtonElement" href="#slack_sdk.models.blocks.block_elements.ButtonElement">ButtonElement</a></code></h4>
 <ul class="">
+<li><code><a title="slack_sdk.models.blocks.block_elements.ButtonElement.agent_prompt_max_length" href="#slack_sdk.models.blocks.block_elements.ButtonElement.agent_prompt_max_length">agent_prompt_max_length</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.block_elements.ButtonElement.text_max_length" href="#slack_sdk.models.blocks.block_elements.ButtonElement.text_max_length">text_max_length</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.block_elements.ButtonElement.type" href="#slack_sdk.models.blocks.block_elements.ButtonElement.type">type</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.block_elements.ButtonElement.url_max_length" href="#slack_sdk.models.blocks.block_elements.ButtonElement.url_max_length">url_max_length</a></code></li>
@@ -5376,17 +5929,24 @@ Maximum length for this field is 75 characters.</dd>
 <li>
 <h4><code><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts">RichTextElementParts</a></code></h4>
 <ul class="two-column">
+<li><code><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.AttachmentMention" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.AttachmentMention">AttachmentMention</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Broadcast" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.Broadcast">Broadcast</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Canvas" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.Canvas">Canvas</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.CanvasMessageUnfurl" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.CanvasMessageUnfurl">CanvasMessageUnfurl</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.CanvasUserMention" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.CanvasUserMention">CanvasUserMention</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Channel" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.Channel">Channel</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Color" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.Color">Color</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Date" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.Date">Date</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Emoji" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.Emoji">Emoji</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Link" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.Link">Link</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.MessageMention" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.MessageMention">MessageMention</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Team" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.Team">Team</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Text" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.Text">Text</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.TextStyle" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.TextStyle">TextStyle</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.User" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.User">User</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.UserGroup" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.UserGroup">UserGroup</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.WorkObjectMention" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.WorkObjectMention">WorkObjectMention</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.WorkflowMention" href="#slack_sdk.models.blocks.block_elements.RichTextElementParts.WorkflowMention">WorkflowMention</a></code></li>
 </ul>
 </li>
 <li>

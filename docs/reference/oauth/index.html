@@ -107,12 +107,12 @@ el.replaceWith(d);
     def generate(self, state: str, team: Optional[str] = None) -&gt; str:
         scopes = &#34;,&#34;.join(self.scopes) if self.scopes else &#34;&#34;
         user_scopes = &#34;,&#34;.join(self.user_scopes) if self.user_scopes else &#34;&#34;
-        url = f&#34;{self.authorization_url}?state={state}&amp;client_id={self.client_id}&amp;scope={scopes}&amp;user_scope={user_scopes}&#34;
+        params = {&#34;state&#34;: state, &#34;client_id&#34;: self.client_id, &#34;scope&#34;: scopes, &#34;user_scope&#34;: user_scopes}
         if self.redirect_uri is not None:
-            url += f&#34;&amp;redirect_uri={self.redirect_uri}&#34;
+            params[&#34;redirect_uri&#34;] = self.redirect_uri
         if team is not None:
-            url += f&#34;&amp;team={team}&#34;
-        return url</code></pre>
+            params[&#34;team&#34;] = team
+        return f&#34;{self.authorization_url}?{urlencode(params, safe=&#39;:/,&#39;, quote_via=quote)}&#34;</code></pre>
 </details>
 <div class="desc"></div>
 <h3>Methods</h3>
@@ -128,12 +128,12 @@ el.replaceWith(d);
 <pre><code class="python">def generate(self, state: str, team: Optional[str] = None) -&gt; str:
     scopes = &#34;,&#34;.join(self.scopes) if self.scopes else &#34;&#34;
     user_scopes = &#34;,&#34;.join(self.user_scopes) if self.user_scopes else &#34;&#34;
-    url = f&#34;{self.authorization_url}?state={state}&amp;client_id={self.client_id}&amp;scope={scopes}&amp;user_scope={user_scopes}&#34;
+    params = {&#34;state&#34;: state, &#34;client_id&#34;: self.client_id, &#34;scope&#34;: scopes, &#34;user_scope&#34;: user_scopes}
     if self.redirect_uri is not None:
-        url += f&#34;&amp;redirect_uri={self.redirect_uri}&#34;
+        params[&#34;redirect_uri&#34;] = self.redirect_uri
     if team is not None:
-        url += f&#34;&amp;team={team}&#34;
-    return url</code></pre>
+        params[&#34;team&#34;] = team
+    return f&#34;{self.authorization_url}?{urlencode(params, safe=&#39;:/,&#39;, quote_via=quote)}&#34;</code></pre>
 </details>
 <div class="desc"></div>
 </dd>
@@ -639,19 +639,18 @@ def logger(self) -&gt; Logger:
 
     def generate(self, state: str, nonce: Optional[str] = None, team: Optional[str] = None) -&gt; str:
         scopes = &#34;,&#34;.join(self.scopes) if self.scopes else &#34;&#34;
-        url = (
-            f&#34;{self.authorization_url}?&#34;
-            &#34;response_type=code&amp;&#34;
-            f&#34;state={state}&amp;&#34;
-            f&#34;client_id={self.client_id}&amp;&#34;
-            f&#34;scope={scopes}&amp;&#34;
-            f&#34;redirect_uri={self.redirect_uri}&#34;
-        )
+        params = {
+            &#34;response_type&#34;: &#34;code&#34;,
+            &#34;state&#34;: state,
+            &#34;client_id&#34;: self.client_id,
+            &#34;scope&#34;: scopes,
+            &#34;redirect_uri&#34;: self.redirect_uri,
+        }
         if team is not None:
-            url += f&#34;&amp;team={team}&#34;
+            params[&#34;team&#34;] = team
         if nonce is not None:
-            url += f&#34;&amp;nonce={nonce}&#34;
-        return url</code></pre>
+            params[&#34;nonce&#34;] = nonce
+        return f&#34;{self.authorization_url}?{urlencode(params, safe=&#39;:/,&#39;, quote_via=quote)}&#34;</code></pre>
 </details>
 <div class="desc"><p>Refer to <a href="https://openid.net/specs/openid-connect-core-1_0.html.">https://openid.net/specs/openid-connect-core-1_0.html.</a></p></div>
 <h3>Methods</h3>
@@ -666,19 +665,18 @@ def logger(self) -&gt; Logger:
 </summary>
 <pre><code class="python">def generate(self, state: str, nonce: Optional[str] = None, team: Optional[str] = None) -&gt; str:
     scopes = &#34;,&#34;.join(self.scopes) if self.scopes else &#34;&#34;
-    url = (
-        f&#34;{self.authorization_url}?&#34;
-        &#34;response_type=code&amp;&#34;
-        f&#34;state={state}&amp;&#34;
-        f&#34;client_id={self.client_id}&amp;&#34;
-        f&#34;scope={scopes}&amp;&#34;
-        f&#34;redirect_uri={self.redirect_uri}&#34;
-    )
+    params = {
+        &#34;response_type&#34;: &#34;code&#34;,
+        &#34;state&#34;: state,
+        &#34;client_id&#34;: self.client_id,
+        &#34;scope&#34;: scopes,
+        &#34;redirect_uri&#34;: self.redirect_uri,
+    }
     if team is not None:
-        url += f&#34;&amp;team={team}&#34;
+        params[&#34;team&#34;] = team
     if nonce is not None:
-        url += f&#34;&amp;nonce={nonce}&#34;
-    return url</code></pre>
+        params[&#34;nonce&#34;] = nonce
+    return f&#34;{self.authorization_url}?{urlencode(params, safe=&#39;:/,&#39;, quote_via=quote)}&#34;</code></pre>
 </details>
 <div class="desc"></div>
 </dd>

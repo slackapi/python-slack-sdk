@@ -1,8 +1,11 @@
+import re
 import unittest
+from unittest import mock
 from typing import List
 
 from slack_sdk.errors import SlackObjectFormationError
 from slack_sdk.models.blocks import (
+    ActionCellObject,
     ActionsBlock,
     AlertBlock,
     AuthProviderBlock,
@@ -14,12 +17,22 @@ from slack_sdk.models.blocks import (
     ContainerBlock,
     ContextActionsBlock,
     ContextBlock,
+    DataTableBlock,
+    DataVisualizationAxisConfig,
+    DataVisualizationBlock,
+    DataVisualizationChart,
+    DataVisualizationDataPoint,
+    DataVisualizationSegment,
+    DataVisualizationSeries,
     DividerBlock,
     FileBlock,
     HeaderBlock,
     ImageBlock,
     ImageElement,
     InputBlock,
+    LayoutBlock,
+    LayoutItem,
+    LayoutRow,
     LinkButtonElement,
     MarkdownBlock,
     MarkdownTextObject,
@@ -36,6 +49,7 @@ from slack_sdk.models.blocks import (
     RichTextQuoteElement,
     RichTextSectionElement,
     SectionBlock,
+    SlackIconObject,
     StaticSelectElement,
     TableBlock,
     TableBlockColumnSettings,
@@ -978,6 +992,25 @@ class TaskCardBlockTests(unittest.TestCase):
         self.assertDictEqual(input, TaskCardBlock(**input).to_dict())
         self.assertDictEqual(input, Block.parse(input).to_dict())
 
+    def test_icon(self):
+        input = {
+            "type": "task_card",
+            "task_id": "task_1",
+            "title": "Fetching weather data",
+            "status": "in_progress",
+            "icon": {"type": "icon", "name": "globe"},
+        }
+        self.assertDictEqual(input, TaskCardBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(Block.parse(input).icon, SlackIconObject)
+        block = TaskCardBlock(
+            task_id="task_1",
+            title="Fetching weather data",
+            status="in_progress",
+            icon=SlackIconObject(name="globe"),
+        )
+        self.assertDictEqual(input, block.to_dict())
+
 
 # ----------------------------------------------
 # Video
@@ -1335,6 +1368,248 @@ class RichTextBlockTests(unittest.TestCase):
         self.assertIsInstance(block.elements[3].elements[0], RichTextSectionElement)
         self.assertIsInstance(block.elements[3].elements[0].elements[0], RichTextElementParts.Text)
 
+    def test_attachment_mention_element_all_fields(self):
+        input = {
+            "type": "attachment_mention",
+            "url": "https://example.com/attachment",
+            "text": "Fallback text",
+            "app_id": "A0123456789",
+            "entity_id": "E0123456789",
+            "icon_url": "https://example.com/icon.png",
+            "channel_id": "C0123456789",
+            "ts": "1234567890.123456",
+            "full_size_preview_enabled": True,
+            "icon_name": "sf-account",
+            "reference_object_type": "record",
+            "product_name": "Salesforce",
+            "style": {"bold": True},
+        }
+        self.assertDictEqual(input, RichTextElementParts.AttachmentMention(**input).to_dict())
+
+    def test_attachment_mention_element(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [{"type": "attachment_mention", "url": "https://example.com/attachment"}],
+                }
+            ],
+        }
+        block = RichTextBlock(**input)
+        self.assertDictEqual(input, block.to_dict())
+        self.assertIsInstance(block.elements[0].elements[0], RichTextElementParts.AttachmentMention)
+
+    def test_attachment_mention_element_validation(self):
+        for element, message in [
+            (RichTextElementParts.AttachmentMention(url=""), "url attribute must be specified"),
+            (
+                RichTextElementParts.AttachmentMention(url="https://example.com/attachment", style={"code": True}),
+                "style attribute cannot set code on an attachment_mention element",
+            ),
+        ]:
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
+                    element.to_dict()
+
+    def test_canvas_element(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [
+                        {
+                            "type": "canvas",
+                            "file_id": "F123ABC456",
+                        }
+                    ],
+                }
+            ],
+        }
+        self.assertDictEqual(input, RichTextBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(Block.parse(input).elements[0].elements[0], RichTextElementParts.Canvas)
+
+    def test_canvas_element_typed(self):
+        element = RichTextElementParts.Canvas(
+            file_id="F123ABC456",
+            label="Project plan",
+            hide_title=False,
+            section_id="temp:C:ABC123",
+            style={"bold": True, "highlight": True, "unlink": True},
+            text="Project plan",
+            url="https://example.slack.com/docs/T123ABC456/F123ABC456",
+            is_skill_invocation=True,
+        )
+        expected = {
+            "type": "canvas",
+            "file_id": "F123ABC456",
+            "label": "Project plan",
+            "hide_title": False,
+            "section_id": "temp:C:ABC123",
+            "style": {"bold": True, "highlight": True, "unlink": True},
+            "text": "Project plan",
+            "url": "https://example.slack.com/docs/T123ABC456/F123ABC456",
+            "is_skill_invocation": True,
+        }
+        self.assertDictEqual(expected, element.to_dict())
+        self.assertDictEqual(expected, RichTextElementParts.Canvas(**expected).to_dict())
+
+    def test_canvas_element_validation(self):
+        with self.assertRaisesRegex(SlackObjectFormationError, re.escape("file_id attribute must be specified")):
+            RichTextElementParts.Canvas(file_id="").to_dict()
+        for style in [RichTextElementParts.TextStyle(code=True), {"code": True}]:
+            with self.subTest(style=style):
+                with self.assertRaisesRegex(
+                    SlackObjectFormationError, re.escape("style attribute cannot set code on a canvas element")
+                ):
+                    RichTextElementParts.Canvas(file_id="F123ABC456", style=style).to_dict()
+
+    def test_canvas_message_unfurl_element(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [
+                        {
+                            "type": "canvas_message_unfurl",
+                            "root_message_ts": "1783613573",
+                            "root_message_channel": "CABCDEFGHI",
+                        }
+                    ],
+                }
+            ],
+        }
+        self.assertDictEqual(input, RichTextBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(Block.parse(input).elements[0].elements[0], RichTextElementParts.CanvasMessageUnfurl)
+
+    def test_canvas_message_unfurl_element_all_fields(self):
+        input = {
+            "type": "canvas_message_unfurl",
+            "root_message_ts": "1783613573",
+            "root_message_channel": "CABCDEFGHI",
+            "style": {"bold": True, "highlight": True, "underline": True},
+        }
+        self.assertDictEqual(input, RichTextElementParts.CanvasMessageUnfurl(**input).to_dict())
+
+    def test_canvas_message_unfurl_element_validation(self):
+        for element, message in [
+            (
+                RichTextElementParts.CanvasMessageUnfurl(root_message_ts="", root_message_channel="CABCDEFGHI"),
+                "root_message_ts attribute must be specified",
+            ),
+            (
+                RichTextElementParts.CanvasMessageUnfurl(root_message_ts="1783613573", root_message_channel=""),
+                "root_message_channel attribute must be specified",
+            ),
+            (
+                RichTextElementParts.CanvasMessageUnfurl(
+                    root_message_ts="1783613573", root_message_channel="CABCDEFGHI", style={"code": True}
+                ),
+                "style attribute cannot set code on a canvas_message_unfurl element",
+            ),
+        ]:
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
+                    element.to_dict()
+
+    def test_canvas_user_mention_element(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [
+                        {
+                            "type": "canvas_user_mention",
+                            "user_id": "U123ABC456",
+                        }
+                    ],
+                }
+            ],
+        }
+        self.assertDictEqual(input, RichTextBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(Block.parse(input).elements[0].elements[0], RichTextElementParts.CanvasUserMention)
+
+    def test_canvas_user_mention_element_all_fields(self):
+        input = {
+            "type": "canvas_user_mention",
+            "user_id": "U123ABC456",
+            "thread_id": "1720710200.123456",
+            "style": {"bold": True, "highlight": True, "unlink": True},
+        }
+        self.assertDictEqual(input, RichTextElementParts.CanvasUserMention(**input).to_dict())
+
+    def test_canvas_user_mention_element_validation(self):
+        for element, message in [
+            (RichTextElementParts.CanvasUserMention(user_id=""), "user_id attribute must be specified"),
+            (
+                RichTextElementParts.CanvasUserMention(user_id="U123ABC456", style={"code": True}),
+                "style attribute cannot set code on a canvas_user_mention element",
+            ),
+        ]:
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
+                    element.to_dict()
+
+    def test_message_mention_element(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [
+                        {
+                            "type": "message_mention",
+                            "channel_id": "C123ABC456",
+                            "message_ts": "1720710212.123456",
+                        }
+                    ],
+                }
+            ],
+        }
+        self.assertDictEqual(input, RichTextBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(Block.parse(input).elements[0].elements[0], RichTextElementParts.MessageMention)
+
+    def test_message_mention_element_all_fields(self):
+        input = {
+            "type": "message_mention",
+            "channel_id": "C123ABC456",
+            "message_ts": "1720710212.123456",
+            "author_id": "U123ABC456",
+            "thread_ts": "1720710200.123456",
+            "style": {"bold": True, "highlight": True, "unlink": True},
+            "text": "Project update",
+            "url": "https://example.slack.com/archives/C123ABC456/p1720710212123456",
+        }
+        self.assertDictEqual(input, RichTextElementParts.MessageMention(**input).to_dict())
+
+    def test_message_mention_element_validation(self):
+        for element, message in [
+            (
+                RichTextElementParts.MessageMention(channel_id="", message_ts="1720710212.123456"),
+                "channel_id attribute must be specified",
+            ),
+            (
+                RichTextElementParts.MessageMention(channel_id="C123ABC456", message_ts=""),
+                "message_ts attribute must be specified",
+            ),
+            (
+                RichTextElementParts.MessageMention(
+                    channel_id="C123ABC456", message_ts="1720710212.123456", style={"code": True}
+                ),
+                "style attribute cannot set code on a message_mention element",
+            ),
+        ]:
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
+                    element.to_dict()
+
     def test_parsing_empty_block_elements(self):
         empty_element_block = {
             "block_id": "my-block",
@@ -1359,6 +1634,204 @@ class RichTextBlockTests(unittest.TestCase):
         self.assertIsNotNone(block_dict["elements"][2].get("elements"))
         self.assertIsNotNone(block_dict["elements"][3].get("elements"))
 
+    def test_preformatted_element_language(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_preformatted",
+                    "elements": [{"type": "text", "text": 'print("Hello world")'}],
+                    "border": 0,
+                    "language": "python",
+                }
+            ],
+        }
+        block = RichTextBlock(**input)
+        self.assertDictEqual(input, block.to_dict())
+        self.assertIsInstance(block.elements[0], RichTextPreformattedElement)
+        self.assertEqual(block.elements[0].language, "python")
+
+    def test_work_object_mention_element(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [
+                        {
+                            "type": "work_object_mention",
+                            "entity_id": "E123ABC456",
+                            "app_id": "A123ABC456",
+                            "text": "Work object",
+                            "url": "https://example.com/work-object",
+                        }
+                    ],
+                }
+            ],
+        }
+        self.assertDictEqual(input, RichTextBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(Block.parse(input).elements[0].elements[0], RichTextElementParts.WorkObjectMention)
+
+    def test_work_object_mention_element_all_fields(self):
+        input = {
+            "type": "work_object_mention",
+            "entity_id": "E123ABC456",
+            "app_id": "A123ABC456",
+            "text": "Work object",
+            "url": "https://example.com/work-object",
+            "icon_url": "https://example.com/icon.png",
+            "full_size_preview_enabled": True,
+            "product_name": "Example Product",
+            "style": {"bold": True, "highlight": True, "unlink": True},
+        }
+        self.assertDictEqual(input, RichTextElementParts.WorkObjectMention(**input).to_dict())
+
+    def test_work_object_mention_element_validation(self):
+        for element, message in [
+            (
+                RichTextElementParts.WorkObjectMention(
+                    entity_id="", app_id="A123ABC456", text="Work object", url="https://example.com/work-object"
+                ),
+                "entity_id attribute must be specified",
+            ),
+            (
+                RichTextElementParts.WorkObjectMention(
+                    entity_id="E123ABC456", app_id="", text="Work object", url="https://example.com/work-object"
+                ),
+                "app_id attribute must be specified",
+            ),
+            (
+                RichTextElementParts.WorkObjectMention(
+                    entity_id="E123ABC456", app_id="A123ABC456", text="", url="https://example.com/work-object"
+                ),
+                "text attribute must be specified",
+            ),
+            (
+                RichTextElementParts.WorkObjectMention(
+                    entity_id="E123ABC456", app_id="A123ABC456", text="Work object", url=""
+                ),
+                "url attribute must be specified",
+            ),
+            (
+                RichTextElementParts.WorkObjectMention(
+                    entity_id="E123ABC456",
+                    app_id="A123ABC456",
+                    text="Work object",
+                    url="https://example.com/work-object",
+                    style={"code": True},
+                ),
+                "style attribute cannot set code on a work_object_mention element",
+            ),
+        ]:
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
+                    element.to_dict()
+
+    def test_workflow_mention_element(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [
+                        {
+                            "type": "workflow_mention",
+                            "workflow_id": "Wf123ABC456",
+                            "function_trigger_id": "Ft123ABC456",
+                            "text": "Run workflow",
+                        }
+                    ],
+                }
+            ],
+        }
+        self.assertDictEqual(input, RichTextBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(Block.parse(input).elements[0].elements[0], RichTextElementParts.WorkflowMention)
+
+    def test_workflow_mention_element_all_fields(self):
+        input = {
+            "type": "workflow_mention",
+            "workflow_id": "Wf123ABC456",
+            "function_trigger_id": "Ft123ABC456",
+            "text": "Run workflow",
+            "url": "https://slack.com/shortcuts/Ft123ABC456/abc123",
+            "channel_id": "C123ABC456",
+            "ts": "1234567890.123456",
+            "style": {"bold": True, "highlight": True, "unlink": True},
+        }
+        self.assertDictEqual(input, RichTextElementParts.WorkflowMention(**input).to_dict())
+
+    def test_workflow_mention_element_validation(self):
+        for element, message in [
+            (
+                RichTextElementParts.WorkflowMention(workflow_id="", function_trigger_id="Ft123ABC456", text="Run workflow"),
+                "workflow_id attribute must be specified",
+            ),
+            (
+                RichTextElementParts.WorkflowMention(workflow_id="Wf123ABC456", function_trigger_id="", text="Run workflow"),
+                "function_trigger_id attribute must be specified",
+            ),
+            (
+                RichTextElementParts.WorkflowMention(workflow_id="Wf123ABC456", function_trigger_id="Ft123ABC456", text=""),
+                "text attribute must be specified",
+            ),
+            (
+                RichTextElementParts.WorkflowMention(
+                    workflow_id="Wf123ABC456",
+                    function_trigger_id="Ft123ABC456",
+                    text="Run workflow",
+                    style={"code": True},
+                ),
+                "style attribute cannot set code on a workflow_mention element",
+            ),
+        ]:
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
+                    element.to_dict()
+
+
+class ActionCellObjectTests(unittest.TestCase):
+    def test_document(self):
+        input = {
+            "type": "action_cell",
+            "element": {
+                "type": "button",
+                "text": {
+                    "type": "plain_text",
+                    "text": "Mark done",
+                },
+                "action_id": "mark_done",
+                "value": "task_123",
+            },
+            "fallback": {
+                "type": "raw_text",
+                "text": "Open",
+            },
+        }
+        self.assertDictEqual(input, ActionCellObject(**input).to_dict())
+
+    def test_with_object_helpers(self):
+        obj = ActionCellObject(
+            element=ButtonElement(text="Mark done", action_id="mark_done", value="task_123"),
+            fallback=RawTextObject(text="Open"),
+        )
+        expected = {
+            "type": "action_cell",
+            "element": {
+                "type": "button",
+                "text": {"type": "plain_text", "text": "Mark done", "emoji": True},
+                "action_id": "mark_done",
+                "value": "task_123",
+            },
+            "fallback": {"type": "raw_text", "text": "Open"},
+        }
+        self.assertDictEqual(expected, obj.to_dict())
+
+    def test_element_validation(self):
+        with self.assertRaises(SlackObjectFormationError):
+            ActionCellObject(element=None).to_dict()
+
 
 # ----------------------------------------------
 # RawNumberObject
@@ -1367,29 +1840,24 @@ class RichTextBlockTests(unittest.TestCase):
 
 class RawNumberObjectTests(unittest.TestCase):
     def test_basic_creation(self):
-        """Test basic RawNumberObject creation"""
         obj = RawNumberObject(value=42, text="42")
         expected = {"type": "raw_number", "value": 42, "text": "42"}
         self.assertDictEqual(expected, obj.to_dict())
 
     def test_float_value(self):
-        """Test RawNumberObject accepts a float value"""
         obj = RawNumberObject(value=3.14, text="3.14")
         expected = {"type": "raw_number", "value": 3.14, "text": "3.14"}
         self.assertDictEqual(expected, obj.to_dict())
 
     def test_text_length_validation_min(self):
-        """Test that empty text fails validation"""
         with self.assertRaises(SlackObjectFormationError):
             RawNumberObject(value=0, text="").to_dict()
 
     def test_text_length_validation_at_min(self):
-        """Test that text with 1 character passes validation"""
         obj = RawNumberObject(value=1, text="1")
-        obj.to_dict()  # Should not raise
+        self.assertEqual(obj.to_dict()["text"], "1")
 
     def test_attributes(self):
-        """Test that RawNumberObject only has value, text, and type attributes"""
         obj = RawNumberObject(value=42, text="42")
         self.assertEqual(obj.attributes, {"value", "text", "type"})
 
@@ -1434,6 +1902,20 @@ class RawTextObjectTests(unittest.TestCase):
         self.assertEqual(obj.attributes, {"text", "type"})
         # Should not have emoji attribute like PlainTextObject
         self.assertNotIn("emoji", obj.to_dict())
+
+
+class SlackIconObjectTests(unittest.TestCase):
+    def test_document(self):
+        input = {"type": "icon", "name": "star-filled"}
+        self.assertDictEqual(input, SlackIconObject(**input).to_dict())
+        self.assertDictEqual(input, SlackIconObject(name="star-filled").to_dict())
+
+    def test_new_icon_name(self):
+        self.assertDictEqual({"type": "icon", "name": "telescope"}, SlackIconObject(name="telescope").to_dict())
+
+    def test_name_validation(self):
+        with self.assertRaisesRegex(SlackObjectFormationError, re.escape("name attribute must be specified")):
+            SlackIconObject(name="").to_dict()
 
 
 # ----------------------------------------------
@@ -1688,6 +2170,378 @@ class TableBlockTests(unittest.TestCase):
         }
         self.assertDictEqual(expected, block.to_dict())
 
+    def test_row_count_validation(self):
+        row = [{"type": "raw_text", "text": "Cell"}]
+        TableBlock(rows=[row] * 100).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            TableBlock(rows=[row] * 101).to_dict()
+
+    def test_cell_count_validation(self):
+        cell = {"type": "raw_text", "text": "Cell"}
+        TableBlock(rows=[[cell] * 20]).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            TableBlock(rows=[[cell] * 21]).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            TableBlock(rows=[[cell], [cell] * 21]).to_dict()
+
+
+class DataVisualizationBlockTests(unittest.TestCase):
+    def test_document(self):
+        input = {
+            "type": "data_visualization",
+            "title": "My Favorite Candy Bars",
+            "chart": {
+                "type": "pie",
+                "segments": [
+                    {"label": "Kit Kat", "value": 45},
+                    {"label": "Twix", "value": 28},
+                    {"label": "Crunch", "value": 18},
+                    {"label": "Milky Way", "value": 9},
+                ],
+            },
+        }
+        self.assertDictEqual(input, DataVisualizationBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(DataVisualizationBlock(**input).chart.segments[0], DataVisualizationSegment)
+
+    def test_typed_objects(self):
+        block = DataVisualizationBlock(
+            title="Revenue",
+            chart=DataVisualizationChart(
+                type="bar",
+                series=[
+                    DataVisualizationSeries(
+                        name="Revenue",
+                        data=[
+                            DataVisualizationDataPoint(label="Q1", value=100),
+                            DataVisualizationDataPoint(label="Q2", value=150),
+                        ],
+                    ),
+                ],
+                axis_config=DataVisualizationAxisConfig(categories=["Q1", "Q2"], x_label="Quarter"),
+            ),
+        )
+        expected = {
+            "type": "data_visualization",
+            "title": "Revenue",
+            "chart": {
+                "type": "bar",
+                "series": [
+                    {
+                        "name": "Revenue",
+                        "data": [
+                            {"label": "Q1", "value": 100},
+                            {"label": "Q2", "value": 150},
+                        ],
+                    },
+                ],
+                "axis_config": {"categories": ["Q1", "Q2"], "x_label": "Quarter"},
+            },
+        }
+        self.assertDictEqual(expected, block.to_dict())
+
+    def test_bar_chart_with_block_id(self):
+        input = {
+            "type": "data_visualization",
+            "block_id": "data-viz-123",
+            "title": "Revenue vs cost",
+            "chart": {
+                "type": "bar",
+                "series": [
+                    {
+                        "name": "Revenue",
+                        "data": [
+                            {"label": "Q1", "value": 100},
+                            {"label": "Q2", "value": 150},
+                        ],
+                    },
+                    {
+                        "name": "Cost",
+                        "data": [
+                            {"label": "Q1", "value": 80},
+                            {"label": "Q2", "value": 90},
+                        ],
+                    },
+                ],
+                "axis_config": {
+                    "categories": ["Q1", "Q2"],
+                    "x_label": "Quarter",
+                    "y_label": "USD (thousands)",
+                },
+            },
+        }
+        self.assertDictEqual(input, DataVisualizationBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+
+    def test_line_chart(self):
+        input = {
+            "type": "data_visualization",
+            "title": "Net change",
+            "chart": {
+                "type": "line",
+                "series": [
+                    {
+                        "name": "Change",
+                        "data": [
+                            {"label": "Jan", "value": -10},
+                            {"label": "Feb", "value": 5},
+                        ],
+                    },
+                ],
+                "axis_config": {"categories": ["Jan", "Feb"]},
+            },
+        }
+        self.assertDictEqual(input, DataVisualizationBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+
+    def test_title_required(self):
+        with self.assertRaises(TypeError):
+            DataVisualizationBlock(chart={"type": "pie", "segments": [{"label": "A", "value": 1}]})
+
+    def test_chart_required(self):
+        with self.assertRaises(TypeError):
+            DataVisualizationBlock(title="No chart")
+
+    def test_title_length_validation(self):
+        chart = {"type": "pie", "segments": [{"label": "A", "value": 1}]}
+        with self.assertRaises(SlackObjectFormationError):
+            DataVisualizationBlock(title="a" * 51, chart=chart).to_dict()
+        DataVisualizationBlock(title="a" * 50, chart=chart).to_dict()
+
+    def test_chart_type_validation(self):
+        with self.assertRaises(SlackObjectFormationError):
+            DataVisualizationBlock(
+                title="Bad chart",
+                chart={"type": "scatter", "segments": [{"label": "A", "value": 1}]},
+            ).to_dict()
+
+    def test_title_empty_validation(self):
+        with self.assertRaises(SlackObjectFormationError):
+            DataVisualizationBlock(title="", chart={"type": "pie", "segments": [{"label": "A", "value": 1}]}).to_dict()
+
+    def test_chart_required_fields_validation(self):
+        series = [{"name": "Revenue", "data": [{"label": "Q1", "value": 100}]}]
+        axis_config = {"categories": ["Q1"]}
+        for chart, message in [
+            ({"type": "pie"}, "a pie chart requires 1 to 12 segments"),
+            ({"type": "pie", "segments": []}, "a pie chart requires 1 to 12 segments"),
+            ({"type": "bar", "axis_config": axis_config}, "a bar, area, or line chart requires 1 to 12 series"),
+            (
+                {"type": "area", "series": [], "axis_config": axis_config},
+                "a bar, area, or line chart requires 1 to 12 series",
+            ),
+            ({"type": "line", "series": series}, "a bar, area, or line chart requires axis_config"),
+        ]:
+            with self.subTest(chart=chart):
+                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
+                    DataVisualizationBlock(title="Missing", chart=chart).to_dict()
+
+    def test_chart_limits_validation(self):
+        axis_config = {"categories": ["Q1", "Q2"]}
+        data = [{"label": "Q1", "value": 1}, {"label": "Q2", "value": 2}]
+        for chart, message in [
+            ({"type": "pie", "segments": [{"label": "A", "value": 1}] * 13}, "a pie chart requires 1 to 12 segments"),
+            (
+                {
+                    "type": "bar",
+                    "series": [{"name": "A", "data": data}, {"name": "A", "data": data}],
+                    "axis_config": axis_config,
+                },
+                "series names must be unique",
+            ),
+            (
+                {"type": "bar", "series": [{"name": "A", "data": data[:1]}], "axis_config": axis_config},
+                "each series must have exactly one data point for every axis_config category",
+            ),
+            (
+                {
+                    "type": "bar",
+                    "series": [{"name": "A", "data": [{"label": "Q3", "value": 1}, data[1]]}],
+                    "axis_config": axis_config,
+                },
+                "each series must have exactly one data point for every axis_config category",
+            ),
+        ]:
+            with self.subTest(chart=chart):
+                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
+                    DataVisualizationBlock(title="Limits", chart=chart).to_dict()
+
+    def test_chart_objects_validation(self):
+        for obj, message in [
+            (DataVisualizationSegment(label="", value=1), "label attribute must be specified"),
+            (DataVisualizationSegment(label="a" * 21, value=1), "label attribute cannot exceed 20 characters"),
+            (DataVisualizationSegment(label="A", value=None), "value attribute must be specified"),
+            (DataVisualizationSegment(label="A", value=0), "value attribute must be greater than 0"),
+            (DataVisualizationDataPoint(label="", value=1), "label attribute must be specified"),
+            (DataVisualizationDataPoint(label="a" * 21, value=1), "label attribute cannot exceed 20 characters"),
+            (DataVisualizationDataPoint(label="Q1", value=None), "value attribute must be specified"),
+            (DataVisualizationSeries(name="", data=[{"label": "Q1", "value": 1}]), "name attribute must be specified"),
+            (
+                DataVisualizationSeries(name="a" * 21, data=[{"label": "Q1", "value": 1}]),
+                "name attribute cannot exceed 20 characters",
+            ),
+            (
+                DataVisualizationSeries(name="A", data=[{"label": str(n), "value": n} for n in range(21)]),
+                "data attribute must have 1 to 20 data points",
+            ),
+            (DataVisualizationAxisConfig(categories=["a" * 21]), "categories attribute cannot exceed 20 characters each"),
+            (
+                DataVisualizationAxisConfig(categories=["Q1"], x_label="a" * 51),
+                "x_label attribute cannot exceed 50 characters",
+            ),
+            (
+                DataVisualizationAxisConfig(categories=["Q1"], y_label="a" * 51),
+                "y_label attribute cannot exceed 50 characters",
+            ),
+        ]:
+            with self.subTest(obj=obj):
+                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
+                    obj.to_dict()
+
+
+class LayoutBlockTests(unittest.TestCase):
+    def test_unknown_child_blocks(self):
+        input = {
+            "type": "layout",
+            "label": "Status",
+            "rows": [{"items": [{"block": {"type": "progress_bar", "value": 40}}]}],
+            "fallback": [{"type": "callout", "text": "Status"}],
+        }
+        with mock.patch.object(Block.logger, "warning") as warning:
+            self.assertDictEqual(input, LayoutBlock(**input).to_dict())
+        warning.assert_not_called()
+
+    def test_document(self):
+        input = {
+            "type": "layout",
+            "block_id": "deal_summary_layout",
+            "label": "Deal summary for Borant Corp",
+            "is_label_visible": True,
+            "rows": [
+                {
+                    "items": [
+                        {"block": {"type": "section", "text": {"type": "mrkdwn", "text": "*Stage*\nNegotiation"}}},
+                        {"block": {"type": "section", "text": {"type": "mrkdwn", "text": "*Amount*\n$125,000"}}},
+                        {"block": {"type": "section", "text": {"type": "mrkdwn", "text": "*Close*\n2026-08-15"}}},
+                    ]
+                },
+                {
+                    "items": [
+                        {
+                            "block": {
+                                "type": "section",
+                                "text": {
+                                    "type": "mrkdwn",
+                                    "text": "*Next Steps*\nSchedule sponsor meeting and finalize agreement",
+                                },
+                            }
+                        }
+                    ]
+                },
+                {
+                    "items": [
+                        {
+                            "width": "narrow",
+                            "horizontal_alignment": "end",
+                            "block": {
+                                "type": "actions",
+                                "elements": [
+                                    {
+                                        "type": "button",
+                                        "text": {"type": "plain_text", "text": "View in Salesforce"},
+                                        "style": "primary",
+                                    },
+                                    {
+                                        "type": "button",
+                                        "text": {"type": "plain_text", "text": "Update Stage"},
+                                        "style": "danger",
+                                    },
+                                ],
+                            },
+                        }
+                    ]
+                },
+            ],
+        }
+        self.assertDictEqual(input, LayoutBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        block = Block.parse(input)
+        self.assertIsInstance(block, LayoutBlock)
+        self.assertIsInstance(block.rows[0], LayoutRow)
+        self.assertIsInstance(block.rows[0].items[0], LayoutItem)
+        self.assertIsInstance(block.rows[2].items[0].block, ActionsBlock)
+
+    def test_typed_objects(self):
+        block = LayoutBlock(
+            label="Deal summary for Borant Corp",
+            grid_lines="rows",
+            rows=[
+                LayoutRow(
+                    items=[
+                        LayoutItem(
+                            block=SectionBlock(text=MarkdownTextObject(text="*Stage*\nNegotiation")),
+                            width="wide",
+                            horizontal_alignment="start",
+                        ),
+                    ]
+                ),
+            ],
+            fallback=[SectionBlock(text=MarkdownTextObject(text="*Deal summary for Borant Corp*\nStage: Negotiation"))],
+        )
+        expected = {
+            "type": "layout",
+            "label": "Deal summary for Borant Corp",
+            "grid_lines": "rows",
+            "rows": [
+                {
+                    "items": [
+                        {
+                            "block": {"type": "section", "text": {"type": "mrkdwn", "text": "*Stage*\nNegotiation"}},
+                            "width": "wide",
+                            "horizontal_alignment": "start",
+                        },
+                    ]
+                },
+            ],
+            "fallback": [
+                {
+                    "type": "section",
+                    "text": {"type": "mrkdwn", "text": "*Deal summary for Borant Corp*\nStage: Negotiation"},
+                }
+            ],
+        }
+        self.assertDictEqual(expected, block.to_dict())
+        self.assertDictEqual(expected, Block.parse(expected).to_dict())
+        self.assertIsInstance(Block.parse(expected).fallback[0], SectionBlock)
+
+    def test_layout_validation(self):
+        item = {"block": {"type": "divider"}}
+        row = {"items": [item]}
+        for obj, message in [
+            (LayoutBlock(label="", rows=[row]), "label attribute must be specified"),
+            (LayoutBlock(label="a" * 151, rows=[row]), "label attribute cannot exceed 150 characters"),
+            (LayoutBlock(label="Layout", rows=[]), "rows attribute must have 1 to 5 layout rows"),
+            (LayoutBlock(label="Layout", rows=[row] * 6), "rows attribute must have 1 to 5 layout rows"),
+            (
+                LayoutBlock(label="Layout", rows=[row], grid_lines="columns"),
+                "grid_lines must be a valid value (none, rows, outer)",
+            ),
+            (LayoutRow(items=[]), "items attribute must have 1 to 3 layout items"),
+            (LayoutRow(items=[item] * 4), "items attribute must have 1 to 3 layout items"),
+            (LayoutItem(block=None), "block attribute must be specified"),
+            (
+                LayoutItem(block={"type": "divider"}, width="full"),
+                "width must be a valid value (narrow, standard, wide)",
+            ),
+            (
+                LayoutItem(block={"type": "divider"}, horizontal_alignment="left"),
+                "horizontal_alignment must be a valid value (start, center, end)",
+            ),
+        ]:
+            with self.subTest(obj=obj):
+                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
+                    obj.to_dict()
+
 
 class CardBlockTests(unittest.TestCase):
     def test_document(self):
@@ -1753,6 +2607,23 @@ class CardBlockTests(unittest.TestCase):
             "body": {"type": "mrkdwn", "text": "Just body text"},
         }
         self.assertDictEqual(input, CardBlock(**input).to_dict())
+
+    def test_slack_icon(self):
+        input = {
+            "type": "card",
+            "title": {"type": "mrkdwn", "text": "Deploys"},
+            "slack_icon": {"type": "icon", "name": "rocket"},
+        }
+        self.assertDictEqual(input, CardBlock(**input).to_dict())
+        self.assertIsInstance(Block.parse(input).slack_icon, SlackIconObject)
+
+    def test_icon_and_slack_icon_exclusive(self):
+        with self.assertRaisesRegex(SlackObjectFormationError, "only one of icon or slack_icon can be present"):
+            CardBlock(
+                title="Deploys",
+                icon={"type": "image", "image_url": "https://example.com/icon.png", "alt_text": "Icon"},
+                slack_icon={"type": "icon", "name": "rocket"},
+            ).to_dict()
 
     def test_validation_at_least_one_field(self):
         with self.assertRaises(SlackObjectFormationError):
@@ -2120,3 +2991,145 @@ class AuthProviderBlockTests(unittest.TestCase):
                 is_connected=True,
                 accessory={"type": "button", "action_id": "connect", "text": {"type": "plain_text", "text": "Connect"}},
             ).validate_json()
+
+
+class DataTableBlockTests(unittest.TestCase):
+    def test_document(self):
+        input = {
+            "type": "data_table",
+            "caption": "Tasks",
+            "page_size": 25,
+            "row_header_column_index": 0,
+            "rows": [
+                [
+                    {"type": "raw_text", "text": "Task"},
+                    {"type": "raw_text", "text": "Points"},
+                    {"type": "raw_text", "text": "Action"},
+                ],
+                [
+                    {"type": "raw_text", "text": "Review the plan"},
+                    {"type": "raw_number", "value": 3, "text": "3"},
+                    {
+                        "type": "action_cell",
+                        "element": {
+                            "type": "button",
+                            "text": {
+                                "type": "plain_text",
+                                "text": "Mark done",
+                            },
+                            "action_id": "mark_done",
+                            "value": "task_123",
+                        },
+                        "fallback": {
+                            "type": "raw_text",
+                            "text": "Open",
+                        },
+                    },
+                ],
+            ],
+        }
+        self.assertDictEqual(input, DataTableBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(DataTableBlock(**input).rows[1][2], ActionCellObject)
+
+    def test_with_cell_object_helpers(self):
+        block = DataTableBlock(
+            caption="Tasks",
+            rows=[
+                [RawTextObject(text="Task"), RawTextObject(text="Points"), RawTextObject(text="Action")],
+                [
+                    RawTextObject(text="Review the plan"),
+                    RawNumberObject(value=3, text="3"),
+                    ActionCellObject(
+                        element=ButtonElement(text="Mark done", action_id="mark_done", value="task_123"),
+                        fallback=RawTextObject(text="Open"),
+                    ),
+                ],
+            ],
+        )
+        expected = {
+            "type": "data_table",
+            "caption": "Tasks",
+            "rows": [
+                [
+                    {"type": "raw_text", "text": "Task"},
+                    {"type": "raw_text", "text": "Points"},
+                    {"type": "raw_text", "text": "Action"},
+                ],
+                [
+                    {"type": "raw_text", "text": "Review the plan"},
+                    {"type": "raw_number", "value": 3, "text": "3"},
+                    {
+                        "type": "action_cell",
+                        "element": {
+                            "type": "button",
+                            "text": {"type": "plain_text", "text": "Mark done", "emoji": True},
+                            "action_id": "mark_done",
+                            "value": "task_123",
+                        },
+                        "fallback": {"type": "raw_text", "text": "Open"},
+                    },
+                ],
+            ],
+        }
+        self.assertDictEqual(expected, block.to_dict())
+
+    def test_caption_validation(self):
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(
+                caption="", rows=[[RawTextObject(text="Task")], [RawTextObject(text="Review the plan")]]
+            ).to_dict()
+
+    def test_rows_validation(self):
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=[]).to_dict()
+
+    def test_page_size_validation(self):
+        rows = [[RawTextObject(text="Task")], [RawTextObject(text="Review the plan")]]
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=rows, page_size=0).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=rows, page_size=101).to_dict()
+
+    def test_row_count_validation(self):
+        row = [RawTextObject(text="Task")]
+        DataTableBlock(caption="Tasks", rows=[row] * 2).to_dict()
+        DataTableBlock(caption="Tasks", rows=[row] * 201).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=[row]).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=[row] * 202).to_dict()
+
+    def test_column_count_validation(self):
+        cell = RawTextObject(text="Task")
+        DataTableBlock(caption="Tasks", rows=[[cell] * 20] * 2).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=[[cell] * 21] * 2).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=[[], []]).to_dict()
+
+    def test_ragged_rows_validation(self):
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(
+                caption="Tasks",
+                rows=[[RawTextObject(text="a"), RawTextObject(text="b")], [RawTextObject(text="c")]],
+            ).to_dict()
+
+    def test_row_header_column_index_validation(self):
+        rows = [[RawTextObject(text="Task"), RawTextObject(text="Points")]] * 2
+        DataTableBlock(caption="Tasks", rows=rows, row_header_column_index=1).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=rows, row_header_column_index=2).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=rows, row_header_column_index=-1).to_dict()
+
+    def test_rich_text_header_cell_validation(self):
+        rich_text = {
+            "type": "rich_text",
+            "elements": [{"type": "rich_text_section", "elements": [{"type": "text", "text": "Task"}]}],
+        }
+        DataTableBlock(caption="Tasks", rows=[[RawTextObject(text="Task")], [rich_text]]).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=[[rich_text], [RawTextObject(text="a")]]).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            DataTableBlock(caption="Tasks", rows=[[RichTextBlock(**rich_text)], [RawTextObject(text="a")]]).to_dict()
