@@ -2602,6 +2602,32 @@ class AsyncWebClient(AsyncBaseClient):
         )
         return await self.api_call("apps.collaborators.add", params=kwargs)
 
+    async def apps_collaborators_list(
+        self,
+        *,
+        app_id: str,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """List collaborators for a managed app.
+
+        https://docs.slack.dev/reference/methods/apps.collaborators.list
+
+        Args:
+            app_id: The ID of the app to list collaborators for.
+            limit: The maximum number of items to return. Must be between 1 - 1000 both inclusive.
+            cursor: Set `cursor` to `next_cursor` returned by the previous call to list items in the next page
+        """
+        kwargs.update(
+            {
+                "app_id": app_id,
+                "limit": limit,
+                "cursor": cursor,
+            }
+        )
+        return await self.api_call("apps.collaborators.list", params=kwargs)
+
     async def apps_connections_open(
         self,
         *,
