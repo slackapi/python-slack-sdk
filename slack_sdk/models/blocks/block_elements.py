@@ -2387,6 +2387,72 @@ class RichTextElementParts:
             self.text = text
             self.style = style
 
+    class MessageMention(RichTextElement):
+        type = "message_mention"
+
+        @property
+        def attributes(self) -> Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    "channel_id",
+                    "message_ts",
+                    "author_id",
+                    "thread_ts",
+                    "style",
+                    "text",
+                    "url",
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            channel_id: str,
+            message_ts: str,
+            author_id: Optional[str] = None,
+            thread_ts: Optional[str] = None,
+            style: Optional[Union[dict, "RichTextElementParts.TextStyle"]] = None,
+            text: Optional[str] = None,
+            url: Optional[str] = None,
+            **others: dict,
+        ):
+            """Renders as a link to a Slack message.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/message-mention-element
+
+            Args:
+                channel_id (required): The ID of the channel containing the message.
+                message_ts (required): The timestamp of the message to link to.
+                author_id: ID of the author of the message.
+                thread_ts: Timestamp of when the message mention occurred.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, underline, and unlink.
+                text: Text representing the message.
+                url: URL of the message.
+            """
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.channel_id = channel_id
+            self.message_ts = message_ts
+            self.author_id = author_id
+            self.thread_ts = thread_ts
+            self.style = style
+            self.text = text
+            self.url = url
+
+        @JsonValidator("channel_id attribute must be specified")
+        def _validate_channel_id(self):
+            return bool(self.channel_id)
+
+        @JsonValidator("message_ts attribute must be specified")
+        def _validate_message_ts(self):
+            return bool(self.message_ts)
+
+        @JsonValidator("style attribute cannot set code on a message_mention element")
+        def _validate_style_code(self):
+            code = self.style.get("code") if isinstance(self.style, dict) else getattr(self.style, "code", None)
+            return not code
+
     class Team(RichTextElement):
         type = "team"
 

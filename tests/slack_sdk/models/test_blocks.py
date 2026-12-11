@@ -1466,6 +1466,60 @@ class RichTextBlockTests(unittest.TestCase):
                 ):
                     RichTextElementParts.Canvas(file_id="F123ABC456", style=style).to_dict()
 
+    def test_message_mention_element(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [
+                        {
+                            "type": "message_mention",
+                            "channel_id": "C123ABC456",
+                            "message_ts": "1720710212.123456",
+                        }
+                    ],
+                }
+            ],
+        }
+        self.assertDictEqual(input, RichTextBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(Block.parse(input).elements[0].elements[0], RichTextElementParts.MessageMention)
+
+    def test_message_mention_element_all_fields(self):
+        input = {
+            "type": "message_mention",
+            "channel_id": "C123ABC456",
+            "message_ts": "1720710212.123456",
+            "author_id": "U123ABC456",
+            "thread_ts": "1720710200.123456",
+            "style": {"bold": True, "highlight": True, "unlink": True},
+            "text": "Project update",
+            "url": "https://example.slack.com/archives/C123ABC456/p1720710212123456",
+        }
+        self.assertDictEqual(input, RichTextElementParts.MessageMention(**input).to_dict())
+
+    def test_message_mention_element_validation(self):
+        for element, message in [
+            (
+                RichTextElementParts.MessageMention(channel_id="", message_ts="1720710212.123456"),
+                "channel_id attribute must be specified",
+            ),
+            (
+                RichTextElementParts.MessageMention(channel_id="C123ABC456", message_ts=""),
+                "message_ts attribute must be specified",
+            ),
+            (
+                RichTextElementParts.MessageMention(
+                    channel_id="C123ABC456", message_ts="1720710212.123456", style={"code": True}
+                ),
+                "style attribute cannot set code on a message_mention element",
+            ),
+        ]:
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
+                    element.to_dict()
+
     def test_parsing_empty_block_elements(self):
         empty_element_block = {
             "block_id": "my-block",
