@@ -48,6 +48,18 @@ class TestAsyncWebClient(unittest.TestCase):
         self.assertTrue(len(users) == 2)
 
     @async_test
+    async def test_json_requests_can_be_paginated(self):
+        self.client.token = "xoxb-users_list_pagination"
+        response = await self.client.slackLists_items_list(list_id="F123", limit=2)
+        members = []
+        async for page in response:
+            members.append(page["members"])
+            if len(members) == 3:
+                break  # a repeated first page would loop forever
+        self.assertEqual(members, [["Bob", "cat"], ["Kevin", "dog"]])
+        self.assertEqual(response.req_args["json"], {"list_id": "F123", "limit": 2, "cursor": 1})
+
+    @async_test
     async def test_json_can_only_be_sent_with_post_requests(self):
         with self.assertRaises(err.SlackRequestError):
             await self.client.api_call("fake.method", http_verb="GET", json={})
