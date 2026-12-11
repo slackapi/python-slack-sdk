@@ -1,3 +1,4 @@
+from copy import copy
 from datetime import datetime, timezone
 from typing import Type, TypeVar, Union
 
@@ -40,3 +41,14 @@ def _timestamp_to_type(ts: Union[TimestampType, datetime, str], target_type: Typ
         raise ValueError(f"Unsupported data format for timestamp {ts}")
 
     return result
+
+
+_Model = TypeVar("_Model")
+
+
+def _copy_model(model: _Model) -> _Model:
+    duplicate = copy(model)
+    for name, field in vars(model).items():
+        if isinstance(field, (list, dict)):
+            setattr(duplicate, name, copy(field))
+    return duplicate

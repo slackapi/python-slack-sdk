@@ -1,6 +1,7 @@
 import logging
 import sqlite3
 import time
+from contextlib import closing
 from logging import Logger
 from sqlite3 import Connection
 from uuid import uuid4
@@ -30,7 +31,7 @@ class SQLite3OAuthStateStore(OAuthStateStore, AsyncOAuthStateStore):
 
     def init(self):
         try:
-            with sqlite3.connect(database=self.database) as conn:
+            with closing(sqlite3.connect(database=self.database)) as conn:
                 cur = conn.execute("select count(1) from oauth_states;")
                 row_num = cur.fetchone()[0]
                 self.logger.debug(f"{row_num} oauth states are stored in {self.database}")
@@ -44,7 +45,7 @@ class SQLite3OAuthStateStore(OAuthStateStore, AsyncOAuthStateStore):
         return sqlite3.connect(database=self.database)
 
     def create_tables(self):
-        with sqlite3.connect(database=self.database) as conn:
+        with closing(sqlite3.connect(database=self.database)) as conn:
             conn.execute("""
             create table oauth_states (
                 id integer primary key autoincrement,
@@ -63,7 +64,7 @@ class SQLite3OAuthStateStore(OAuthStateStore, AsyncOAuthStateStore):
 
     def issue(self, *args, **kwargs) -> str:
         state: str = str(uuid4())
-        with self.connect() as conn:
+        with closing(self.connect()) as conn:
             parameters = [
                 state,
                 time.time() + self.expiration_seconds,
@@ -75,7 +76,7 @@ class SQLite3OAuthStateStore(OAuthStateStore, AsyncOAuthStateStore):
 
     def consume(self, state: str) -> bool:
         try:
-            with self.connect() as conn:
+            with closing(self.connect()) as conn:
                 cur = conn.execute(
                     "select id, state from oauth_states where state = ? and expire_at > ?;",
                     [state, time.time()],

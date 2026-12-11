@@ -20,7 +20,7 @@ class TestWebClient(unittest.TestCase):
         env_value = os.environ.get("SLACKCLIENT_SKIP_DEPRECATION")
         try:
             os.environ.pop("SLACKCLIENT_SKIP_DEPRECATION")
-            client = WebClient(base_url="http://localhost:8888")
+            client = WebClient(base_url=self.thread.server_url)
             client.stars_list(token="xoxb-api_test")
         finally:
             if env_value is not None:

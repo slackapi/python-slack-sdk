@@ -300,9 +300,10 @@ class AmazonS3InstallationStore(InstallationStore, AsyncInstallationStore):
         e_id = enterprise_id or none
         t_id = team_id or none
         workspace_path = f"{self.client_id}/{e_id}-{t_id}"
+        prefix = f"{workspace_path}/installer-{user_id}-" if user_id else f"{workspace_path}/installer-"
         objects = self.s3_client.list_objects(
             Bucket=self.bucket_name,
-            Prefix=f"{workspace_path}/installer-{user_id or ''}",
+            Prefix=prefix,
         )
         deleted_keys = []
         for content in objects.get("Contents", []):

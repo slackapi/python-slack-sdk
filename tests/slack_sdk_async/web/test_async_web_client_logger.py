@@ -19,12 +19,12 @@ class TestAsyncWebClientLogger(unittest.TestCase):
         cleanup_mock_web_api_server_async(self)
 
     def test_logger_property_returns_default_logger(self):
-        client = AsyncWebClient(base_url="http://localhost:8888", token="xoxb-api_test")
+        client = AsyncWebClient(base_url=self.thread.server_url, token="xoxb-api_test")
         self.assertEqual(client.logger.name, async_base_client.__name__)
 
     def test_logger_property_returns_custom_logger(self):
         client = AsyncWebClient(
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
             token="xoxb-api_test",
             logger=self.test_logger,
         )
@@ -32,7 +32,7 @@ class TestAsyncWebClientLogger(unittest.TestCase):
 
     def test_logger_property_has_no_setter(self):
         client = AsyncWebClient(
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
             token="xoxb-api_test",
         )
         with self.assertRaises(AttributeError):
@@ -40,7 +40,7 @@ class TestAsyncWebClientLogger(unittest.TestCase):
 
     def test_ensure_async_web_client_with_logger_is_copyable(self):
         client = AsyncWebClient(
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
             token="xoxb-api_test",
             logger=self.test_logger,
         )

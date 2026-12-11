@@ -1,6 +1,6 @@
 import unittest
 
-from slack_sdk.models.blocks import PlainTextObject, SectionBlock
+from slack_sdk.models.blocks import PlainTextObject, SectionBlock, SlackIconObject
 from slack_sdk.models.blocks.block_elements import UrlSourceElement
 from slack_sdk.models.messages.chunk import BlocksChunk, Chunk, MarkdownTextChunk, PlanUpdateChunk, TaskUpdateChunk
 
@@ -28,6 +28,19 @@ class PlanUpdateChunkTests(unittest.TestCase):
 
 
 class TaskUpdateChunkTests(unittest.TestCase):
+    def test_icon_and_hide_title(self):
+        input = {
+            "type": "task_update",
+            "id": "unique_task_id",
+            "title": "Remind Sandra how amazing she is",
+            "hide_title": False,
+            "icon": {"type": "icon", "name": "sparkle"},
+            "status": "in_progress",
+        }
+        chunk = TaskUpdateChunk(**{k: v for k, v in input.items() if k != "type"})
+        self.assertDictEqual(input, chunk.to_dict())
+        self.assertIsInstance(chunk.icon, SlackIconObject)
+
     def test_json(self):
         self.assertDictEqual(
             TaskUpdateChunk(id="001", title="Waiting...", status="pending").to_dict(),

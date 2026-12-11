@@ -46,6 +46,82 @@ el.replaceWith(d);
 <section>
 <h2 class="section-title" id="header-classes">Classes</h2>
 <dl>
+<dt id="slack_sdk.models.blocks.basic_components.ActionCellObject"><code class="flex name class">
+<span>class <span class="ident">ActionCellObject</span></span>
+<span>(</span><span>*,<br>element: Dict[str, Any] | ButtonElement,<br>fallback: Dict[str, Any] | <a title="slack_sdk.models.blocks.basic_components.RawNumberObject" href="#slack_sdk.models.blocks.basic_components.RawNumberObject">RawNumberObject</a> | <a title="slack_sdk.models.blocks.basic_components.RawTextObject" href="#slack_sdk.models.blocks.basic_components.RawTextObject">RawTextObject</a> | None = None,<br>**others: dict)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">class ActionCellObject(JsonObject):
+    &#34;&#34;&#34;action_cell typed object.&#34;&#34;&#34;
+
+    type = &#34;action_cell&#34;
+    attributes = {&#34;element&#34;, &#34;fallback&#34;, &#34;type&#34;}
+
+    def __init__(
+        self,
+        *,
+        element: Union[Dict[str, Any], &#34;ButtonElement&#34;],
+        fallback: Optional[Union[Dict[str, Any], &#34;RawNumberObject&#34;, &#34;RawTextObject&#34;]] = None,
+        **others: dict,
+    ):
+        &#34;&#34;&#34;Defines an object containing a button element. Action cells can only be used in the data table block.
+
+        https://docs.slack.dev/reference/block-kit/blocks/data-table-block
+
+        Args:
+            element (required): A button element.
+            fallback: A raw_text or raw_number cell.
+        &#34;&#34;&#34;
+        show_unknown_key_warning(self, others)
+        self.element = element
+        self.fallback = fallback
+
+    @JsonValidator(&#34;element attribute must be specified&#34;)
+    def _validate_element(self):
+        return self.element is not None</code></pre>
+</details>
+<div class="desc"><p>action_cell typed object.</p>
+<p>Defines an object containing a button element. Action cells can only be used in the data table block.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/blocks/data-table-block">https://docs.slack.dev/reference/block-kit/blocks/data-table-block</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>element</code></strong> :&ensp;<code>required</code></dt>
+<dd>A button element.</dd>
+<dt><strong><code>fallback</code></strong></dt>
+<dd>A raw_text or raw_number cell.</dd>
+</dl></div>
+<h3>Ancestors</h3>
+<ul class="hlist">
+<li><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></li>
+<li><a title="slack_sdk.models.basic_objects.BaseObject" href="../basic_objects.html#slack_sdk.models.basic_objects.BaseObject">BaseObject</a></li>
+</ul>
+<h3>Class variables</h3>
+<dl>
+<dt id="slack_sdk.models.blocks.basic_components.ActionCellObject.attributes"><code class="name">var <span class="ident">attributes</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.basic_components.ActionCellObject.type"><code class="name">var <span class="ident">type</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+</dl>
+<h3>Inherited members</h3>
+<ul class="hlist">
+<li><code><b><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></b></code>:
+<ul class="hlist">
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes">get_non_null_attributes</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.to_dict" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.to_dict">to_dict</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.validate_json" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.validate_json">validate_json</a></code></li>
+</ul>
+</li>
+</ul>
+</dd>
 <dt id="slack_sdk.models.blocks.basic_components.ConfirmObject"><code class="flex name class">
 <span>class <span class="ident">ConfirmObject</span></span>
 <span>(</span><span>*,<br>title: str | Dict[str, Any] | <a title="slack_sdk.models.blocks.basic_components.PlainTextObject" href="#slack_sdk.models.blocks.basic_components.PlainTextObject">PlainTextObject</a>,<br>text: str | Dict[str, Any] | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a>,<br>confirm: str | Dict[str, Any] | <a title="slack_sdk.models.blocks.basic_components.PlainTextObject" href="#slack_sdk.models.blocks.basic_components.PlainTextObject">PlainTextObject</a> = 'Yes',<br>deny: str | Dict[str, Any] | <a title="slack_sdk.models.blocks.basic_components.PlainTextObject" href="#slack_sdk.models.blocks.basic_components.PlainTextObject">PlainTextObject</a> = 'No',<br>style: str | None = None)</span>
@@ -64,7 +140,7 @@ el.replaceWith(d);
     deny_max_length = 30
 
     @classmethod
-    def parse(cls, confirm: Union[&#34;ConfirmObject&#34;, Dict[str, Any]]):
+    def parse(cls, confirm: Optional[Union[&#34;ConfirmObject&#34;, Dict[str, Any]]]):
         if confirm:
             if isinstance(confirm, ConfirmObject):
                 return confirm
@@ -188,7 +264,7 @@ offering a confirm and deny button.
 <h3>Static methods</h3>
 <dl>
 <dt id="slack_sdk.models.blocks.basic_components.ConfirmObject.parse"><code class="name flex">
-<span>def <span class="ident">parse</span></span>(<span>confirm: <a title="slack_sdk.models.blocks.basic_components.ConfirmObject" href="#slack_sdk.models.blocks.basic_components.ConfirmObject">ConfirmObject</a> | Dict[str, Any])</span>
+<span>def <span class="ident">parse</span></span>(<span>confirm: <a title="slack_sdk.models.blocks.basic_components.ConfirmObject" href="#slack_sdk.models.blocks.basic_components.ConfirmObject">ConfirmObject</a> | Dict[str, Any] | None)</span>
 </code></dt>
 <dd>
 <div class="desc"></div>
@@ -277,7 +353,7 @@ def title_length(self) -&gt; bool:
     attributes = {&#34;trigger_actions_on&#34;}
 
     @classmethod
-    def parse(cls, config: Union[&#34;DispatchActionConfig&#34;, Dict[str, Any]]):
+    def parse(cls, config: Optional[Union[&#34;DispatchActionConfig&#34;, Dict[str, Any]]]):
         if config:
             if isinstance(config, DispatchActionConfig):
                 return config
@@ -324,7 +400,7 @@ def title_length(self) -&gt; bool:
 <h3>Static methods</h3>
 <dl>
 <dt id="slack_sdk.models.blocks.basic_components.DispatchActionConfig.parse"><code class="name flex">
-<span>def <span class="ident">parse</span></span>(<span>config: <a title="slack_sdk.models.blocks.basic_components.DispatchActionConfig" href="#slack_sdk.models.blocks.basic_components.DispatchActionConfig">DispatchActionConfig</a> | Dict[str, Any])</span>
+<span>def <span class="ident">parse</span></span>(<span>config: <a title="slack_sdk.models.blocks.basic_components.DispatchActionConfig" href="#slack_sdk.models.blocks.basic_components.DispatchActionConfig">DispatchActionConfig</a> | Dict[str, Any] | None)</span>
 </code></dt>
 <dd>
 <div class="desc"></div>
@@ -357,7 +433,7 @@ def title_length(self) -&gt; bool:
     value_max_length = 2000
 
     @classmethod
-    def parse(cls, feedback_button: Union[&#34;FeedbackButtonObject&#34;, Dict[str, Any]]):
+    def parse(cls, feedback_button: Optional[Union[&#34;FeedbackButtonObject&#34;, Dict[str, Any]]]):
         if feedback_button:
             if isinstance(feedback_button, FeedbackButtonObject):
                 return feedback_button
@@ -447,7 +523,7 @@ screen readers instead of the button <code>text</code> object.</dd>
 <h3>Static methods</h3>
 <dl>
 <dt id="slack_sdk.models.blocks.basic_components.FeedbackButtonObject.parse"><code class="name flex">
-<span>def <span class="ident">parse</span></span>(<span>feedback_button: <a title="slack_sdk.models.blocks.basic_components.FeedbackButtonObject" href="#slack_sdk.models.blocks.basic_components.FeedbackButtonObject">FeedbackButtonObject</a> | Dict[str, Any])</span>
+<span>def <span class="ident">parse</span></span>(<span>feedback_button: <a title="slack_sdk.models.blocks.basic_components.FeedbackButtonObject" href="#slack_sdk.models.blocks.basic_components.FeedbackButtonObject">FeedbackButtonObject</a> | Dict[str, Any] | None)</span>
 </code></dt>
 <dd>
 <div class="desc"></div>
@@ -1000,7 +1076,7 @@ correct shape.</p></div>
             options: A list of no more than 100 Option objects.
         &#34;&#34;&#34;  # noqa prevent flake8 blowing up on the long URL
         # default_type=PlainTextObject.type is for backward-compatibility
-        self._label: Optional[TextObject] = TextObject.parse(label, default_type=PlainTextObject.type)  # type: ignore[arg-type] # noqa: E501
+        self._label: Optional[TextObject] = TextObject.parse(label, default_type=PlainTextObject.type)
         self.label: Optional[str] = self._label.text if self._label else None
         self.options = Option.parse_all(options)  # compatible with version 2.5
         show_unknown_key_warning(self, others)
@@ -1623,7 +1699,7 @@ Defaults to false if not defined.</dd>
     @classmethod
     def parse(
         cls,
-        text: Union[str, Dict[str, Any], &#34;TextObject&#34;],
+        text: Optional[Union[str, Dict[str, Any], &#34;TextObject&#34;]],
         default_type: str = &#34;mrkdwn&#34;,
     ) -&gt; Optional[&#34;TextObject&#34;]:
         if not text:
@@ -1689,7 +1765,7 @@ Defaults to false if not defined.</dd>
 <h3>Static methods</h3>
 <dl>
 <dt id="slack_sdk.models.blocks.basic_components.TextObject.parse"><code class="name flex">
-<span>def <span class="ident">parse</span></span>(<span>text: str | Dict[str, Any] | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a>,<br>default_type: str = 'mrkdwn') ‑> <a title="slack_sdk.models.blocks.basic_components.TextObject" href="#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None</span>
+<span>def <span class="ident">parse</span></span>(<span>text: str | Dict[str, Any] | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None,<br>default_type: str = 'mrkdwn') ‑> <a title="slack_sdk.models.blocks.basic_components.TextObject" href="#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None</span>
 </code></dt>
 <dd>
 <div class="desc"></div>
@@ -1835,6 +1911,13 @@ def subtype(self) -&gt; Optional[str]:
 </li>
 <li><h3><a href="#header-classes">Classes</a></h3>
 <ul>
+<li>
+<h4><code><a title="slack_sdk.models.blocks.basic_components.ActionCellObject" href="#slack_sdk.models.blocks.basic_components.ActionCellObject">ActionCellObject</a></code></h4>
+<ul class="">
+<li><code><a title="slack_sdk.models.blocks.basic_components.ActionCellObject.attributes" href="#slack_sdk.models.blocks.basic_components.ActionCellObject.attributes">attributes</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.basic_components.ActionCellObject.type" href="#slack_sdk.models.blocks.basic_components.ActionCellObject.type">type</a></code></li>
+</ul>
+</li>
 <li>
 <h4><code><a title="slack_sdk.models.blocks.basic_components.ConfirmObject" href="#slack_sdk.models.blocks.basic_components.ConfirmObject">ConfirmObject</a></code></h4>
 <ul class="two-column">

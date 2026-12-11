@@ -8,11 +8,14 @@ from slack_sdk.models.basic_objects import JsonObject, JsonValidator
 
 from ...errors import SlackObjectFormationError
 from .basic_components import (
+    ActionCellObject,
+    DataVisualizationChart,
     MarkdownTextObject,
     PlainTextObject,
     RawNumberObject,
     RawTextObject,
     SlackFile,
+    SlackIconObject,
     TableBlockColumnSettings,
     TextObject,
 )
@@ -71,7 +74,7 @@ class Block(JsonObject):
         return self.block_id is None or len(self.block_id) <= self.block_id_max_length
 
     @classmethod
-    def parse(cls, block: Union[dict, "Block"]) -> Optional["Block"]:
+    def parse(cls, block: Optional[Union[dict, "Block"]]) -> Optional["Block"]:
         if block is None:
             return None
         elif isinstance(block, Block):
@@ -121,6 +124,12 @@ class Block(JsonObject):
                     return CarouselBlock(**block)
                 elif type == AuthProviderBlock.type:
                     return AuthProviderBlock(**block)
+                elif type == DataTableBlock.type:
+                    return DataTableBlock(**block)
+                elif type == DataVisualizationBlock.type:
+                    return DataVisualizationBlock(**block)
+                elif type == LayoutBlock.type:
+                    return LayoutBlock(**block)
                 else:
                     cls.logger.warning(f"Unknown block detected and skipped ({block})")
                     return None
@@ -184,7 +193,7 @@ class SectionBlock(Block):
         super().__init__(type=self.type, block_id=block_id)
         show_unknown_key_warning(self, others)
 
-        self.text = TextObject.parse(text)  # type: ignore[arg-type]
+        self.text = TextObject.parse(text)
         field_objects = []
         for f in fields or []:
             if isinstance(f, str):
@@ -201,7 +210,7 @@ class SectionBlock(Block):
             else:
                 self.logger.warning(f"Unsupported field detected and skipped: {f}")
         self.fields = field_objects
-        self.accessory = BlockElement.parse(accessory)  # type: ignore[arg-type]
+        self.accessory = BlockElement.parse(accessory)
         self.expand = expand
 
     @JsonValidator("text or fields attribute must be specified")
@@ -477,7 +486,7 @@ class InputBlock(Block):
 
         self.label = TextObject.parse(label, default_type=PlainTextObject.type)
         self.element = BlockElement.parse(element)  # type: ignore[arg-type]
-        self.hint = TextObject.parse(hint, default_type=PlainTextObject.type)  # type: ignore[arg-type]
+        self.hint = TextObject.parse(hint, default_type=PlainTextObject.type)
         self.dispatch_action = dispatch_action
         self.optional = optional
 
@@ -591,7 +600,7 @@ class HeaderBlock(Block):
         super().__init__(type=self.type, block_id=block_id)
         show_unknown_key_warning(self, others)
 
-        self.text = TextObject.parse(text, default_type=PlainTextObject.type)  # type: ignore[arg-type]
+        self.text = TextObject.parse(text, default_type=PlainTextObject.type)
 
     @JsonValidator("text attribute must be specified")
     def _validate_text(self):
@@ -708,9 +717,9 @@ class VideoBlock(Block):
         self.alt_text = alt_text
         self.video_url = video_url
         self.thumbnail_url = thumbnail_url
-        self.title = TextObject.parse(title, default_type=PlainTextObject.type)  # type: ignore[arg-type]
+        self.title = TextObject.parse(title, default_type=PlainTextObject.type)
         self.title_url = title_url
-        self.description = TextObject.parse(description, default_type=PlainTextObject.type)  # type: ignore[arg-type]
+        self.description = TextObject.parse(description, default_type=PlainTextObject.type)
         self.provider_icon_url = provider_icon_url
         self.provider_name = provider_name
         self.author_name = author_name
@@ -729,7 +738,7 @@ class VideoBlock(Block):
 
     @JsonValidator("title attribute must be specified")
     def _validate_title(self):
-        return self.title is not None
+        return bool(self.title)
 
     @JsonValidator(f"title attribute cannot exceed {title_max_length} characters")
     def _validate_title_length(self):
@@ -830,6 +839,7 @@ class TaskCardBlock(Block):
                 "output",
                 "sources",
                 "status",
+                "icon",
             }
         )
 
@@ -843,6 +853,7 @@ class TaskCardBlock(Block):
         sources: Optional[Sequence[Union[UrlSourceElement, dict]]] = None,
         status: str,  # pending, in_progress, complete, error
         block_id: Optional[str] = None,
+        icon: Optional[Union[Dict[str, Any], SlackIconObject]] = None,
         **others: dict,
     ):
         """Displays a single task, representing a single action.
@@ -860,6 +871,7 @@ class TaskCardBlock(Block):
             output: Output of the task in the form of a single "rich_text" entity.
             sources: Array of URL source elements used to generate a response.
             status: The state of a task. Either "pending", "in_progress", "complete", or "error".
+            icon: Icon associated with the task.
         """
         super().__init__(type=self.type, block_id=block_id)
         show_unknown_key_warning(self, others)
@@ -870,6 +882,7 @@ class TaskCardBlock(Block):
         self.output = output
         self.sources = sources
         self.status = status
+        self.icon = SlackIconObject(**icon) if isinstance(icon, dict) else icon
 
     @JsonValidator("status must be an expected value (pending, in_progress, complete, or error)")
     def _validate_rows(self):
@@ -972,6 +985,7 @@ class CardBlock(Block):
                 "subtitle",
                 "body",
                 "actions",
+                "slack_icon",
             }
         )
 
@@ -985,6 +999,7 @@ class CardBlock(Block):
         subtitle: Optional[Union[str, dict, TextObject]] = None,
         body: Optional[Union[str, dict, TextObject]] = None,
         actions: Optional[Sequence[Union[dict, BlockElement]]] = None,
+        slack_icon: Optional[Union[Dict[str, Any], SlackIconObject]] = None,
         **others: dict,
     ):
         """Displays content in a card.
@@ -1001,20 +1016,28 @@ class CardBlock(Block):
             subtitle: Subtitle of the card. 150 characters max.
             body: Content of the card. 200 characters max.
             actions: Action buttons shown at the bottom of the card.
+            slack_icon: A Slack icon to be rendered next to the card's title and subtitle. Mutually exclusive
+                with icon, that is, only one of icon & slack_icon can be present as they render in the same
+                location on the card.
         """
         super().__init__(type=self.type, block_id=block_id)
         show_unknown_key_warning(self, others)
 
         self.hero_image = hero_image
         self.icon = icon
-        self.title = TextObject.parse(title, default_type=MarkdownTextObject.type)  # type: ignore[arg-type]
-        self.subtitle = TextObject.parse(subtitle, default_type=MarkdownTextObject.type)  # type: ignore[arg-type]
-        self.body = TextObject.parse(body, default_type=MarkdownTextObject.type)  # type: ignore[arg-type]
+        self.title = TextObject.parse(title, default_type=MarkdownTextObject.type)
+        self.subtitle = TextObject.parse(subtitle, default_type=MarkdownTextObject.type)
+        self.body = TextObject.parse(body, default_type=MarkdownTextObject.type)
         self.actions = BlockElement.parse_all(actions) if actions else None
+        self.slack_icon = SlackIconObject(**slack_icon) if isinstance(slack_icon, dict) else slack_icon
 
     @JsonValidator("At least one of hero_image, title, actions, or body is required")
     def _validate_content(self):
         return self.hero_image is not None or self.title is not None or self.actions is not None or self.body is not None
+
+    @JsonValidator("only one of icon or slack_icon can be present")
+    def _validate_icon_exclusive(self):
+        return self.icon is None or self.slack_icon is None
 
     @JsonValidator(f"title attribute cannot exceed {title_max_length} characters")
     def _validate_title_length(self):
@@ -1211,31 +1234,35 @@ class AuthProviderBlock(Block):
         https://docs.slack.dev/reference/block-kit/blocks/auth-provider-block
 
         Args:
-            value (required): A unique identifier for this provider within the app. Included in interaction
-                payloads and used to derive the connect button's action_id as auth_provider_connect_<value>.
-                Maximum length for this field is 150 characters.
-            name (required): The provider's display name, in the form of a plain_text text object.
-                Maximum length for the text in this field is 75 characters.
-            is_connected (required): Whether the user is connected to this provider. Slack stores this value
-                for the user, so it must be set explicitly.
-            description: A description of the provider, in the form of a plain_text text object.
-                Maximum length for the text in this field is 150 characters.
-            icon_url: An HTTPS URL for the provider's icon. Defaults to the app's avatar if omitted.
-                Maximum length for this field is 3000 characters.
-            auth_url: The HTTPS URL opened when the user clicks Connect. Its host must be listed in the
-                app manifest's features.user_connections.auth_hosts, or be a subdomain of one.
-                Maximum length for this field is 3000 characters.
-            disconnect_url: The HTTPS URL opened when the user clicks Disconnect. Its host must be listed in
-                the app manifest's features.user_connections.auth_hosts, or be a subdomain of one.
-                Maximum length for this field is 3000 characters.
-            connected_identity: The display name of the connected account, in the form of a plain_text text object.
-                Shown when is_connected is true.
-                Maximum length for the text in this field is 75 characters.
-            connected_context: Additional context about the connection, such as an organization or workspace name,
-                in the form of a plain_text text object.
-                Maximum length for the text in this field is 75 characters.
-            accessory: An overflow menu element shown when the user is connected.
-            fallback: A list of blocks rendered in place of this block by clients that don't support it.
+            value (required): Unique identifier for this provider within the app. Sent as the value of the Connect
+                button and the standalone Disconnect button in interaction payloads, which identifies the provider.
+                Their action_ids are always auth_provider_connect and auth_provider_disconnect. A Disconnect folded
+                into your accessory overflow menu arrives on that overflow's action_id instead. Maximum 150 characters.
+            name (required): Human-readable name of the provider. Must be plain_text. Maximum 75 characters.
+            is_connected (required): Whether this provider is currently connected or disconnected. Slack records this
+                state for the user, so an omitted value would be indistinguishable from an explicit false and silently
+                mark the user as disconnected.
+            description: Brief description of what this connection enables. Shown only while the user isn't
+                connected. Must be plain_text. Maximum 150 characters.
+            icon_url: URL for the provider icon image. Must be HTTPs format. Falls back to the app's avatar when
+                absent. If the image fails to load, Slack shows a default icon. Maximum 3,000 characters.
+            auth_url: OAuth redirect URL opened when the user clicks Connect. Must be HTTPs format on a host listed in
+                features.user_connections.auth_hosts, or localhost while you develop. Maximum 3,000 characters.
+            disconnect_url: URL opened when the user clicks Disconnect. Must be HTTPs format on a host listed in
+                features.user_connections.auth_hosts, or localhost while you develop. Maximum 3,000 characters.
+            connected_identity: Display name of the connected account, shown when is_connected is true. Slack keeps
+                it for up to an hour to show your views and never saves it with a view, so send it every time you
+                publish or update a view, and republish a Home tab to keep showing it. Must be plain_text.
+                Maximum 75 characters.
+            connected_context: Additional context about the connection, such as an org, tenant, or workspace name.
+                Kept the same way as connected_identity. Must be plain_text. Maximum 75 characters.
+            accessory: Overflow menu shown when connected (e.g., Switch accounts). Slack adds Disconnect as its first
+                option, so up to four of your own options are shown. Picking Disconnect arrives on this overflow's
+                action_id with a selected_option.value of auth_provider_disconnect and no provider value. Options of
+                your own that use that value are dropped. Don't use auth_provider_connect or auth_provider_disconnect
+                as the overflow's action_id.
+            fallback: Stable blocks rendered by clients that don't recognize auth_provider, spliced into the parent
+                blocks array.
             block_id: A unique identifier for a block. If not specified, a block_id will be generated.
         """
         super().__init__(type=self.type, block_id=block_id)
@@ -1244,13 +1271,13 @@ class AuthProviderBlock(Block):
         self.value = value
         self.name = TextObject.parse(name, default_type=PlainTextObject.type)
         self.is_connected = is_connected
-        self.description = TextObject.parse(description, default_type=PlainTextObject.type)  # type: ignore[arg-type]
+        self.description = TextObject.parse(description, default_type=PlainTextObject.type)
         self.icon_url = icon_url
         self.auth_url = auth_url
         self.disconnect_url = disconnect_url
-        self.connected_identity = TextObject.parse(connected_identity, default_type=PlainTextObject.type)  # type: ignore[arg-type]
-        self.connected_context = TextObject.parse(connected_context, default_type=PlainTextObject.type)  # type: ignore[arg-type]
-        self.accessory = BlockElement.parse(accessory)  # type: ignore[arg-type]
+        self.connected_identity = TextObject.parse(connected_identity, default_type=PlainTextObject.type)
+        self.connected_context = TextObject.parse(connected_context, default_type=PlainTextObject.type)
+        self.accessory = BlockElement.parse(accessory)
         self.fallback = Block.parse_all(fallback) if fallback is not None else None
 
     @JsonValidator("value attribute must be specified")
@@ -1300,3 +1327,249 @@ class AuthProviderBlock(Block):
     @JsonValidator("accessory attribute must be an overflow menu element")
     def _validate_accessory(self):
         return self.accessory is None or isinstance(self.accessory, OverflowMenuElement)
+
+
+class DataTableBlock(Block):
+    type = "data_table"
+    page_size_min = 1
+    page_size_max = 100
+
+    @property
+    def attributes(self) -> Set[str]:  # type: ignore[override]
+        return super().attributes.union({"rows", "caption", "page_size", "row_header_column_index"})
+
+    def __init__(
+        self,
+        *,
+        rows: Sequence[Sequence[Union[ActionCellObject, RawTextObject, RawNumberObject, RichTextBlock, Dict[str, Any]]]],
+        caption: str,
+        page_size: Optional[int] = None,
+        row_header_column_index: Optional[int] = None,
+        block_id: Optional[str] = None,
+        **others: dict,
+    ):
+        """Displays rich tables that support pagination, sorting, filtering, and interactivity.
+
+        https://docs.slack.dev/reference/block-kit/blocks/data-table-block
+
+        Args:
+            rows (required): An array consisting of table rows.
+            caption (required): A caption for the table; used as the value for the HTML caption element.
+            page_size: Number of rows per page. Min 1, Max 100. Defaults to 5 if omitted.
+            row_header_column_index: The 0-based index of the column that uniquely identifies each row
+                (the row header). This column is treated as the row's primary identifier for screen readers.
+                Defaults to 0 if omitted.
+            block_id: A unique identifier for a block. If not specified, a block_id will be generated.
+        """
+        super().__init__(type=self.type, block_id=block_id)
+        show_unknown_key_warning(self, others)
+
+        self.rows = [[self._parse_cell(cell) for cell in row] for row in rows] if rows is not None else None
+        self.caption = caption
+        self.page_size = page_size
+        self.row_header_column_index = row_header_column_index
+
+    @staticmethod
+    def _parse_cell(
+        cell: Union[ActionCellObject, RawTextObject, RawNumberObject, RichTextBlock, Dict[str, Any]],
+    ) -> Union[ActionCellObject, RawTextObject, RawNumberObject, RichTextBlock, Dict[str, Any]]:
+        if isinstance(cell, dict) and cell.get("type") == ActionCellObject.type:
+            return ActionCellObject(**cell)
+        return cell
+
+    @JsonValidator("rows attribute must be specified")
+    def _validate_rows(self):
+        return self.rows is not None and len(self.rows) > 0
+
+    @JsonValidator("caption attribute must be specified")
+    def _validate_caption(self):
+        return bool(self.caption)
+
+    @JsonValidator(f"page_size must be between {page_size_min} and {page_size_max}")
+    def _validate_page_size(self):
+        return self.page_size is None or self.page_size_min <= self.page_size <= self.page_size_max
+
+
+class DataVisualizationBlock(Block):
+    type = "data_visualization"
+    title_max_length = 50
+
+    @property
+    def attributes(self) -> Set[str]:  # type: ignore[override]
+        return super().attributes.union({"title", "chart"})
+
+    def __init__(
+        self,
+        *,
+        title: str,
+        chart: Union[Dict[str, Any], DataVisualizationChart],
+        block_id: Optional[str] = None,
+        **others: dict,
+    ):
+        """Displays data visually in pie, bar, area, or line chart formats.
+
+        https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block
+
+        Args:
+            title (required): A short label displayed above the chart. Maximum 50 characters.
+            chart (required): The chart-specific payload. Must be one of the following: pie, bar, area, or line.
+            block_id: A unique identifier for a block. If not specified, a block_id will be generated.
+        """
+        super().__init__(type=self.type, block_id=block_id)
+        show_unknown_key_warning(self, others)
+
+        self.title = title
+        self.chart = DataVisualizationChart(**chart) if isinstance(chart, dict) else chart
+
+    @JsonValidator("title attribute must be specified")
+    def _validate_title(self):
+        return bool(self.title)
+
+    @JsonValidator(f"title attribute cannot exceed {title_max_length} characters")
+    def _validate_title_length(self):
+        return self.title is None or len(self.title) <= self.title_max_length
+
+    @JsonValidator("chart attribute must be specified")
+    def _validate_chart(self):
+        return self.chart is not None
+
+
+class LayoutBlock(Block):
+    type = "layout"
+    label_max_length = 150
+    rows_max_length = 5
+    valid_grid_lines = {"none", "rows", "outer"}
+
+    @property
+    def attributes(self) -> Set[str]:  # type: ignore[override]
+        return super().attributes.union({"label", "rows", "is_label_visible", "grid_lines", "fallback"})
+
+    def __init__(
+        self,
+        *,
+        label: str,
+        rows: Sequence[Union[Dict[str, Any], "LayoutRow"]],
+        is_label_visible: Optional[bool] = None,
+        grid_lines: Optional[str] = None,
+        fallback: Optional[Sequence[Union[Dict[str, Any], Block]]] = None,
+        block_id: Optional[str] = None,
+        **others: dict,
+    ):
+        """Arranges other blocks into a grid of rows and side-by-side items.
+
+        https://docs.slack.dev/reference/block-kit/blocks/layout-block
+
+        Args:
+            label (required): Describes the layout block. Maximum 150 characters. Shown above the grid only when
+                is_label_visible is true, and carries no heading semantics. A layout block's contribution to the
+                enclosing surface's block and character limits includes its label plus every nested child block,
+                so a dense layout consumes proportionally more of the surface budget.
+                Refer to accessibility considerations.
+            rows (required): Array of layout row objects. Minimum 1, maximum 5.
+            is_label_visible: When set to true, renders the label as bold text above the grid. Defaults to false.
+            grid_lines: One of none (default), rows, or outer. Refer to how items share space.
+            fallback: Stable top-level blocks rendered by clients that don't support layout blocks.
+                Optional on input; always present on output, as an empty array when you supply none.
+            block_id: A unique identifier for a block. If not specified, a block_id will be generated.
+        """
+        super().__init__(type=self.type, block_id=block_id)
+        show_unknown_key_warning(self, others)
+
+        self.label = label
+        self.rows = [LayoutRow(**r) if isinstance(r, dict) else r for r in rows] if rows is not None else None
+        self.is_label_visible = is_label_visible
+        self.grid_lines = grid_lines
+        self.fallback = [self.parse_child(b) for b in fallback] if fallback is not None else None
+
+    @staticmethod
+    def parse_child(block: Union[Dict[str, Any], Block]) -> Union[Dict[str, Any], Block]:
+        """Parse a child block, keeping a type the SDK doesn't model yet as the given dict."""
+        if isinstance(block, dict) and block.get("type") not in {getattr(c, "type", None) for c in Block.__subclasses__()}:
+            return block
+        return Block.parse(block) or block
+
+    @JsonValidator("label attribute must be specified")
+    def _validate_label(self):
+        return bool(self.label)
+
+    @JsonValidator(f"label attribute cannot exceed {label_max_length} characters")
+    def _validate_label_length(self):
+        return self.label is None or len(self.label) <= self.label_max_length
+
+    @JsonValidator(f"rows attribute must have 1 to {rows_max_length} layout rows")
+    def _validate_rows(self):
+        return self.rows is not None and 1 <= len(self.rows) <= self.rows_max_length
+
+    @JsonValidator("grid_lines must be a valid value (none, rows, outer)")
+    def _validate_grid_lines(self):
+        return self.grid_lines is None or self.grid_lines in self.valid_grid_lines
+
+
+class LayoutItem(JsonObject):
+    """Item of a layout row in a layout block."""
+
+    attributes = {"block", "width", "horizontal_alignment"}
+    valid_widths = {"narrow", "standard", "wide"}
+    valid_horizontal_alignments = {"start", "center", "end"}
+
+    def __init__(
+        self,
+        *,
+        block: Union[Dict[str, Any], Block],
+        width: Optional[str] = None,
+        horizontal_alignment: Optional[str] = None,
+        **others: dict,
+    ):
+        """A single child block of a layout row.
+
+        https://docs.slack.dev/reference/block-kit/blocks/layout-block
+
+        Args:
+            block (required): The child block rendered in this layout item. Must be an allowed child block type.
+                Therefore, the number of child blocks per layout block allowed is 15 (5 layout rows × 3 layout items).
+            width: One of narrow, standard (default), or wide. Refer to how items share space.
+            horizontal_alignment: One of start, center, or end. Omit for default fill behavior.
+        """
+        show_unknown_key_warning(self, others)
+        self.block = LayoutBlock.parse_child(block)
+        self.width = width
+        self.horizontal_alignment = horizontal_alignment
+
+    @JsonValidator("block attribute must be specified")
+    def _validate_block(self):
+        return self.block is not None
+
+    @JsonValidator("width must be a valid value (narrow, standard, wide)")
+    def _validate_width(self):
+        return self.width is None or self.width in self.valid_widths
+
+    @JsonValidator("horizontal_alignment must be a valid value (start, center, end)")
+    def _validate_horizontal_alignment(self):
+        return self.horizontal_alignment is None or self.horizontal_alignment in self.valid_horizontal_alignments
+
+
+class LayoutRow(JsonObject):
+    """Row of a layout block."""
+
+    attributes = {"items"}
+    items_max_length = 3
+
+    def __init__(
+        self,
+        *,
+        items: Sequence[Union[Dict[str, Any], LayoutItem]],
+        **others: dict,
+    ):
+        """A single row of layout items.
+
+        https://docs.slack.dev/reference/block-kit/blocks/layout-block
+
+        Args:
+            items (required): Can be from 1–3 layout item objects, rendered horizontally in order.
+        """
+        show_unknown_key_warning(self, others)
+        self.items = [LayoutItem(**i) if isinstance(i, dict) else i for i in items] if items is not None else None
+
+    @JsonValidator(f"items attribute must have 1 to {items_max_length} layout items")
+    def _validate_items(self):
+        return self.items is not None and 1 <= len(self.items) <= self.items_max_length
