@@ -79,6 +79,8 @@ class TestWebClientCoverage(unittest.TestCase):
         if callable(method):
             if method_name == "admin_analytics_channels_activity":
                 self.api_methods_to_call.remove(method(channel_ids=["C123", "C234"])["method"])
+                method(channel_ids="C123,C234")
+                await async_method(channel_ids=["C123", "C234"])
                 await async_method(channel_ids="C123,C234")
             elif method_name == "admin_analytics_channels_metadata":
                 self.api_methods_to_call.remove(method(query="launch")["method"])
