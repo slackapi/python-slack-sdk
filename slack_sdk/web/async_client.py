@@ -101,6 +101,57 @@ class AsyncWebClient(AsyncBaseClient):
     [1]: https://docs.python.org/3/library/ssl.html#ssl.SSLContext
     """
 
+    async def admin_analytics_channels_activity(
+        self,
+        *,
+        date: Optional[str] = None,
+        team_id: Optional[str] = None,
+        privacy: Optional[str] = None,
+        channel_ids: Optional[Union[str, Sequence[str]]] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Retrieves activity metrics for each channel of an organization or workspace for one day.
+
+        Returns the same metrics as the channel analytics dashboard, sorted by channel ID.
+
+        https://docs.slack.dev/reference/methods/admin.analytics.channels.activity
+
+        Args:
+            date: The day to report on, as `YYYY-MM-DD` in UTC. Each metric counts that day's activity. Defaults to the
+              most recent day with data. The response's `available_date_range` gives the earliest and latest days you
+              can request.
+            team_id: Workspace ID to scope the results to. With an organization-level token, omit it for
+              organization-wide results. A workspace-level token may only pass its own workspace.
+            privacy: Which channels to include: `public` (the default), `private`, or `all`. `private` and `all` need
+              permission to view private channel analytics.
+            channel_ids: Comma-separated list of channel IDs to return, up to 500. Use
+              `admin.analytics.channels.metadata`, which supports searching by name, to find them. Every ID must be a
+              channel in the token's organization or workspace: a channel of another organization returns
+              `invalid_auth`, and an ID that is not a channel returns `invalid_arguments`. Channels outside `team_id`
+              or `privacy` are left out of the results. Omit to return every channel.
+            cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor`
+              attribute returned by a previous request's `response_metadata`. Default value fetches the first "page"
+              of the collection.
+            limit: Maximum number of channels to return. Max allowed is 500. A page can hold fewer, even none, before
+              the last one; keep paging while `response_metadata.next_cursor` is present.
+        """
+        kwargs.update(
+            {
+                "date": date,
+                "team_id": team_id,
+                "privacy": privacy,
+                "cursor": cursor,
+                "limit": limit,
+            }
+        )
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        return await self.api_call("admin.analytics.channels.activity", http_verb="GET", params=kwargs)
+
     async def admin_analytics_getFile(
         self,
         *,
