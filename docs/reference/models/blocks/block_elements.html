@@ -3306,12 +3306,18 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
             strike: Optional[bool] = None,
             code: Optional[bool] = None,
             underline: Optional[bool] = None,
+            client_highlight: Optional[bool] = None,
+            highlight: Optional[bool] = None,
+            unlink: Optional[bool] = None,
         ):
             self.bold = bold
             self.italic = italic
             self.strike = strike
             self.code = code
             self.underline = underline
+            self.client_highlight = client_highlight
+            self.highlight = highlight
+            self.unlink = unlink
 
         def to_dict(self, *args) -&gt; dict:
             result = {
@@ -3320,6 +3326,9 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
                 &#34;strike&#34;: self.strike,
                 &#34;code&#34;: self.code,
                 &#34;underline&#34;: self.underline,
+                &#34;client_highlight&#34;: self.client_highlight,
+                &#34;highlight&#34;: self.highlight,
+                &#34;unlink&#34;: self.unlink,
             }
             return {k: v for k, v in result.items() if v is not None}
 

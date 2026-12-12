@@ -173,7 +173,9 @@ el.replaceWith(d);
             message: dict = {}
             if raw_message.startswith(&#34;{&#34;):
                 message = json.loads(raw_message)
-            _: Future[None] = asyncio.ensure_future(self.run_message_listeners(message, raw_message))
+            task = asyncio.ensure_future(self.run_message_listeners(message, raw_message))
+            _running_listener_tasks.add(task)
+            task.add_done_callback(_running_listener_tasks.discard)
 
     async def run_message_listeners(self, message: dict, raw_message: str) -&gt; None:
         session_id = await self.session_id()
@@ -407,7 +409,9 @@ el.replaceWith(d);
         message: dict = {}
         if raw_message.startswith(&#34;{&#34;):
             message = json.loads(raw_message)
-        _: Future[None] = asyncio.ensure_future(self.run_message_listeners(message, raw_message))</code></pre>
+        task = asyncio.ensure_future(self.run_message_listeners(message, raw_message))
+        _running_listener_tasks.add(task)
+        task.add_done_callback(_running_listener_tasks.discard)</code></pre>
 </details>
 <div class="desc"></div>
 </dd>

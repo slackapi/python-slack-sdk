@@ -1,5 +1,20 @@
 # python-slack-sdk
 
+## 3.52.0
+
+### Minor Changes
+
+- fe14b89: Adds the [`admin.analytics.channels.activity`](https://docs.slack.dev/reference/methods/admin.analytics.channels.activity) method.
+- 9fc4c8b: Adds the [`admin.analytics.channels.metadata`](https://docs.slack.dev/reference/methods/admin.analytics.channels.metadata) method.
+- a333d4f: Adds the [`apps.collaborators.add`](https://docs.slack.dev/reference/methods/apps.collaborators.add) method.
+- d01e4a2: Adds the [`apps.collaborators.list`](https://docs.slack.dev/reference/methods/apps.collaborators.list) method.
+- b5a6e1a: Adds the [`apps.collaborators.remove`](https://docs.slack.dev/reference/methods/apps.collaborators.remove) method.
+- c7e8afe: Adds the `highlight`, `client_highlight` and `unlink` style keys to `RichTextElementParts.TextStyle`, for rich text elements such as the [`text`](https://docs.slack.dev/reference/block-kit/block-elements/text-element) element.
+
+### Patch Changes
+
+- c330cc6: Keeps a reference to each running async Socket Mode message listener task, so a pending listener can no longer be garbage-collected mid-execution.
+
 ## 3.51.0
 
 ### Minor Changes
