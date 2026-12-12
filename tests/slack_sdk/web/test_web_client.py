@@ -124,8 +124,8 @@ class TestWebClient(unittest.TestCase):
         self.client.token = "xoxb-coverage"
         response = self.client.admin_analytics_channels_metadata()
         self.assertEqual({}, response.req_args["params"])
-        response = self.client.admin_analytics_channels_metadata(privacy="all", query="launch", limit=100)
-        self.assertEqual({"privacy": "all", "query": "launch", "limit": 100}, response.req_args["params"])
+        response = self.client.admin_analytics_channels_metadata(team_id="T123", privacy="all", query="launch", limit=100)
+        self.assertEqual({"team_id": "T123", "privacy": "all", "query": "launch", "limit": 100}, response.req_args["params"])
 
     def test_apps_auth_external_delete(self):
         self.client.token = "xoxb-coverage"
