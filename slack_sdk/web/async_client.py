@@ -152,6 +152,46 @@ class AsyncWebClient(AsyncBaseClient):
             kwargs.update({"channel_ids": channel_ids})
         return await self.api_call("admin.analytics.channels.activity", http_verb="GET", params=kwargs)
 
+    async def admin_analytics_channels_metadata(
+        self,
+        *,
+        team_id: Optional[str] = None,
+        privacy: Optional[str] = None,
+        query: Optional[str] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Retrieves name, sharing, and member count metadata for each channel of an organization or workspace.
+
+        Retrieves metadata for each channel of an organization or workspace: name, topic, purpose, sharing, and member
+        counts as of the latest day with analytics data. Sorted by channel ID, with optional search by name.
+
+        https://docs.slack.dev/reference/methods/admin.analytics.channels.metadata
+
+        Args:
+            team_id: Workspace ID to scope the results to. With an organization-level token, omit it for
+              organization-wide results. A workspace-level token may only pass its own workspace.
+            privacy: Which channels to include: `public` (the default), `private`, or `all`. `private` and `all` need
+              permission to view private channel analytics.
+            query: Space-delimited search terms matched against channel names. Only matching channels are returned.
+            cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor`
+              attribute returned by a previous request's `response_metadata`. Default value fetches the first "page"
+              of the collection.
+            limit: Maximum number of channels to return. Max allowed is 500. A page can hold fewer, even none, before
+              the last one; keep paging while `response_metadata.next_cursor` is present.
+        """
+        kwargs.update(
+            {
+                "team_id": team_id,
+                "privacy": privacy,
+                "query": query,
+                "cursor": cursor,
+                "limit": limit,
+            }
+        )
+        return await self.api_call("admin.analytics.channels.metadata", http_verb="GET", params=kwargs)
+
     async def admin_analytics_getFile(
         self,
         *,
