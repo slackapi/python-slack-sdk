@@ -121,6 +121,97 @@ el.replaceWith(d);
     [1]: https://docs.python.org/3/library/ssl.html#ssl.SSLContext
     &#34;&#34;&#34;
 
+    async def admin_analytics_channels_activity(
+        self,
+        *,
+        date: Optional[str] = None,
+        team_id: Optional[str] = None,
+        privacy: Optional[str] = None,
+        channel_ids: Optional[Union[str, Sequence[str]]] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        **kwargs,
+    ) -&gt; AsyncSlackResponse:
+        &#34;&#34;&#34;Retrieves activity metrics for each channel of an organization or workspace for one day.
+
+        Returns the same metrics as the channel analytics dashboard, sorted by channel ID.
+
+        https://docs.slack.dev/reference/methods/admin.analytics.channels.activity
+
+        Args:
+            date: The day to report on, as `YYYY-MM-DD` in UTC. Each metric counts that day&#39;s activity. Defaults to the
+              most recent day with data. The response&#39;s `available_date_range` gives the earliest and latest days you
+              can request.
+            team_id: Workspace ID to scope the results to. With an organization-level token, omit it for
+              organization-wide results. A workspace-level token may only pass its own workspace.
+            privacy: Which channels to include: `public` (the default), `private`, or `all`. `private` and `all` need
+              permission to view private channel analytics.
+            channel_ids: Comma-separated list of channel IDs to return, up to 500. Use
+              `admin.analytics.channels.metadata`, which supports searching by name, to find them. Every ID must be a
+              channel in the token&#39;s organization or workspace: a channel of another organization returns
+              `invalid_auth`, and an ID that is not a channel returns `invalid_arguments`. Channels outside `team_id`
+              or `privacy` are left out of the results. Omit to return every channel.
+            cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor`
+              attribute returned by a previous request&#39;s `response_metadata`. Default value fetches the first &#34;page&#34;
+              of the collection.
+            limit: Maximum number of channels to return. Max allowed is 500. A page can hold fewer, even none, before
+              the last one; keep paging while `response_metadata.next_cursor` is present.
+        &#34;&#34;&#34;
+        kwargs.update(
+            {
+                &#34;date&#34;: date,
+                &#34;team_id&#34;: team_id,
+                &#34;privacy&#34;: privacy,
+                &#34;cursor&#34;: cursor,
+                &#34;limit&#34;: limit,
+            }
+        )
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({&#34;channel_ids&#34;: &#34;,&#34;.join(channel_ids)})
+        else:
+            kwargs.update({&#34;channel_ids&#34;: channel_ids})
+        return await self.api_call(&#34;admin.analytics.channels.activity&#34;, http_verb=&#34;GET&#34;, params=kwargs)
+
+    async def admin_analytics_channels_metadata(
+        self,
+        *,
+        team_id: Optional[str] = None,
+        privacy: Optional[str] = None,
+        query: Optional[str] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        **kwargs,
+    ) -&gt; AsyncSlackResponse:
+        &#34;&#34;&#34;Retrieves name, sharing, and member count metadata for each channel of an organization or workspace.
+
+        Retrieves metadata for each channel of an organization or workspace: name, topic, purpose, sharing, and member
+        counts as of the latest day with analytics data. Sorted by channel ID, with optional search by name.
+
+        https://docs.slack.dev/reference/methods/admin.analytics.channels.metadata
+
+        Args:
+            team_id: Workspace ID to scope the results to. With an organization-level token, omit it for
+              organization-wide results. A workspace-level token may only pass its own workspace.
+            privacy: Which channels to include: `public` (the default), `private`, or `all`. `private` and `all` need
+              permission to view private channel analytics.
+            query: Space-delimited search terms matched against channel names. Only matching channels are returned.
+            cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor`
+              attribute returned by a previous request&#39;s `response_metadata`. Default value fetches the first &#34;page&#34;
+              of the collection.
+            limit: Maximum number of channels to return. Max allowed is 500. A page can hold fewer, even none, before
+              the last one; keep paging while `response_metadata.next_cursor` is present.
+        &#34;&#34;&#34;
+        kwargs.update(
+            {
+                &#34;team_id&#34;: team_id,
+                &#34;privacy&#34;: privacy,
+                &#34;query&#34;: query,
+                &#34;cursor&#34;: cursor,
+                &#34;limit&#34;: limit,
+            }
+        )
+        return await self.api_call(&#34;admin.analytics.channels.metadata&#34;, http_verb=&#34;GET&#34;, params=kwargs)
+
     async def admin_analytics_getFile(
         self,
         *,
@@ -2598,6 +2689,78 @@ el.replaceWith(d);
             }
         )
         return await self.api_call(&#34;apps.auth.external.get&#34;, params=kwargs)
+
+    async def apps_collaborators_add(
+        self,
+        *,
+        app_id: str,
+        user_id: str,
+        **kwargs,
+    ) -&gt; AsyncSlackResponse:
+        &#34;&#34;&#34;Add a collaborator to a managed app.
+
+        https://docs.slack.dev/reference/methods/apps.collaborators.add
+
+        Args:
+            app_id: The ID of the app to add the collaborator to.
+            user_id: The ID of the user to add as a collaborator.
+        &#34;&#34;&#34;
+        kwargs.update(
+            {
+                &#34;app_id&#34;: app_id,
+                &#34;user_id&#34;: user_id,
+            }
+        )
+        return await self.api_call(&#34;apps.collaborators.add&#34;, params=kwargs)
+
+    async def apps_collaborators_list(
+        self,
+        *,
+        app_id: str,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+        **kwargs,
+    ) -&gt; AsyncSlackResponse:
+        &#34;&#34;&#34;List collaborators for a managed app.
+
+        https://docs.slack.dev/reference/methods/apps.collaborators.list
+
+        Args:
+            app_id: The ID of the app to list collaborators for.
+            limit: The maximum number of items to return. Must be between 1 - 1000 both inclusive.
+            cursor: Set `cursor` to `next_cursor` returned by the previous call to list items in the next page
+        &#34;&#34;&#34;
+        kwargs.update(
+            {
+                &#34;app_id&#34;: app_id,
+                &#34;limit&#34;: limit,
+                &#34;cursor&#34;: cursor,
+            }
+        )
+        return await self.api_call(&#34;apps.collaborators.list&#34;, params=kwargs)
+
+    async def apps_collaborators_remove(
+        self,
+        *,
+        app_id: str,
+        user_id: str,
+        **kwargs,
+    ) -&gt; AsyncSlackResponse:
+        &#34;&#34;&#34;Remove a collaborator from a managed app.
+
+        https://docs.slack.dev/reference/methods/apps.collaborators.remove
+
+        Args:
+            app_id: The ID of the app the user is a collaborator on.
+            user_id: The ID of the user to remove as a collaborator.
+        &#34;&#34;&#34;
+        kwargs.update(
+            {
+                &#34;app_id&#34;: app_id,
+                &#34;user_id&#34;: user_id,
+            }
+        )
+        return await self.api_call(&#34;apps.collaborators.remove&#34;, params=kwargs)
 
     async def apps_connections_open(
         self,
@@ -7808,6 +7971,168 @@ removed at anytime.</p></div>
 </ul>
 <h3>Methods</h3>
 <dl>
+<dt id="slack_sdk.web.async_client.AsyncWebClient.admin_analytics_channels_activity"><code class="name flex">
+<span>async def <span class="ident">admin_analytics_channels_activity</span></span>(<span>self,<br>*,<br>date: str | None = None,<br>team_id: str | None = None,<br>privacy: str | None = None,<br>channel_ids: str | Sequence[str] | None = None,<br>cursor: str | None = None,<br>limit: int | None = None,<br>**kwargs) ‑> <a title="slack_sdk.web.async_slack_response.AsyncSlackResponse" href="async_slack_response.html#slack_sdk.web.async_slack_response.AsyncSlackResponse">AsyncSlackResponse</a></span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">async def admin_analytics_channels_activity(
+    self,
+    *,
+    date: Optional[str] = None,
+    team_id: Optional[str] = None,
+    privacy: Optional[str] = None,
+    channel_ids: Optional[Union[str, Sequence[str]]] = None,
+    cursor: Optional[str] = None,
+    limit: Optional[int] = None,
+    **kwargs,
+) -&gt; AsyncSlackResponse:
+    &#34;&#34;&#34;Retrieves activity metrics for each channel of an organization or workspace for one day.
+
+    Returns the same metrics as the channel analytics dashboard, sorted by channel ID.
+
+    https://docs.slack.dev/reference/methods/admin.analytics.channels.activity
+
+    Args:
+        date: The day to report on, as `YYYY-MM-DD` in UTC. Each metric counts that day&#39;s activity. Defaults to the
+          most recent day with data. The response&#39;s `available_date_range` gives the earliest and latest days you
+          can request.
+        team_id: Workspace ID to scope the results to. With an organization-level token, omit it for
+          organization-wide results. A workspace-level token may only pass its own workspace.
+        privacy: Which channels to include: `public` (the default), `private`, or `all`. `private` and `all` need
+          permission to view private channel analytics.
+        channel_ids: Comma-separated list of channel IDs to return, up to 500. Use
+          `admin.analytics.channels.metadata`, which supports searching by name, to find them. Every ID must be a
+          channel in the token&#39;s organization or workspace: a channel of another organization returns
+          `invalid_auth`, and an ID that is not a channel returns `invalid_arguments`. Channels outside `team_id`
+          or `privacy` are left out of the results. Omit to return every channel.
+        cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor`
+          attribute returned by a previous request&#39;s `response_metadata`. Default value fetches the first &#34;page&#34;
+          of the collection.
+        limit: Maximum number of channels to return. Max allowed is 500. A page can hold fewer, even none, before
+          the last one; keep paging while `response_metadata.next_cursor` is present.
+    &#34;&#34;&#34;
+    kwargs.update(
+        {
+            &#34;date&#34;: date,
+            &#34;team_id&#34;: team_id,
+            &#34;privacy&#34;: privacy,
+            &#34;cursor&#34;: cursor,
+            &#34;limit&#34;: limit,
+        }
+    )
+    if isinstance(channel_ids, (list, tuple)):
+        kwargs.update({&#34;channel_ids&#34;: &#34;,&#34;.join(channel_ids)})
+    else:
+        kwargs.update({&#34;channel_ids&#34;: channel_ids})
+    return await self.api_call(&#34;admin.analytics.channels.activity&#34;, http_verb=&#34;GET&#34;, params=kwargs)</code></pre>
+</details>
+<div class="desc"><p>Retrieves activity metrics for each channel of an organization or workspace for one day.</p>
+<p>Returns the same metrics as the channel analytics dashboard, sorted by channel ID.</p>
+<p><a href="https://docs.slack.dev/reference/methods/admin.analytics.channels.activity">https://docs.slack.dev/reference/methods/admin.analytics.channels.activity</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>date</code></strong></dt>
+<dd>The day to report on, as <code>YYYY-MM-DD</code> in UTC. Each metric counts that day's activity. Defaults to the
+most recent day with data. The response's <code>available_date_range</code> gives the earliest and latest days you
+can request.</dd>
+<dt><strong><code>team_id</code></strong></dt>
+<dd>Workspace ID to scope the results to. With an organization-level token, omit it for
+organization-wide results. A workspace-level token may only pass its own workspace.</dd>
+<dt><strong><code>privacy</code></strong></dt>
+<dd>Which channels to include: <code>public</code> (the default), <code>private</code>, or <code>all</code>. <code>private</code> and <code>all</code> need
+permission to view private channel analytics.</dd>
+<dt><strong><code>channel_ids</code></strong></dt>
+<dd>Comma-separated list of channel IDs to return, up to 500. Use
+<code>admin.analytics.channels.metadata</code>, which supports searching by name, to find them. Every ID must be a
+channel in the token's organization or workspace: a channel of another organization returns
+<code>invalid_auth</code>, and an ID that is not a channel returns <code>invalid_arguments</code>. Channels outside <code>team_id</code>
+or <code>privacy</code> are left out of the results. Omit to return every channel.</dd>
+<dt><strong><code>cursor</code></strong></dt>
+<dd>Paginate through collections of data by setting the <code>cursor</code> parameter to a <code>next_cursor</code>
+attribute returned by a previous request's <code>response_metadata</code>. Default value fetches the first "page"
+of the collection.</dd>
+<dt><strong><code>limit</code></strong></dt>
+<dd>Maximum number of channels to return. Max allowed is 500. A page can hold fewer, even none, before
+the last one; keep paging while <code>response_metadata.next_cursor</code> is present.</dd>
+</dl></div>
+</dd>
+<dt id="slack_sdk.web.async_client.AsyncWebClient.admin_analytics_channels_metadata"><code class="name flex">
+<span>async def <span class="ident">admin_analytics_channels_metadata</span></span>(<span>self,<br>*,<br>team_id: str | None = None,<br>privacy: str | None = None,<br>query: str | None = None,<br>cursor: str | None = None,<br>limit: int | None = None,<br>**kwargs) ‑> <a title="slack_sdk.web.async_slack_response.AsyncSlackResponse" href="async_slack_response.html#slack_sdk.web.async_slack_response.AsyncSlackResponse">AsyncSlackResponse</a></span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">async def admin_analytics_channels_metadata(
+    self,
+    *,
+    team_id: Optional[str] = None,
+    privacy: Optional[str] = None,
+    query: Optional[str] = None,
+    cursor: Optional[str] = None,
+    limit: Optional[int] = None,
+    **kwargs,
+) -&gt; AsyncSlackResponse:
+    &#34;&#34;&#34;Retrieves name, sharing, and member count metadata for each channel of an organization or workspace.
+
+    Retrieves metadata for each channel of an organization or workspace: name, topic, purpose, sharing, and member
+    counts as of the latest day with analytics data. Sorted by channel ID, with optional search by name.
+
+    https://docs.slack.dev/reference/methods/admin.analytics.channels.metadata
+
+    Args:
+        team_id: Workspace ID to scope the results to. With an organization-level token, omit it for
+          organization-wide results. A workspace-level token may only pass its own workspace.
+        privacy: Which channels to include: `public` (the default), `private`, or `all`. `private` and `all` need
+          permission to view private channel analytics.
+        query: Space-delimited search terms matched against channel names. Only matching channels are returned.
+        cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor`
+          attribute returned by a previous request&#39;s `response_metadata`. Default value fetches the first &#34;page&#34;
+          of the collection.
+        limit: Maximum number of channels to return. Max allowed is 500. A page can hold fewer, even none, before
+          the last one; keep paging while `response_metadata.next_cursor` is present.
+    &#34;&#34;&#34;
+    kwargs.update(
+        {
+            &#34;team_id&#34;: team_id,
+            &#34;privacy&#34;: privacy,
+            &#34;query&#34;: query,
+            &#34;cursor&#34;: cursor,
+            &#34;limit&#34;: limit,
+        }
+    )
+    return await self.api_call(&#34;admin.analytics.channels.metadata&#34;, http_verb=&#34;GET&#34;, params=kwargs)</code></pre>
+</details>
+<div class="desc"><p>Retrieves name, sharing, and member count metadata for each channel of an organization or workspace.</p>
+<p>Retrieves metadata for each channel of an organization or workspace: name, topic, purpose, sharing, and member
+counts as of the latest day with analytics data. Sorted by channel ID, with optional search by name.</p>
+<p><a href="https://docs.slack.dev/reference/methods/admin.analytics.channels.metadata">https://docs.slack.dev/reference/methods/admin.analytics.channels.metadata</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>team_id</code></strong></dt>
+<dd>Workspace ID to scope the results to. With an organization-level token, omit it for
+organization-wide results. A workspace-level token may only pass its own workspace.</dd>
+<dt><strong><code>privacy</code></strong></dt>
+<dd>Which channels to include: <code>public</code> (the default), <code>private</code>, or <code>all</code>. <code>private</code> and <code>all</code> need
+permission to view private channel analytics.</dd>
+<dt><strong><code>query</code></strong></dt>
+<dd>Space-delimited search terms matched against channel names. Only matching channels are returned.</dd>
+<dt><strong><code>cursor</code></strong></dt>
+<dd>Paginate through collections of data by setting the <code>cursor</code> parameter to a <code>next_cursor</code>
+attribute returned by a previous request's <code>response_metadata</code>. Default value fetches the first "page"
+of the collection.</dd>
+<dt><strong><code>limit</code></strong></dt>
+<dd>Maximum number of channels to return. Max allowed is 500. A page can hold fewer, even none, before
+the last one; keep paging while <code>response_metadata.next_cursor</code> is present.</dd>
+</dl></div>
+</dd>
 <dt id="slack_sdk.web.async_client.AsyncWebClient.admin_analytics_getFile"><code class="name flex">
 <span>async def <span class="ident">admin_analytics_getFile</span></span>(<span>self,<br>*,<br>type: str,<br>date: str | None = None,<br>metadata_only: bool | None = None,<br>**kwargs) ‑> <a title="slack_sdk.web.async_slack_response.AsyncSlackResponse" href="async_slack_response.html#slack_sdk.web.async_slack_response.AsyncSlackResponse">AsyncSlackResponse</a></span>
 </code></dt>
@@ -11723,6 +12048,137 @@ stored once. Omit for other permission types.</dd>
 <dd>The id of the token you want to get the token for</dd>
 <dt><strong><code>force_refresh</code></strong></dt>
 <dd>Always refresh existing token before returning even when the token has not expired</dd>
+</dl></div>
+</dd>
+<dt id="slack_sdk.web.async_client.AsyncWebClient.apps_collaborators_add"><code class="name flex">
+<span>async def <span class="ident">apps_collaborators_add</span></span>(<span>self, *, app_id: str, user_id: str, **kwargs) ‑> <a title="slack_sdk.web.async_slack_response.AsyncSlackResponse" href="async_slack_response.html#slack_sdk.web.async_slack_response.AsyncSlackResponse">AsyncSlackResponse</a></span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">async def apps_collaborators_add(
+    self,
+    *,
+    app_id: str,
+    user_id: str,
+    **kwargs,
+) -&gt; AsyncSlackResponse:
+    &#34;&#34;&#34;Add a collaborator to a managed app.
+
+    https://docs.slack.dev/reference/methods/apps.collaborators.add
+
+    Args:
+        app_id: The ID of the app to add the collaborator to.
+        user_id: The ID of the user to add as a collaborator.
+    &#34;&#34;&#34;
+    kwargs.update(
+        {
+            &#34;app_id&#34;: app_id,
+            &#34;user_id&#34;: user_id,
+        }
+    )
+    return await self.api_call(&#34;apps.collaborators.add&#34;, params=kwargs)</code></pre>
+</details>
+<div class="desc"><p>Add a collaborator to a managed app.</p>
+<p><a href="https://docs.slack.dev/reference/methods/apps.collaborators.add">https://docs.slack.dev/reference/methods/apps.collaborators.add</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>app_id</code></strong></dt>
+<dd>The ID of the app to add the collaborator to.</dd>
+<dt><strong><code>user_id</code></strong></dt>
+<dd>The ID of the user to add as a collaborator.</dd>
+</dl></div>
+</dd>
+<dt id="slack_sdk.web.async_client.AsyncWebClient.apps_collaborators_list"><code class="name flex">
+<span>async def <span class="ident">apps_collaborators_list</span></span>(<span>self, *, app_id: str, limit: int | None = None, cursor: str | None = None, **kwargs) ‑> <a title="slack_sdk.web.async_slack_response.AsyncSlackResponse" href="async_slack_response.html#slack_sdk.web.async_slack_response.AsyncSlackResponse">AsyncSlackResponse</a></span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">async def apps_collaborators_list(
+    self,
+    *,
+    app_id: str,
+    limit: Optional[int] = None,
+    cursor: Optional[str] = None,
+    **kwargs,
+) -&gt; AsyncSlackResponse:
+    &#34;&#34;&#34;List collaborators for a managed app.
+
+    https://docs.slack.dev/reference/methods/apps.collaborators.list
+
+    Args:
+        app_id: The ID of the app to list collaborators for.
+        limit: The maximum number of items to return. Must be between 1 - 1000 both inclusive.
+        cursor: Set `cursor` to `next_cursor` returned by the previous call to list items in the next page
+    &#34;&#34;&#34;
+    kwargs.update(
+        {
+            &#34;app_id&#34;: app_id,
+            &#34;limit&#34;: limit,
+            &#34;cursor&#34;: cursor,
+        }
+    )
+    return await self.api_call(&#34;apps.collaborators.list&#34;, params=kwargs)</code></pre>
+</details>
+<div class="desc"><p>List collaborators for a managed app.</p>
+<p><a href="https://docs.slack.dev/reference/methods/apps.collaborators.list">https://docs.slack.dev/reference/methods/apps.collaborators.list</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>app_id</code></strong></dt>
+<dd>The ID of the app to list collaborators for.</dd>
+<dt><strong><code>limit</code></strong></dt>
+<dd>The maximum number of items to return. Must be between 1 - 1000 both inclusive.</dd>
+<dt><strong><code>cursor</code></strong></dt>
+<dd>Set <code>cursor</code> to <code>next_cursor</code> returned by the previous call to list items in the next page</dd>
+</dl></div>
+</dd>
+<dt id="slack_sdk.web.async_client.AsyncWebClient.apps_collaborators_remove"><code class="name flex">
+<span>async def <span class="ident">apps_collaborators_remove</span></span>(<span>self, *, app_id: str, user_id: str, **kwargs) ‑> <a title="slack_sdk.web.async_slack_response.AsyncSlackResponse" href="async_slack_response.html#slack_sdk.web.async_slack_response.AsyncSlackResponse">AsyncSlackResponse</a></span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">async def apps_collaborators_remove(
+    self,
+    *,
+    app_id: str,
+    user_id: str,
+    **kwargs,
+) -&gt; AsyncSlackResponse:
+    &#34;&#34;&#34;Remove a collaborator from a managed app.
+
+    https://docs.slack.dev/reference/methods/apps.collaborators.remove
+
+    Args:
+        app_id: The ID of the app the user is a collaborator on.
+        user_id: The ID of the user to remove as a collaborator.
+    &#34;&#34;&#34;
+    kwargs.update(
+        {
+            &#34;app_id&#34;: app_id,
+            &#34;user_id&#34;: user_id,
+        }
+    )
+    return await self.api_call(&#34;apps.collaborators.remove&#34;, params=kwargs)</code></pre>
+</details>
+<div class="desc"><p>Remove a collaborator from a managed app.</p>
+<p><a href="https://docs.slack.dev/reference/methods/apps.collaborators.remove">https://docs.slack.dev/reference/methods/apps.collaborators.remove</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>app_id</code></strong></dt>
+<dd>The ID of the app the user is a collaborator on.</dd>
+<dt><strong><code>user_id</code></strong></dt>
+<dd>The ID of the user to remove as a collaborator.</dd>
 </dl></div>
 </dd>
 <dt id="slack_sdk.web.async_client.AsyncWebClient.apps_connections_open"><code class="name flex">
@@ -20063,6 +20519,8 @@ to learn more about updating views and avoiding race conditions with the hash ar
 <li>
 <h4><code><a title="slack_sdk.web.async_client.AsyncWebClient" href="#slack_sdk.web.async_client.AsyncWebClient">AsyncWebClient</a></code></h4>
 <ul class="">
+<li><code><a title="slack_sdk.web.async_client.AsyncWebClient.admin_analytics_channels_activity" href="#slack_sdk.web.async_client.AsyncWebClient.admin_analytics_channels_activity">admin_analytics_channels_activity</a></code></li>
+<li><code><a title="slack_sdk.web.async_client.AsyncWebClient.admin_analytics_channels_metadata" href="#slack_sdk.web.async_client.AsyncWebClient.admin_analytics_channels_metadata">admin_analytics_channels_metadata</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.admin_analytics_getFile" href="#slack_sdk.web.async_client.AsyncWebClient.admin_analytics_getFile">admin_analytics_getFile</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.admin_apps_activities_list" href="#slack_sdk.web.async_client.AsyncWebClient.admin_apps_activities_list">admin_apps_activities_list</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.admin_apps_approve" href="#slack_sdk.web.async_client.AsyncWebClient.admin_apps_approve">admin_apps_approve</a></code></li>
@@ -20184,6 +20642,9 @@ to learn more about updating views and avoiding race conditions with the hash ar
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.api_test" href="#slack_sdk.web.async_client.AsyncWebClient.api_test">api_test</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.apps_auth_external_delete" href="#slack_sdk.web.async_client.AsyncWebClient.apps_auth_external_delete">apps_auth_external_delete</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.apps_auth_external_get" href="#slack_sdk.web.async_client.AsyncWebClient.apps_auth_external_get">apps_auth_external_get</a></code></li>
+<li><code><a title="slack_sdk.web.async_client.AsyncWebClient.apps_collaborators_add" href="#slack_sdk.web.async_client.AsyncWebClient.apps_collaborators_add">apps_collaborators_add</a></code></li>
+<li><code><a title="slack_sdk.web.async_client.AsyncWebClient.apps_collaborators_list" href="#slack_sdk.web.async_client.AsyncWebClient.apps_collaborators_list">apps_collaborators_list</a></code></li>
+<li><code><a title="slack_sdk.web.async_client.AsyncWebClient.apps_collaborators_remove" href="#slack_sdk.web.async_client.AsyncWebClient.apps_collaborators_remove">apps_collaborators_remove</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.apps_connections_open" href="#slack_sdk.web.async_client.AsyncWebClient.apps_connections_open">apps_connections_open</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.apps_event_authorizations_list" href="#slack_sdk.web.async_client.AsyncWebClient.apps_event_authorizations_list">apps_event_authorizations_list</a></code></li>
 <li><code><a title="slack_sdk.web.async_client.AsyncWebClient.apps_icon_set" href="#slack_sdk.web.async_client.AsyncWebClient.apps_icon_set">apps_icon_set</a></code></li>
