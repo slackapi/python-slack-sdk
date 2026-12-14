@@ -12,6 +12,7 @@ if TYPE_CHECKING:
 
 ButtonStyles = {"danger", "primary"}
 DynamicSelectElementTypes = {"channels", "conversations", "users"}
+RichTextTagColors = {"blue", "brown", "gray", "green", "indigo", "orange", "purple", "red", "yellow"}
 
 
 class TextObject(JsonObject):
