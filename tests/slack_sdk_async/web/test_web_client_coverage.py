@@ -565,6 +565,8 @@ class TestWebClientCoverage(unittest.TestCase):
                         team_ids=["T111"],
                         bot_scopes=["chat:write"],
                         user_scopes=["search:read"],
+                        request_approval=True,
+                        approval_request_reason="Needed for the support workflow",
                     )["method"]
                 )
                 method(
@@ -578,6 +580,8 @@ class TestWebClientCoverage(unittest.TestCase):
                     team_ids=["T111"],
                     bot_scopes=["chat:write"],
                     user_scopes=["search:read"],
+                    request_approval=True,
+                    approval_request_reason="Needed for the support workflow",
                 )
                 await async_method(
                     app_id="A111",
@@ -585,6 +589,8 @@ class TestWebClientCoverage(unittest.TestCase):
                     bot_scopes="chat:write",
                     user_scopes="search:read",
                 )
+                method(app_id="A111", team_id="E111", exclude_future_workspaces=True)
+                await async_method(app_id="A111", team_id="E111", exclude_future_workspaces=True)
             elif method_name == "apps_uninstall":
                 self.api_methods_to_call.remove(method(client_id="111.222", client_secret="xxx")["method"])
                 await async_method(client_id="111.222", client_secret="xxx")
