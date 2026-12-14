@@ -1675,6 +1675,20 @@ class RichTextBlockTests(unittest.TestCase):
                     element.to_dict(),
                 )
 
+    def test_citation_element_details_without_optional_fields(self):
+        for details, expected in [
+            (
+                RichTextElementParts.CitationFileDetails(file_id="F0ABCDEFG12"),
+                {"citation_type": "file", "file_id": "F0ABCDEFG12"},
+            ),
+            (
+                RichTextElementParts.CitationWebDetails(display_name="Example"),
+                {"citation_type": "web", "display_name": "Example"},
+            ),
+        ]:
+            with self.subTest(citation_type=expected["citation_type"]):
+                self.assertDictEqual(expected, details.to_dict())
+
     def test_citation_element_validation(self):
         details = {"citation_type": "file", "file_id": "F0ABCDEFG12"}
         for element, message in [
@@ -1694,6 +1708,30 @@ class RichTextBlockTests(unittest.TestCase):
             with self.subTest(message=message):
                 with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
                     element.to_dict()
+
+    def test_citation_element_without_index(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [
+                        {
+                            "type": "citation",
+                            "url": "https://example.com/source",
+                            "text": "Source title",
+                            "details": {
+                                "citation_type": "file",
+                                "file_id": "F0ABCDEFG12",
+                            },
+                        }
+                    ],
+                }
+            ],
+        }
+        self.assertDictEqual(input, RichTextBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertNotIn("index", Block.parse(input).to_dict()["elements"][0]["elements"][0])
 
     def test_message_mention_element(self):
         input = {
