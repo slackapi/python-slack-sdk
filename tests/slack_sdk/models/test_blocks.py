@@ -1868,6 +1868,49 @@ class RichTextBlockTests(unittest.TestCase):
         self.assertIsInstance(block.elements[0], RichTextPreformattedElement)
         self.assertEqual(block.elements[0].language, "python")
 
+    def test_salesforce_data_field_element(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [
+                        {
+                            "type": "salesforce_data_field",
+                            "salesforce_record_id": "001ABC456DEF789",
+                        }
+                    ],
+                }
+            ],
+        }
+        self.assertDictEqual(input, RichTextBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(Block.parse(input).elements[0].elements[0], RichTextElementParts.SalesforceDataField)
+
+    def test_salesforce_data_field_element_all_fields(self):
+        input = {
+            "type": "salesforce_data_field",
+            "salesforce_record_id": "001ABC456DEF789",
+            "salesforce_field_label": "Annual Revenue",
+            "salesforce_field_api_name": "AnnualRevenue",
+            "salesforce_include_field_label": True,
+            "style": {"bold": True, "highlight": True, "unlink": True},
+        }
+        self.assertDictEqual(input, RichTextElementParts.SalesforceDataField(**input).to_dict())
+
+    def test_salesforce_data_field_element_validation(self):
+        with self.assertRaisesRegex(
+            SlackObjectFormationError, re.escape("salesforce_record_id attribute must be specified")
+        ):
+            RichTextElementParts.SalesforceDataField(salesforce_record_id="").to_dict()
+        for style in [RichTextElementParts.TextStyle(code=True), {"code": True}]:
+            with self.subTest(style=style):
+                with self.assertRaisesRegex(
+                    SlackObjectFormationError,
+                    re.escape("style attribute cannot set code on a salesforce_data_field element"),
+                ):
+                    RichTextElementParts.SalesforceDataField(salesforce_record_id="001ABC456DEF789", style=style).to_dict()
+
     def test_text_style_highlight_and_unlink(self):
         element = RichTextElementParts.Text(
             text="Hello",
