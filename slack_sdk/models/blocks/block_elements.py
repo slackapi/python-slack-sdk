@@ -2847,6 +2847,60 @@ class RichTextElementParts:
             code = self.style.get("code") if isinstance(self.style, dict) else getattr(self.style, "code", None)
             return not code
 
+    class SalesforceDataField(RichTextElement):
+        type = "salesforce_data_field"
+
+        @property
+        def attributes(self) -> Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    "salesforce_record_id",
+                    "salesforce_field_label",
+                    "salesforce_field_api_name",
+                    "salesforce_include_field_label",
+                    "style",
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            salesforce_record_id: str,
+            salesforce_field_label: Optional[str] = None,
+            salesforce_field_api_name: Optional[str] = None,
+            salesforce_include_field_label: Optional[bool] = None,
+            style: Optional[Union[dict, "RichTextElementParts.TextStyle"]] = None,
+            **others: dict,
+        ):
+            """Renders as a Salesforce data field reference.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/salesforce-data-field-element
+
+            Args:
+                salesforce_record_id (required): The ID of the Salesforce record to reference.
+                salesforce_field_label: The Salesforce field label.
+                salesforce_field_api_name: The Salesforce field API name.
+                salesforce_include_field_label: When true, display the field label before the field value.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, underline, and unlink.
+            """
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.salesforce_record_id = salesforce_record_id
+            self.salesforce_field_label = salesforce_field_label
+            self.salesforce_field_api_name = salesforce_field_api_name
+            self.salesforce_include_field_label = salesforce_include_field_label
+            self.style = style
+
+        @JsonValidator("salesforce_record_id attribute must be specified")
+        def _validate_salesforce_record_id(self):
+            return bool(self.salesforce_record_id)
+
+        @JsonValidator("style attribute cannot set code on a salesforce_data_field element")
+        def _validate_style_code(self):
+            code = self.style.get("code") if isinstance(self.style, dict) else getattr(self.style, "code", None)
+            return not code
+
     class Team(RichTextElement):
         type = "team"
 
