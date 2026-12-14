@@ -1556,6 +1556,264 @@ class RichTextBlockTests(unittest.TestCase):
                 with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
                     element.to_dict()
 
+    def test_citation_element(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [
+                        {
+                            "type": "citation",
+                            "url": "https://example.com/source",
+                            "text": "Source title",
+                            "index": 1,
+                            "details": {
+                                "citation_type": "file",
+                                "descriptor": "Team canvas",
+                                "file_id": "F0ABCDEFG12",
+                            },
+                        }
+                    ],
+                }
+            ],
+        }
+        self.assertDictEqual(input, RichTextBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(Block.parse(input).elements[0].elements[0], RichTextElementParts.Citation)
+
+    def test_citation_element_all_fields(self):
+        input = {
+            "type": "citation",
+            "url": "https://example.com/source",
+            "text": "Source title",
+            "index": 1,
+            "details": {
+                "citation_type": "web",
+                "display_name": "Example",
+                "title": "Source title",
+                "snippet": "A snippet from the source.",
+            },
+            "from_llm": True,
+            "is_slack_url": False,
+        }
+        self.assertDictEqual(input, RichTextElementParts.Citation(**input).to_dict())
+
+    def test_citation_element_details_typed(self):
+        for details, expected in [
+            (
+                RichTextElementParts.CitationExternalDetails(
+                    app_name="Example App",
+                    app_icon_url="https://example.com/icon.png",
+                ),
+                {
+                    "citation_type": "external",
+                    "app_name": "Example App",
+                    "app_icon_url": "https://example.com/icon.png",
+                },
+            ),
+            (
+                RichTextElementParts.CitationFileDetails(
+                    file_id="F0ABCDEFG12",
+                    descriptor="Team canvas",
+                ),
+                {
+                    "citation_type": "file",
+                    "descriptor": "Team canvas",
+                    "file_id": "F0ABCDEFG12",
+                },
+            ),
+            (
+                RichTextElementParts.CitationMemoryDetails(
+                    memory_id="M123ABC456",
+                ),
+                {
+                    "citation_type": "memory",
+                    "memory_id": "M123ABC456",
+                },
+            ),
+            (
+                RichTextElementParts.CitationMessageDetails(
+                    channel="C123ABC456",
+                    message_ts="1720710212.123456",
+                ),
+                {
+                    "citation_type": "message",
+                    "channel": "C123ABC456",
+                    "message_ts": "1720710212.123456",
+                },
+            ),
+            (
+                RichTextElementParts.CitationWebDetails(
+                    display_name="Example",
+                    title="Source title",
+                    snippet="A snippet from the source.",
+                ),
+                {
+                    "citation_type": "web",
+                    "display_name": "Example",
+                    "title": "Source title",
+                    "snippet": "A snippet from the source.",
+                },
+            ),
+        ]:
+            with self.subTest(citation_type=expected["citation_type"]):
+                element = RichTextElementParts.Citation(
+                    url="https://example.com/source",
+                    text="Source title",
+                    index=1,
+                    details=details,
+                )
+                self.assertDictEqual(
+                    {
+                        "type": "citation",
+                        "url": "https://example.com/source",
+                        "text": "Source title",
+                        "index": 1,
+                        "details": expected,
+                    },
+                    element.to_dict(),
+                )
+
+    def test_citation_element_details_without_optional_fields(self):
+        for details, expected in [
+            (
+                RichTextElementParts.CitationFileDetails(file_id="F0ABCDEFG12"),
+                {"citation_type": "file", "file_id": "F0ABCDEFG12"},
+            ),
+            (
+                RichTextElementParts.CitationWebDetails(display_name="Example"),
+                {"citation_type": "web", "display_name": "Example"},
+            ),
+        ]:
+            with self.subTest(citation_type=expected["citation_type"]):
+                self.assertDictEqual(expected, details.to_dict())
+
+    def test_citation_element_validation(self):
+        details = {"citation_type": "file", "file_id": "F0ABCDEFG12"}
+        for element, message in [
+            (
+                RichTextElementParts.Citation(url="", text="Source title", details=details),
+                "url attribute must be specified",
+            ),
+            (
+                RichTextElementParts.Citation(url="https://example.com/source", text="", details=details),
+                "text attribute must be specified",
+            ),
+            (
+                RichTextElementParts.Citation(url="https://example.com/source", text="Source title", details={}),
+                "details attribute must be specified",
+            ),
+        ]:
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
+                    element.to_dict()
+
+    def test_citation_element_without_index(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [
+                        {
+                            "type": "citation",
+                            "url": "https://example.com/source",
+                            "text": "Source title",
+                            "details": {
+                                "citation_type": "file",
+                                "file_id": "F0ABCDEFG12",
+                            },
+                        }
+                    ],
+                }
+            ],
+        }
+        self.assertDictEqual(input, RichTextBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertNotIn("index", Block.parse(input).to_dict()["elements"][0]["elements"][0])
+
+    def test_file_element(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [
+                        {
+                            "type": "file",
+                            "file_id": "F123ABC456",
+                        }
+                    ],
+                }
+            ],
+        }
+        self.assertDictEqual(input, RichTextBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(Block.parse(input).elements[0].elements[0], RichTextElementParts.File)
+
+    def test_file_element_all_fields(self):
+        input = {
+            "type": "file",
+            "file_id": "F123ABC456",
+            "style": {"bold": True, "highlight": True, "unlink": True},
+            "text": "Quarterly report",
+            "url": "https://example.slack.com/files/U123ABC456/F123ABC456/quarterly_report.pdf",
+            "is_skill_invocation": True,
+        }
+        self.assertDictEqual(input, RichTextElementParts.File(**input).to_dict())
+
+    def test_file_element_validation(self):
+        with self.assertRaisesRegex(SlackObjectFormationError, re.escape("file_id attribute must be specified")):
+            RichTextElementParts.File(file_id="").to_dict()
+        for style in [RichTextElementParts.TextStyle(code=True), {"code": True}]:
+            with self.subTest(style=style):
+                with self.assertRaisesRegex(
+                    SlackObjectFormationError, re.escape("style attribute cannot set code on a file element")
+                ):
+                    RichTextElementParts.File(file_id="F123ABC456", style=style).to_dict()
+
+    def test_list_record_element(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [
+                        {
+                            "type": "list_record",
+                            "file_id": "F123ABC456",
+                        }
+                    ],
+                }
+            ],
+        }
+        self.assertDictEqual(input, RichTextBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(Block.parse(input).elements[0].elements[0], RichTextElementParts.ListRecord)
+
+    def test_list_record_element_all_fields(self):
+        input = {
+            "type": "list_record",
+            "file_id": "F123ABC456",
+            "record_id": "Rec123ABC456",
+            "view_id": "View123ABC456",
+            "style": {"bold": True, "highlight": True, "unlink": True},
+            "text": "Launch checklist",
+            "url": "https://example.slack.com/lists/T123ABC456/F123ABC456?record_id=Rec123ABC456",
+        }
+        self.assertDictEqual(input, RichTextElementParts.ListRecord(**input).to_dict())
+
+    def test_list_record_element_validation(self):
+        with self.assertRaisesRegex(SlackObjectFormationError, re.escape("file_id attribute must be specified")):
+            RichTextElementParts.ListRecord(file_id="").to_dict()
+        for style in [RichTextElementParts.TextStyle(code=True), {"code": True}]:
+            with self.subTest(style=style):
+                with self.assertRaisesRegex(
+                    SlackObjectFormationError, re.escape("style attribute cannot set code on a list_record element")
+                ):
+                    RichTextElementParts.ListRecord(file_id="F123ABC456", style=style).to_dict()
+
     def test_message_mention_element(self):
         input = {
             "type": "rich_text",
@@ -1650,6 +1908,91 @@ class RichTextBlockTests(unittest.TestCase):
         self.assertDictEqual(input, block.to_dict())
         self.assertIsInstance(block.elements[0], RichTextPreformattedElement)
         self.assertEqual(block.elements[0].language, "python")
+
+    def test_salesforce_data_field_element(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [
+                        {
+                            "type": "salesforce_data_field",
+                            "salesforce_record_id": "001ABC456DEF789",
+                        }
+                    ],
+                }
+            ],
+        }
+        self.assertDictEqual(input, RichTextBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(Block.parse(input).elements[0].elements[0], RichTextElementParts.SalesforceDataField)
+
+    def test_salesforce_data_field_element_all_fields(self):
+        input = {
+            "type": "salesforce_data_field",
+            "salesforce_record_id": "001ABC456DEF789",
+            "salesforce_field_label": "Annual Revenue",
+            "salesforce_field_api_name": "AnnualRevenue",
+            "salesforce_include_field_label": True,
+            "style": {"bold": True, "highlight": True, "unlink": True},
+        }
+        self.assertDictEqual(input, RichTextElementParts.SalesforceDataField(**input).to_dict())
+
+    def test_salesforce_data_field_element_validation(self):
+        with self.assertRaisesRegex(
+            SlackObjectFormationError, re.escape("salesforce_record_id attribute must be specified")
+        ):
+            RichTextElementParts.SalesforceDataField(salesforce_record_id="").to_dict()
+        for style in [RichTextElementParts.TextStyle(code=True), {"code": True}]:
+            with self.subTest(style=style):
+                with self.assertRaisesRegex(
+                    SlackObjectFormationError,
+                    re.escape("style attribute cannot set code on a salesforce_data_field element"),
+                ):
+                    RichTextElementParts.SalesforceDataField(salesforce_record_id="001ABC456DEF789", style=style).to_dict()
+
+    def test_tag_element(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [
+                        {
+                            "type": "tag",
+                            "text": "In progress",
+                        }
+                    ],
+                }
+            ],
+        }
+        self.assertDictEqual(input, RichTextBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(Block.parse(input).elements[0].elements[0], RichTextElementParts.Tag)
+
+    def test_tag_element_all_fields(self):
+        input = {
+            "type": "tag",
+            "text": "In progress",
+            "color": "blue",
+            "style": {"bold": True, "highlight": True, "unlink": True},
+        }
+        self.assertDictEqual(input, RichTextElementParts.Tag(**input).to_dict())
+
+    def test_tag_element_validation(self):
+        with self.assertRaisesRegex(SlackObjectFormationError, re.escape("text attribute must be specified")):
+            RichTextElementParts.Tag(text="").to_dict()
+        self.assertEqual(
+            {"type": "tag", "text": "In progress", "color": "pink"},
+            RichTextElementParts.Tag(text="In progress", color="pink").to_dict(),
+        )
+        for style in [RichTextElementParts.TextStyle(code=True), {"code": True}]:
+            with self.subTest(style=style):
+                with self.assertRaisesRegex(
+                    SlackObjectFormationError, re.escape("style attribute cannot set code on a tag element")
+                ):
+                    RichTextElementParts.Tag(text="In progress", style=style).to_dict()
 
     def test_text_style_highlight_and_unlink(self):
         element = RichTextElementParts.Text(
