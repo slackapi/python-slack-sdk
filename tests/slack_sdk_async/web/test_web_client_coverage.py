@@ -559,8 +559,32 @@ class TestWebClientCoverage(unittest.TestCase):
                 await async_method(app_id="A111", team_ids=["T111"])
                 await async_method(app_id="A111", team_ids="T111")
             elif method_name == "apps_managedInstall":
-                self.api_methods_to_call.remove(method(app_id="A111")["method"])
-                await async_method(app_id="A111")
+                self.api_methods_to_call.remove(
+                    method(
+                        app_id="A111",
+                        team_ids=["T111"],
+                        bot_scopes=["chat:write"],
+                        user_scopes=["search:read"],
+                    )["method"]
+                )
+                method(
+                    app_id="A111",
+                    team_ids="T111",
+                    bot_scopes="chat:write",
+                    user_scopes="search:read",
+                )
+                await async_method(
+                    app_id="A111",
+                    team_ids=["T111"],
+                    bot_scopes=["chat:write"],
+                    user_scopes=["search:read"],
+                )
+                await async_method(
+                    app_id="A111",
+                    team_ids="T111",
+                    bot_scopes="chat:write",
+                    user_scopes="search:read",
+                )
             elif method_name == "apps_uninstall":
                 self.api_methods_to_call.remove(method(client_id="111.222", client_secret="xxx")["method"])
                 await async_method(client_id="111.222", client_secret="xxx")
