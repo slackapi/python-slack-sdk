@@ -1733,6 +1733,47 @@ class RichTextBlockTests(unittest.TestCase):
         self.assertDictEqual(input, Block.parse(input).to_dict())
         self.assertNotIn("index", Block.parse(input).to_dict()["elements"][0]["elements"][0])
 
+    def test_list_record_element(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [
+                        {
+                            "type": "list_record",
+                            "file_id": "F123ABC456",
+                        }
+                    ],
+                }
+            ],
+        }
+        self.assertDictEqual(input, RichTextBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(Block.parse(input).elements[0].elements[0], RichTextElementParts.ListRecord)
+
+    def test_list_record_element_all_fields(self):
+        input = {
+            "type": "list_record",
+            "file_id": "F123ABC456",
+            "record_id": "Rec123ABC456",
+            "view_id": "View123ABC456",
+            "style": {"bold": True, "highlight": True, "unlink": True},
+            "text": "Launch checklist",
+            "url": "https://example.slack.com/lists/T123ABC456/F123ABC456?record_id=Rec123ABC456",
+        }
+        self.assertDictEqual(input, RichTextElementParts.ListRecord(**input).to_dict())
+
+    def test_list_record_element_validation(self):
+        with self.assertRaisesRegex(SlackObjectFormationError, re.escape("file_id attribute must be specified")):
+            RichTextElementParts.ListRecord(file_id="").to_dict()
+        for style in [RichTextElementParts.TextStyle(code=True), {"code": True}]:
+            with self.subTest(style=style):
+                with self.assertRaisesRegex(
+                    SlackObjectFormationError, re.escape("style attribute cannot set code on a list_record element")
+                ):
+                    RichTextElementParts.ListRecord(file_id="F123ABC456", style=style).to_dict()
+
     def test_message_mention_element(self):
         input = {
             "type": "rich_text",
