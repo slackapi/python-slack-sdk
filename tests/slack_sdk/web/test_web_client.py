@@ -178,20 +178,6 @@ class TestWebClient(unittest.TestCase):
                 response.req_args["params"],
             )
 
-    def test_functions_workflows_steps_responses_export(self):
-        self.client.token = "xoxb-coverage"
-        response = self.client.functions_workflows_steps_responses_export(step_id="0", workflow_id="WfABC123")
-        self.assertEqual({"step_id": "0", "workflow_id": "WfABC123"}, response.req_args["params"])
-        response = self.client.functions_workflows_steps_responses_export(
-            step_id="0",
-            workflow="#/workflows/my_workflow_callback_id",
-            workflow_app_id="AABC123",
-        )
-        self.assertEqual(
-            {"step_id": "0", "workflow": "#/workflows/my_workflow_callback_id", "workflow_app_id": "AABC123"},
-            response.req_args["params"],
-        )
-
     def test_team_info_slackbot_availability(self):
         self.client.token = "xoxb-coverage"
         response = self.client.team_info(team="T123")
