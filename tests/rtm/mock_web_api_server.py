@@ -45,6 +45,7 @@ class MockHandler(SimpleHTTPRequestHandler):
     }
 
     def _handle(self):
+        self.rfile.read(int(self.headers.get("Content-Length") or 0))
         if self.is_invalid_rtm_start():
             self.send_response(HTTPStatus.BAD_REQUEST)
             self.set_common_headers()
