@@ -2648,6 +2648,60 @@ class RichTextElementParts:
             self.unicode = unicode
             self.style = style
 
+    class File(RichTextElement):
+        type = "file"
+
+        @property
+        def attributes(self) -> Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    "file_id",
+                    "style",
+                    "text",
+                    "url",
+                    "is_skill_invocation",
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            file_id: str,
+            style: Optional[Union[dict, "RichTextElementParts.TextStyle"]] = None,
+            text: Optional[str] = None,
+            url: Optional[str] = None,
+            is_skill_invocation: Optional[bool] = None,
+            **others: dict,
+        ):
+            """Renders as a link to a Slack file.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/file-element
+
+            Args:
+                file_id (required): The ID of the file to link to.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, underline, and unlink.
+                text: Title of the file.
+                url: URL of the file.
+                is_skill_invocation: Indicates whether this file element was inserted as a skill invocation.
+            """
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.file_id = file_id
+            self.style = style
+            self.text = text
+            self.url = url
+            self.is_skill_invocation = is_skill_invocation
+
+        @JsonValidator("file_id attribute must be specified")
+        def _validate_file_id(self):
+            return bool(self.file_id)
+
+        @JsonValidator("style attribute cannot set code on a file element")
+        def _validate_style_code(self):
+            code = self.style.get("code") if isinstance(self.style, dict) else getattr(self.style, "code", None)
+            return not code
+
     class Link(RichTextElement):
         type = "link"
 
