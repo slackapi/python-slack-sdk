@@ -1952,6 +1952,48 @@ class RichTextBlockTests(unittest.TestCase):
                 ):
                     RichTextElementParts.SalesforceDataField(salesforce_record_id="001ABC456DEF789", style=style).to_dict()
 
+    def test_tag_element(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [
+                        {
+                            "type": "tag",
+                            "text": "In progress",
+                        }
+                    ],
+                }
+            ],
+        }
+        self.assertDictEqual(input, RichTextBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(Block.parse(input).elements[0].elements[0], RichTextElementParts.Tag)
+
+    def test_tag_element_all_fields(self):
+        input = {
+            "type": "tag",
+            "text": "In progress",
+            "color": "blue",
+            "style": {"bold": True, "highlight": True, "unlink": True},
+        }
+        self.assertDictEqual(input, RichTextElementParts.Tag(**input).to_dict())
+
+    def test_tag_element_validation(self):
+        with self.assertRaisesRegex(SlackObjectFormationError, re.escape("text attribute must be specified")):
+            RichTextElementParts.Tag(text="").to_dict()
+        self.assertEqual(
+            {"type": "tag", "text": "In progress", "color": "pink"},
+            RichTextElementParts.Tag(text="In progress", color="pink").to_dict(),
+        )
+        for style in [RichTextElementParts.TextStyle(code=True), {"code": True}]:
+            with self.subTest(style=style):
+                with self.assertRaisesRegex(
+                    SlackObjectFormationError, re.escape("style attribute cannot set code on a tag element")
+                ):
+                    RichTextElementParts.Tag(text="In progress", style=style).to_dict()
+
     def test_text_style_highlight_and_unlink(self):
         element = RichTextElementParts.Text(
             text="Hello",

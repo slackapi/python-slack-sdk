@@ -2901,6 +2901,53 @@ class RichTextElementParts:
             code = self.style.get("code") if isinstance(self.style, dict) else getattr(self.style, "code", None)
             return not code
 
+    class Tag(RichTextElement):
+        type = "tag"
+
+        @property
+        def attributes(self) -> Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    "text",
+                    "color",
+                    "style",
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            text: str,
+            color: Optional[str] = None,
+            style: Optional[Union[dict, "RichTextElementParts.TextStyle"]] = None,
+            **others: dict,
+        ):
+            """Renders as a colored tag or pill.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/tag-element
+
+            Args:
+                text (required): The text displayed in the tag.
+                color: The color of the tag. The options for this value are: "gray", "brown", "purple", "indigo",
+                    "blue", "green", "yellow", "orange", "red".
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, underline, and unlink.
+            """
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.text = text
+            self.color = color
+            self.style = style
+
+        @JsonValidator("text attribute must be specified")
+        def _validate_text(self):
+            return bool(self.text)
+
+        @JsonValidator("style attribute cannot set code on a tag element")
+        def _validate_style_code(self):
+            code = self.style.get("code") if isinstance(self.style, dict) else getattr(self.style, "code", None)
+            return not code
+
     class Team(RichTextElement):
         type = "team"
 
