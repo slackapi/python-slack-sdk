@@ -555,7 +555,9 @@ class TestWebClientCoverage(unittest.TestCase):
                 await async_method(app_id="A111", permissions="everyone")
             elif method_name == "apps_managed_teamAccess_revoke":
                 self.api_methods_to_call.remove(method(app_id="A111", team_ids=["T111"])["method"])
+                method(app_id="A111", team_ids="T111")
                 await async_method(app_id="A111", team_ids=["T111"])
+                await async_method(app_id="A111", team_ids="T111")
             elif method_name == "apps_uninstall":
                 self.api_methods_to_call.remove(method(client_id="111.222", client_secret="xxx")["method"])
                 await async_method(client_id="111.222", client_secret="xxx")
