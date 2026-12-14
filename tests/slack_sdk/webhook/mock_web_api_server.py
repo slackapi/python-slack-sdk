@@ -38,6 +38,7 @@ class MockHandler(SimpleHTTPRequestHandler):
         try:
             # put_nowait is common between Queue & asyncio.Queue, it does not need to be awaited
             self.server.queue.put_nowait(self.path)
+            self.rfile.read(int(self.headers.get("Content-Length") or 0))
             if self.path == "/remote_disconnected":
                 # http.client.RemoteDisconnected
                 self.finish()
