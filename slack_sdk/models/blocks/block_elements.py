@@ -2723,6 +2723,64 @@ class RichTextElementParts:
             self.text = text
             self.style = style
 
+    class ListRecord(RichTextElement):
+        type = "list_record"
+
+        @property
+        def attributes(self) -> Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    "file_id",
+                    "record_id",
+                    "view_id",
+                    "style",
+                    "text",
+                    "url",
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            file_id: str,
+            record_id: Optional[str] = None,
+            view_id: Optional[str] = None,
+            style: Optional[Union[dict, "RichTextElementParts.TextStyle"]] = None,
+            text: Optional[str] = None,
+            url: Optional[str] = None,
+            **others: dict,
+        ):
+            """Renders as a link to a Slack list record.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/list-record-element
+
+            Args:
+                file_id (required): The ID of the Slack list record to link to.
+                record_id: The record ID.
+                view_id: View ID of the list record.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, underline, and unlink.
+                text: Title of the list record.
+                url: URL of the list record.
+            """
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.file_id = file_id
+            self.record_id = record_id
+            self.view_id = view_id
+            self.style = style
+            self.text = text
+            self.url = url
+
+        @JsonValidator("file_id attribute must be specified")
+        def _validate_file_id(self):
+            return bool(self.file_id)
+
+        @JsonValidator("style attribute cannot set code on a list_record element")
+        def _validate_style_code(self):
+            code = self.style.get("code") if isinstance(self.style, dict) else getattr(self.style, "code", None)
+            return not code
+
     class MessageMention(RichTextElement):
         type = "message_mention"
 
