@@ -17,7 +17,6 @@ from .basic_components import (
     Option,
     OptionGroup,
     PlainTextObject,
-    RichTextTagColors,
     SlackFile,
     TextObject,
     Workflow,
@@ -2943,10 +2942,6 @@ class RichTextElementParts:
         @JsonValidator("text attribute must be specified")
         def _validate_text(self):
             return bool(self.text)
-
-        @EnumValidator("color", RichTextTagColors)
-        def _validate_color(self):
-            return self.color is None or self.color in RichTextTagColors
 
         @JsonValidator("style attribute cannot set code on a tag element")
         def _validate_style_code(self):

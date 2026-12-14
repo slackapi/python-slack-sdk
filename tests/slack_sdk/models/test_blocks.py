@@ -1983,10 +1983,10 @@ class RichTextBlockTests(unittest.TestCase):
     def test_tag_element_validation(self):
         with self.assertRaisesRegex(SlackObjectFormationError, re.escape("text attribute must be specified")):
             RichTextElementParts.Tag(text="").to_dict()
-        with self.assertRaisesRegex(
-            SlackObjectFormationError, re.escape("color attribute must be one of the following values")
-        ):
-            RichTextElementParts.Tag(text="In progress", color="pink").to_dict()
+        self.assertEqual(
+            {"type": "tag", "text": "In progress", "color": "pink"},
+            RichTextElementParts.Tag(text="In progress", color="pink").to_dict(),
+        )
         for style in [RichTextElementParts.TextStyle(code=True), {"code": True}]:
             with self.subTest(style=style):
                 with self.assertRaisesRegex(
