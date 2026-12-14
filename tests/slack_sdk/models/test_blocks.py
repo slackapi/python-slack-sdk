@@ -1556,6 +1556,46 @@ class RichTextBlockTests(unittest.TestCase):
                 with self.assertRaisesRegex(SlackObjectFormationError, re.escape(message)):
                     element.to_dict()
 
+    def test_file_element(self):
+        input = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [
+                        {
+                            "type": "file",
+                            "file_id": "F123ABC456",
+                        }
+                    ],
+                }
+            ],
+        }
+        self.assertDictEqual(input, RichTextBlock(**input).to_dict())
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+        self.assertIsInstance(Block.parse(input).elements[0].elements[0], RichTextElementParts.File)
+
+    def test_file_element_all_fields(self):
+        input = {
+            "type": "file",
+            "file_id": "F123ABC456",
+            "style": {"bold": True, "highlight": True, "unlink": True},
+            "text": "Quarterly report",
+            "url": "https://example.slack.com/files/U123ABC456/F123ABC456/quarterly_report.pdf",
+            "is_skill_invocation": True,
+        }
+        self.assertDictEqual(input, RichTextElementParts.File(**input).to_dict())
+
+    def test_file_element_validation(self):
+        with self.assertRaisesRegex(SlackObjectFormationError, re.escape("file_id attribute must be specified")):
+            RichTextElementParts.File(file_id="").to_dict()
+        for style in [RichTextElementParts.TextStyle(code=True), {"code": True}]:
+            with self.subTest(style=style):
+                with self.assertRaisesRegex(
+                    SlackObjectFormationError, re.escape("style attribute cannot set code on a file element")
+                ):
+                    RichTextElementParts.File(file_id="F123ABC456", style=style).to_dict()
+
     def test_message_mention_element(self):
         input = {
             "type": "rich_text",
