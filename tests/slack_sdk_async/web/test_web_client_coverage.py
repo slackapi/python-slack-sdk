@@ -992,7 +992,11 @@ class TestWebClientCoverage(unittest.TestCase):
                 await async_method(function_execution_id="Fn111", error="something wrong")
             elif method_name == "functions_workflows_steps_list":
                 self.api_methods_to_call.remove(method(function_id="Fn010N", workflow_id="WfABC123")["method"])
+                method(function_id="Fn010N", workflow_app_id="AABC123", workflow="#/workflows/my_workflow_callback_id")
                 await async_method(function_id="Fn010N", workflow_id="WfABC123")
+                await async_method(
+                    function_id="Fn010N", workflow_app_id="AABC123", workflow="#/workflows/my_workflow_callback_id"
+                )
             elif method_name == "migration_exchange":
                 self.api_methods_to_call.remove(method(users="U123,U234")["method"])
                 method(users="U123,U234")
