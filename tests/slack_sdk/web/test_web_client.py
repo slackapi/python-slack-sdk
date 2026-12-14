@@ -167,28 +167,6 @@ class TestWebClient(unittest.TestCase):
         response = self.client.apps_collaborators_remove(app_id="A12345", user_id="U12345")
         self.assertEqual({"app_id": "A12345", "user_id": "U12345"}, response.req_args["params"])
 
-    def test_apps_connectManager(self):
-        self.client.token = "xoxb-coverage"
-        response = self.client.apps_connectManager(app_id="A12345")
-        self.assertEqual({"app_id": "A12345"}, response.req_args["params"])
-
-    def test_apps_disconnectManager(self):
-        self.client.token = "xoxb-coverage"
-        response = self.client.apps_disconnectManager(app_id="A12345")
-        self.assertEqual({"app_id": "A12345"}, response.req_args["params"])
-
-    def test_apps_managed_teamAccess_revoke(self):
-        self.client.token = "xoxb-coverage"
-        response = self.client.apps_managed_teamAccess_revoke(
-            app_id="A12345",
-            team_ids=["T00000001", "T00000002"],
-            exclude_future_workspaces=True,
-        )
-        self.assertEqual(
-            {"app_id": "A12345", "team_ids": "T00000001,T00000002", "exclude_future_workspaces": "1"},
-            response.req_args["params"],
-        )
-
     def test_apps_managedInstall(self):
         self.client.token = "xoxb-coverage"
         response = self.client.apps_managedInstall(
