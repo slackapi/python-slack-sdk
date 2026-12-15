@@ -5541,6 +5541,35 @@ class AsyncWebClient(AsyncBaseClient):
         )
         return await self.api_call("functions.workflows.steps.list", params=kwargs)
 
+    async def functions_workflows_steps_responses_export(
+        self,
+        *,
+        step_id: str,
+        workflow_id: Optional[str] = None,
+        workflow: Optional[str] = None,
+        workflow_app_id: Optional[str] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Download form responses of a workflow.
+
+        https://docs.slack.dev/reference/methods/functions.workflows.steps.responses.export
+
+        Args:
+            step_id: The ID of the OpenForm step to export.
+            workflow_id: The workflow ID, starts with Wf*
+            workflow: The workflow encoded ID or workflow reference
+            workflow_app_id: The app tied to the workflow reference.
+        """
+        kwargs.update(
+            {
+                "step_id": step_id,
+                "workflow_id": workflow_id,
+                "workflow": workflow,
+                "workflow_app_id": workflow_app_id,
+            }
+        )
+        return await self.api_call("functions.workflows.steps.responses.export", params=kwargs)
+
     # --------------------------
     # Deprecated: groups.*
     # You can use conversations.* APIs instead.
