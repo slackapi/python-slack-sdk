@@ -41,11 +41,15 @@ def _redact_url_for_logging(url: str) -> str:
         parsed = urlparse(url)
     except ValueError:
         return "(redacted)"
+    if not parsed.netloc:
+        return "(redacted)"
     host = parsed.netloc.rpartition("@")[2]
     return f"{parsed.scheme}://{host}/(redacted)"
 
 
 def _redact_url_in_text(text: str, url: str) -> str:
+    if not url:
+        return text
     text = text.replace(url, _redact_url_for_logging(url))
     try:
         path = urlparse(url).path
@@ -58,9 +62,8 @@ def _redact_url_in_text(text: str, url: str) -> str:
 
 def _debug_log_response(logger, resp: WebhookResponse) -> None:
     if logger.isEnabledFor(logging.DEBUG):
-        logger.debug(
-            "Received the following response - "
-            f"status: {resp.status_code}, "
-            f"headers: {(dict(resp.headers))}, "
-            f"body: {resp.body}"
-        )
+        headers = {
+            key: _redact_url_for_logging(value) if key.lower() == "location" else value
+            for key, value in dict(resp.headers).items()
+        }
+        logger.debug(f"Received the following response - status: {resp.status_code}, headers: {headers}, body: {resp.body}")
