@@ -13,7 +13,7 @@ from tests.helpers import async_test
 
 
 class TestWebClientCoverage(unittest.TestCase):
-    # Can be fetched by running `var methodNames = [].slice.call(document.getElementsByClassName('apiReferenceFilterableList__listItemLink')).map(e => e.href.replace("https://api.slack.com/methods/", ""));console.log(methodNames.toString());console.log(methodNames.length);` on https://api.slack.com/methods
+    # Can be fetched by running `var methodNames = [].slice.call(document.getElementsByClassName('apiReferenceFilterableList__listItemLink')).map(e => e.href.replace("https://api.slack.com/methods/", ""));console.log(methodNames.map(m => `"${m}",`).join("\n"));` on https://api.slack.com/methods
     all_api_methods = [
         "admin.analytics.channels.activity",
         "admin.analytics.channels.metadata",
