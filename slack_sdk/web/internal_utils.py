@@ -468,7 +468,7 @@ def _convert_params_for_logging(values: Any) -> Dict[str, Any]:
         return {}
     result: Dict[str, Any] = {}
     for k, v in values.items():
-        if _is_sensitive_key(k):
+        if _is_sensitive_key(k) and not isinstance(v, bool):
             result[k] = "(redacted)"
         elif isinstance(v, bytes):
             result[k] = "(bytes)"

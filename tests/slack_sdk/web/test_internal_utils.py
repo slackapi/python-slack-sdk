@@ -14,6 +14,7 @@ from slack_sdk.models.metadata import EntityMetadata, EventAndEntityMetadata, Me
 from slack_sdk.web.internal_utils import (
     _build_req_args,
     _build_unexpected_body_error_message,
+    _convert_params_for_logging,
     _get_url,
     _next_cursor_is_present,
     _parse_web_class_objects,
@@ -273,3 +274,24 @@ class TestInternalUtils(unittest.TestCase):
             "https://slack.com/api/chat.postMessage",
             "Should correctly handle api_method without a leading slash",
         )
+
+    def test_convert_params_for_logging_keeps_booleans(self):
+        rich_text_block = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [{"type": "text", "text": "print()", "style": {"code": True}}],
+                }
+            ],
+        }
+        converted = _convert_params_for_logging(
+            {
+                "blocks": [rich_text_block],
+                "oauth_config": {"token_rotation_enabled": False},
+                "code": "secret-code",
+            }
+        )
+        self.assertEqual(converted["blocks"], [rich_text_block])
+        self.assertEqual(converted["oauth_config"], {"token_rotation_enabled": False})
+        self.assertEqual(converted["code"], "(redacted)")
