@@ -10,7 +10,7 @@ import aiohttp
 from aiohttp import ClientSession
 
 from slack_sdk.errors import SlackApiError
-from slack_sdk.web.internal_utils import _build_unexpected_body_error_message
+from slack_sdk.web.internal_utils import _build_unexpected_body_error_message, _convert_params_for_logging
 
 from slack_sdk.http_retry.async_handler import AsyncRetryHandler
 from slack_sdk.http_retry.request import HttpRequest as RetryHttpRequest
@@ -88,22 +88,16 @@ async def _request_with_session(
             retry_response: Optional[RetryHttpResponse] = None
 
             if logger.isEnabledFor(logging.DEBUG):
-
-                def convert_params(values: dict) -> dict:
-                    if not values or not isinstance(values, dict):
-                        return {}
-                    return {k: ("(bytes)" if isinstance(v, bytes) else v) for k, v in values.items()}
-
                 headers = {
                     k: "(redacted)" if k.lower() == "authorization" else v for k, v in req_args.get("headers", {}).items()
                 }
                 logger.debug(
                     f"Sending a request - url: {http_verb} {api_url}, "
-                    f"params: {convert_params(req_args.get('params', 'n/a'))}, "
-                    f"files: {convert_params(req_args.get('files', 'n/a'))}, "
-                    f"data: {convert_params(req_args.get('data', 'n/a'))}, "
-                    f"json: {convert_params(req_args.get('json', 'n/a'))}, "
-                    f"proxy: {convert_params(req_args.get('proxy', 'n/a'))}, "
+                    f"params: {_convert_params_for_logging(req_args.get('params', 'n/a'))}, "
+                    f"files: {_convert_params_for_logging(req_args.get('files', 'n/a'))}, "
+                    f"data: {_convert_params_for_logging(req_args.get('data', 'n/a'))}, "
+                    f"json: {_convert_params_for_logging(req_args.get('json', 'n/a'))}, "
+                    f"proxy: {_convert_params_for_logging(req_args.get('proxy', 'n/a'))}, "
                     f"headers: {headers}"
                 )
 
