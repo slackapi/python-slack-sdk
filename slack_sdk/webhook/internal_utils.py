@@ -37,7 +37,10 @@ def _build_request_headers(
 
 
 def _redact_url_for_logging(url: str) -> str:
-    parsed = urlparse(url)
+    try:
+        parsed = urlparse(url)
+    except ValueError:
+        return "(redacted)"
     host = parsed.netloc.rpartition("@")[2]
     return f"{parsed.scheme}://{host}/(redacted)"
 
