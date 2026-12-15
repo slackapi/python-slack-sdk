@@ -458,7 +458,7 @@ def _is_sensitive_key(key: Any) -> bool:
     if not isinstance(key, str):
         return False
     lowered = key.lower()
-    return "token" in lowered or lowered in _REDACTED_PARAM_KEYS
+    return ("token" in lowered and not lowered.endswith("_id")) or lowered in _REDACTED_PARAM_KEYS
 
 
 def _convert_params_for_logging(values: Any) -> Dict[str, Any]:

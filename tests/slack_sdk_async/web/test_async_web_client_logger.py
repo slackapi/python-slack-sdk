@@ -65,6 +65,7 @@ class TestAsyncWebClientLogger(unittest.TestCase):
                     "client_id": "12345.67890",
                     "client_secret": "super-secret-client-secret",
                     "code": "secret-authorization-code",
+                    "external_token_id": "Et12345ABCDE",
                     "token": "xoxb-api_test",
                 },
                 json={
@@ -82,6 +83,7 @@ class TestAsyncWebClientLogger(unittest.TestCase):
         self.assertTrue(request_logs)
         log_line = request_logs[0]
         self.assertIn("12345.67890", log_line)
+        self.assertIn("'external_token_id': 'Et12345ABCDE'", log_line)
         self.assertNotIn("super-secret-client-secret", log_line)
         self.assertNotIn("secret-authorization-code", log_line)
         self.assertNotIn("xoxb-api_test", log_line)

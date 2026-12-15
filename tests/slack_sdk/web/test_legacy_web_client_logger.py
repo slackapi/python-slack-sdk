@@ -23,12 +23,14 @@ class TestLegacyWebClientLogger(unittest.TestCase):
                     "client_id": "12345.67890",
                     "client_secret": "super-secret-client-secret",
                     "code": "secret-authorization-code",
+                    "external_token_id": "Et12345ABCDE",
                 },
                 json={"refresh_token": "xoxe-secret-refresh-token"},
             )
 
         log_line = next(line for line in cm.output if "Sending a request" in line)
         self.assertIn("12345.67890", log_line)
+        self.assertIn("'external_token_id': 'Et12345ABCDE'", log_line)
         self.assertNotIn("super-secret-client-secret", log_line)
         self.assertNotIn("secret-authorization-code", log_line)
         self.assertNotIn("xoxe-secret-refresh-token", log_line)
