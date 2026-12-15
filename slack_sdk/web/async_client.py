@@ -5544,6 +5544,32 @@ class AsyncWebClient(AsyncBaseClient):
             kwargs.update({"user_ids": user_ids})
         return await self.api_call("functions.distributions.permissions.add", params=kwargs)
 
+    async def functions_distributions_permissions_list(
+        self,
+        *,
+        function_id: Optional[str] = None,
+        function_callback_id: Optional[str] = None,
+        function_app_id: Optional[str] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """List the access type of a custom slack function and include the users, team or org ids with access if its permission_type is set to named_entities.
+
+        https://docs.slack.dev/reference/methods/functions.distributions.permissions.list
+
+        Args:
+            function_id: The encoded ID of the function
+            function_callback_id: The callback ID defined in the function's definition file
+            function_app_id: The encoded ID of the app
+        """  # noqa: E501
+        kwargs.update(
+            {
+                "function_id": function_id,
+                "function_callback_id": function_callback_id,
+                "function_app_id": function_app_id,
+            }
+        )
+        return await self.api_call("functions.distributions.permissions.list", params=kwargs)
+
     async def functions_workflows_steps_list(
         self,
         *,
