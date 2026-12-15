@@ -55,7 +55,6 @@ class TestWebClientCoverage(unittest.TestCase):
                 "functions.distributions.permissions.list",
                 "functions.distributions.permissions.remove",
                 "functions.distributions.permissions.set",
-                "workflows.triggers.permissions.set",
                 "admin.workflows.triggers.types.permissions.lookup",
                 "admin.workflows.triggers.types.permissions.set",
                 # TODO: admin.audit.anomaly.allow.* / The endpoints requires a "session" token
@@ -1348,6 +1347,41 @@ class TestWebClientCoverage(unittest.TestCase):
                 )
                 await async_method(
                     trigger_id="Ft0000000001",
+                    user_ids="U0000000001,U0000000002",
+                    channel_ids="C0000000001,C0000000002",
+                    team_ids="T0000000001,T0000000002",
+                    org_ids="E00000001,E00000002",
+                )
+            elif method_name == "workflows_triggers_permissions_set":
+                self.api_methods_to_call.remove(
+                    method(
+                        trigger_id="Ft0000000001",
+                        permission_type="named_entities",
+                        user_ids=["U0000000001", "U0000000002"],
+                        channel_ids=["C0000000001", "C0000000002"],
+                        team_ids=["T0000000001", "T0000000002"],
+                        org_ids=["E00000001", "E00000002"],
+                    )["method"]
+                )
+                method(
+                    trigger_id="Ft0000000001",
+                    permission_type="named_entities",
+                    user_ids="U0000000001,U0000000002",
+                    channel_ids="C0000000001,C0000000002",
+                    team_ids="T0000000001,T0000000002",
+                    org_ids="E00000001,E00000002",
+                )
+                await async_method(
+                    trigger_id="Ft0000000001",
+                    permission_type="named_entities",
+                    user_ids=["U0000000001", "U0000000002"],
+                    channel_ids=["C0000000001", "C0000000002"],
+                    team_ids=["T0000000001", "T0000000002"],
+                    org_ids=["E00000001", "E00000002"],
+                )
+                await async_method(
+                    trigger_id="Ft0000000001",
+                    permission_type="named_entities",
                     user_ids="U0000000001,U0000000002",
                     channel_ids="C0000000001,C0000000002",
                     team_ids="T0000000001,T0000000002",
