@@ -236,7 +236,8 @@ class SocketModeClient(BaseSocketModeClient):
         """Starts the current session on its own thread unless one is already running it.
 
         A replaced session's thread can stay in run_forever for up to 10 seconds after it's closed,
-        so each session gets a thread instead of sharing one that the next session waits on.
+        websocket-client's select timeout when no ping_timeout is passed, so each session gets a thread
+        instead of sharing one that the next session waits on.
         """
         session = self.current_session
         if session is None or self.closed:
