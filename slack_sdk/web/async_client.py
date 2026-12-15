@@ -8095,6 +8095,22 @@ class AsyncWebClient(AsyncBaseClient):
             kwargs.update({"org_ids": org_ids})
         return await self.api_call("workflows.triggers.permissions.add", params=kwargs)
 
+    async def workflows_triggers_permissions_list(
+        self,
+        *,
+        trigger_id: str,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Returns the permission type of a trigger and if applicable, includes the entities that have been granted access.
+
+        https://docs.slack.dev/reference/methods/workflows.triggers.permissions.list
+
+        Args:
+            trigger_id: Encoded ID of the trigger
+        """
+        kwargs.update({"trigger_id": trigger_id})
+        return await self.api_call("workflows.triggers.permissions.list", params=kwargs)
+
     async def workflows_updateStep(
         self,
         *,
