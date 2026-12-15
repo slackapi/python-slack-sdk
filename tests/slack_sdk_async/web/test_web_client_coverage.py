@@ -51,7 +51,6 @@ class TestWebClientCoverage(unittest.TestCase):
                 "apps.datastore.bulkGet",
                 "apps.datastore.bulkPut",
                 "apps.datastore.count",
-                "functions.distributions.permissions.set",
                 "workflows.triggers.permissions.add",
                 "workflows.triggers.permissions.list",
                 "workflows.triggers.permissions.remove",
@@ -1051,6 +1050,39 @@ class TestWebClientCoverage(unittest.TestCase):
                 method(function_callback_id="my_function", function_app_id="A12345", user_ids="U1234,U2345")
                 await async_method(function_id="Fn12345", user_ids=["U1234", "U2345"])
                 await async_method(function_callback_id="my_function", function_app_id="A12345", user_ids="U1234,U2345")
+            elif method_name == "functions_distributions_permissions_set":
+                self.api_methods_to_call.remove(
+                    method(
+                        function_id="Fn12345",
+                        permission_type="named_entities",
+                        user_ids=["U1234", "U2345"],
+                        team_ids=["T00000001", "T00000002"],
+                        org_ids=["E00000001", "E00000002"],
+                    )["method"]
+                )
+                method(
+                    function_callback_id="my_function",
+                    function_app_id="A12345",
+                    permission_type="named_entities",
+                    user_ids="U1234,U2345",
+                    team_ids="T00000001,T00000002",
+                    org_ids="E00000001,E00000002",
+                )
+                await async_method(
+                    function_id="Fn12345",
+                    permission_type="named_entities",
+                    user_ids=["U1234", "U2345"],
+                    team_ids=["T00000001", "T00000002"],
+                    org_ids=["E00000001", "E00000002"],
+                )
+                await async_method(
+                    function_callback_id="my_function",
+                    function_app_id="A12345",
+                    permission_type="named_entities",
+                    user_ids="U1234,U2345",
+                    team_ids="T00000001,T00000002",
+                    org_ids="E00000001,E00000002",
+                )
             elif method_name == "functions_workflows_steps_list":
                 self.api_methods_to_call.remove(method(function_id="Fn010N", workflow_id="WfABC123")["method"])
                 method(function_id="Fn010N", workflow_app_id="AABC123", workflow="#/workflows/my_workflow_callback_id")

@@ -5595,6 +5595,53 @@ class LegacyWebClient(LegacyBaseClient):
             kwargs.update({"user_ids": user_ids})
         return self.api_call("functions.distributions.permissions.remove", params=kwargs)
 
+    def functions_distributions_permissions_set(
+        self,
+        *,
+        permission_type: str,
+        function_id: Optional[str] = None,
+        function_callback_id: Optional[str] = None,
+        function_app_id: Optional[str] = None,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        team_ids: Optional[Union[str, Sequence[str]]] = None,
+        org_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Set the access type of a custom slack function and define the users, team or org ids to be granted access if permission_type is set to named_entities.
+
+        https://docs.slack.dev/reference/methods/functions.distributions.permissions.set
+
+        Args:
+            permission_type: The type of permission that defines how the function can be distributed
+            function_id: The encoded ID of the function
+            function_callback_id: The callback ID defined in the function's definition file
+            function_app_id: The encoded ID of the app
+            user_ids: List of encoded user IDs
+            team_ids: List of team IDs to allow for named_entities permission
+            org_ids: List of org IDs to allow for named_entities permission
+        """  # noqa: E501
+        kwargs.update(
+            {
+                "permission_type": permission_type,
+                "function_id": function_id,
+                "function_callback_id": function_callback_id,
+                "function_app_id": function_app_id,
+            }
+        )
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        if isinstance(team_ids, (list, tuple)):
+            kwargs.update({"team_ids": ",".join(team_ids)})
+        else:
+            kwargs.update({"team_ids": team_ids})
+        if isinstance(org_ids, (list, tuple)):
+            kwargs.update({"org_ids": ",".join(org_ids)})
+        else:
+            kwargs.update({"org_ids": org_ids})
+        return self.api_call("functions.distributions.permissions.set", params=kwargs)
+
     def functions_workflows_steps_list(
         self,
         *,
