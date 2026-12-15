@@ -10,7 +10,11 @@ import aiohttp
 from aiohttp import ClientSession
 
 from slack_sdk.errors import SlackApiError
-from slack_sdk.web.internal_utils import _build_unexpected_body_error_message, _convert_params_for_logging
+from slack_sdk.web.internal_utils import (
+    _build_unexpected_body_error_message,
+    _convert_params_for_logging,
+    _convert_response_body_for_logging,
+)
 
 from slack_sdk.http_retry.async_handler import AsyncRetryHandler
 from slack_sdk.http_retry.request import HttpRequest as RetryHttpRequest
@@ -148,7 +152,7 @@ async def _request_with_session(
                     if logger.isEnabledFor(logging.DEBUG):
                         body = "(binary)"
                         if isinstance(data, dict) or isinstance(data, str):
-                            body = data  # type: ignore[assignment]
+                            body = _convert_response_body_for_logging(api_url, data)
                         logger.debug(
                             "Received the following response - "
                             f"status: {res.status}, "

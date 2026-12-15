@@ -37,3 +37,32 @@ class TestLegacyWebClientLogger(unittest.TestCase):
         self.assertIn("'client_secret': '(redacted)'", log_line)
         self.assertIn("'code': '(redacted)'", log_line)
         self.assertIn("'refresh_token': '(redacted)'", log_line)
+
+    def test_debug_logs_redact_secrets_in_responses(self):
+        client = LegacyWebClient(base_url=self.thread.server_url, token="xoxb-redacted_secrets")
+
+        with self.assertLogs("slack_sdk.web.legacy_slack_response", level=logging.DEBUG) as cm:
+            client.oauth_v2_access(
+                client_id="111.222",
+                client_secret="token_rotation_secret",
+                grant_type="refresh_token",
+                refresh_token="xoxe-1-zzz",
+            )
+            client.api_test()
+            client.apps_connections_open(app_token="xoxb-redacted_secrets")
+
+        response_logs = [line for line in cm.output if "Received the following response" in line]
+        self.assertEqual(len(response_logs), 3)
+        rotation_log, api_test_log, connections_open_log = response_logs
+        for secret in ["xoxe.xoxb-1-yyy", "xoxe-1-yyy", "xoxe.xoxp-1-xxx", "xoxe-1-xxx"]:
+            self.assertNotIn(secret, rotation_log)
+        self.assertIn("'token_type': 'bot'", rotation_log)
+        self.assertIn("UB111", rotation_log)
+        for secret in ["secret-webhook-path", "secret-client-secret", "secret-verification-token", "secret-signing-secret"]:
+            self.assertNotIn(secret, api_test_log)
+            self.assertNotIn(secret, connections_open_log)
+        self.assertIn("111.222", api_test_log)
+        self.assertIn("#général", api_test_log)
+        self.assertIn("https://example.slack.com/services/B111", api_test_log)
+        self.assertIn("secret-ticket", api_test_log)
+        self.assertNotIn("secret-ticket", connections_open_log)

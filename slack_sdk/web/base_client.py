@@ -29,6 +29,7 @@ from .internal_utils import (
     _build_req_args,
     _build_unexpected_body_error_message,
     _convert_params_for_logging,
+    _convert_response_body_for_logging,
     _upload_file_via_v2_url,
 )
 from .slack_response import SlackResponse
@@ -554,7 +555,7 @@ class BaseClient:
                         "Received the following response - "
                         f"status: {resp.code}, "
                         f"headers: {dict(resp.headers)}, "
-                        f"body: {decoded_body}"
+                        f"body: {_convert_response_body_for_logging(url, decoded_body)}"
                     )
                 return {"status": resp.code, "headers": resp.headers, "body": decoded_body}
         raise SlackRequestError(f"Invalid URL detected: {url}")

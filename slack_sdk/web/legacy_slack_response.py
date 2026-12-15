@@ -9,6 +9,7 @@ import logging
 from typing import Union
 
 import slack_sdk.errors as e
+from slack_sdk.web.internal_utils import _convert_response_body_for_logging
 
 
 class LegacySlackResponse(object):
@@ -194,7 +195,7 @@ class LegacySlackResponse(object):
             SlackApiError: The request to the Slack API failed.
         """
         if self._logger.isEnabledFor(logging.DEBUG):
-            body = self.data if isinstance(self.data, dict) else "(binary)"
+            body = _convert_response_body_for_logging(self.api_url, self.data) if isinstance(self.data, dict) else "(binary)"
             self._logger.debug(
                 f"Received the following response - status: {self.status_code}, headers: {dict(self.headers)}, body: {body}"
             )

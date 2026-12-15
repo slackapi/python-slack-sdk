@@ -10,7 +10,7 @@ from http.client import HTTPResponse
 from io import IOBase
 from ssl import SSLContext
 from typing import Any, Dict, Optional, Sequence, Union
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse
 from urllib.request import HTTPSHandler, OpenerDirector, ProxyHandler, Request, urlopen
 
 from slack_sdk import version
@@ -451,14 +451,14 @@ def _print_files_upload_v2_suggestion():
     warnings.warn(message)
 
 
-_REDACTED_PARAM_KEYS = frozenset({"authorization", "client_secret", "assertion", "code", "code_verifier"})
+_REDACTED_PARAM_KEYS = frozenset({"authorization", "client_secret", "assertion", "code", "code_verifier", "signing_secret"})
 
 
 def _is_sensitive_key(key: Any) -> bool:
     if not isinstance(key, str):
         return False
     lowered = key.lower()
-    return ("token" in lowered and not lowered.endswith("_id")) or lowered in _REDACTED_PARAM_KEYS
+    return ("token" in lowered and not lowered.endswith(("_id", "_type"))) or lowered in _REDACTED_PARAM_KEYS
 
 
 def _convert_params_for_logging(values: Any) -> Dict[str, Any]:
@@ -474,4 +474,25 @@ def _convert_params_for_logging(values: Any) -> Dict[str, Any]:
             result[k] = _convert_params_for_logging(v)
         else:
             result[k] = v
+    return result
+
+
+def _convert_response_body_for_logging(api_url: str, body: Any) -> Any:
+    if isinstance(body, str):
+        try:
+            parsed = json.loads(body)
+        except ValueError:
+            return body
+        if not isinstance(parsed, dict):
+            return body
+        redacted_body = _convert_response_body_for_logging(api_url, parsed)
+        return body if redacted_body == parsed else json.dumps(redacted_body, ensure_ascii=False)
+    if not isinstance(body, dict):
+        return body
+    result = _convert_params_for_logging(body)
+    incoming_webhook = result.get("incoming_webhook")
+    if isinstance(incoming_webhook, dict) and "url" in incoming_webhook:
+        incoming_webhook["url"] = "(redacted)"
+    if urlparse(api_url).path.endswith("/apps.connections.open") and "url" in result:
+        result["url"] = "(redacted)"
     return result
