@@ -250,6 +250,8 @@ class SocketModeClient(BaseSocketModeClient):
         thread.start()
 
     def _run_session(self, session: WebSocketApp):
+        if session is not self.current_session or self.closed:
+            return
         try:
             self.logger.info("Starting to receive messages from a new connection")
             session.run_forever(
