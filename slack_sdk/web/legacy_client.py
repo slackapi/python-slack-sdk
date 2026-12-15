@@ -212,6 +212,74 @@ class LegacyWebClient(LegacyBaseClient):
             kwargs.update({"metadata_only": metadata_only})
         return self.api_call("admin.analytics.getFile", params=kwargs)
 
+    def admin_analytics_slackbot_skills(
+        self,
+        *,
+        date: Optional[str] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Retrieve per-user Slackbot skill usage for an Enterprise organization on a single date.
+
+        Retrieve per-user Slackbot skill usage for an Enterprise organization on a single date, returned as paginated
+        JSON.
+
+        https://docs.slack.dev/reference/methods/admin.analytics.slackbot.skills
+
+        Args:
+            date: The date to retrieve the analytics data for, expressed as `YYYY-MM-DD` in UTC. If not provided, defaults
+              to the latest date with available data. The response's `available_date_range` gives the earliest and latest
+              dates you can request.
+            cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor`
+              attribute returned by a previous request's `response_metadata`. Default value fetches the first "page"
+              of the collection.
+            limit: Maximum number of skill entries to return per page, counted across all rows. Defaults to 500. Max
+              allowed is 1000.
+        """
+        kwargs.update(
+            {
+                "date": date,
+                "cursor": cursor,
+                "limit": limit,
+            }
+        )
+        return self.api_call("admin.analytics.slackbot.skills", http_verb="GET", params=kwargs)
+
+    def admin_analytics_slackbot_tools(
+        self,
+        *,
+        date: Optional[str] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Retrieve per-user Slackbot tool usage for an Enterprise organization on a single date.
+
+        Retrieve per-user Slackbot tool usage for an Enterprise organization on a single date, returned as paginated
+        JSON.
+
+        https://docs.slack.dev/reference/methods/admin.analytics.slackbot.tools
+
+        Args:
+            date: The date to retrieve the analytics data for, expressed as `YYYY-MM-DD` in UTC. If not provided, defaults
+              to the latest date with available data. The response's `available_date_range` gives the earliest and latest
+              dates you can request.
+            cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor`
+              attribute returned by a previous request's `response_metadata`. Default value fetches the first "page"
+              of the collection.
+            limit: Maximum number of tool entries to return per page, counted across all rows. Defaults to 500. Max
+              allowed is 1000.
+        """
+        kwargs.update(
+            {
+                "date": date,
+                "cursor": cursor,
+                "limit": limit,
+            }
+        )
+        return self.api_call("admin.analytics.slackbot.tools", http_verb="GET", params=kwargs)
+
     def admin_apps_approve(
         self,
         *,
@@ -5436,6 +5504,143 @@ class LegacyWebClient(LegacyBaseClient):
         """
         kwargs.update({"function_execution_id": function_execution_id, "error": error})
         return self.api_call("functions.completeError", params=kwargs)
+
+    def functions_distributions_permissions_add(
+        self,
+        *,
+        function_id: Optional[str] = None,
+        function_callback_id: Optional[str] = None,
+        function_app_id: Optional[str] = None,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Grant users access to a custom slack function if its permission_type is set to named_entities.
+
+        https://docs.slack.dev/reference/methods/functions.distributions.permissions.add
+
+        Args:
+            function_id: The encoded ID of the function
+            function_callback_id: The callback ID defined in the function's definition file
+            function_app_id: The encoded ID of the app
+            user_ids: List of encoded user IDs
+        """
+        kwargs.update(
+            {
+                "function_id": function_id,
+                "function_callback_id": function_callback_id,
+                "function_app_id": function_app_id,
+            }
+        )
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        return self.api_call("functions.distributions.permissions.add", params=kwargs)
+
+    def functions_distributions_permissions_list(
+        self,
+        *,
+        function_id: Optional[str] = None,
+        function_callback_id: Optional[str] = None,
+        function_app_id: Optional[str] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """List the access type of a custom slack function and include the users, team or org ids with access if its permission_type is set to named_entities.
+
+        https://docs.slack.dev/reference/methods/functions.distributions.permissions.list
+
+        Args:
+            function_id: The encoded ID of the function
+            function_callback_id: The callback ID defined in the function's definition file
+            function_app_id: The encoded ID of the app
+        """  # noqa: E501
+        kwargs.update(
+            {
+                "function_id": function_id,
+                "function_callback_id": function_callback_id,
+                "function_app_id": function_app_id,
+            }
+        )
+        return self.api_call("functions.distributions.permissions.list", params=kwargs)
+
+    def functions_distributions_permissions_remove(
+        self,
+        *,
+        function_id: Optional[str] = None,
+        function_callback_id: Optional[str] = None,
+        function_app_id: Optional[str] = None,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Revoke user access to a custom slack function if permission_type set to named_entities.
+
+        https://docs.slack.dev/reference/methods/functions.distributions.permissions.remove
+
+        Args:
+            function_id: The encoded ID of the function
+            function_callback_id: The callback ID defined in the function's definition file
+            function_app_id: The encoded ID of the app.
+            user_ids: List of encoded user IDs
+        """
+        kwargs.update(
+            {
+                "function_id": function_id,
+                "function_callback_id": function_callback_id,
+                "function_app_id": function_app_id,
+            }
+        )
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        return self.api_call("functions.distributions.permissions.remove", params=kwargs)
+
+    def functions_distributions_permissions_set(
+        self,
+        *,
+        permission_type: str,
+        function_id: Optional[str] = None,
+        function_callback_id: Optional[str] = None,
+        function_app_id: Optional[str] = None,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        team_ids: Optional[Union[str, Sequence[str]]] = None,
+        org_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Set the access type of a custom slack function and define the users, team or org ids to be granted access if permission_type is set to named_entities.
+
+        https://docs.slack.dev/reference/methods/functions.distributions.permissions.set
+
+        Args:
+            permission_type: The type of permission that defines how the function can be distributed
+            function_id: The encoded ID of the function
+            function_callback_id: The callback ID defined in the function's definition file
+            function_app_id: The encoded ID of the app
+            user_ids: List of encoded user IDs
+            team_ids: List of team IDs to allow for named_entities permission
+            org_ids: List of org IDs to allow for named_entities permission
+        """  # noqa: E501
+        kwargs.update(
+            {
+                "permission_type": permission_type,
+                "function_id": function_id,
+                "function_callback_id": function_callback_id,
+                "function_app_id": function_app_id,
+            }
+        )
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        if isinstance(team_ids, (list, tuple)):
+            kwargs.update({"team_ids": ",".join(team_ids)})
+        else:
+            kwargs.update({"team_ids": team_ids})
+        if isinstance(org_ids, (list, tuple)):
+            kwargs.update({"org_ids": ",".join(org_ids)})
+        else:
+            kwargs.update({"org_ids": org_ids})
+        return self.api_call("functions.distributions.permissions.set", params=kwargs)
 
     def functions_workflows_steps_list(
         self,
