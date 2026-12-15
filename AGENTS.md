@@ -278,7 +278,7 @@ This is the usual path. Copy the most recent method commit (`git log --oneline -
    - Type an argument that takes a string or a list as `Union[str, Sequence[str]]` (in `Optional[...]` when it's optional), and join a `list` or `tuple` with commas the way `admin_functions_permissions_set` does.
 3. **Regenerate** the async and legacy clients with `python scripts/codegen.py --path .`, then `./scripts/format.sh`. Commit the generated `async_client.py` and `legacy_client.py` changes with the `client.py` change.
 4. **Add the method to the coverage test**, `tests/slack_sdk_async/web/test_web_client_coverage.py`, which calls every method through the sync, async and legacy clients against the mock server:
-   - add it to `all_api_methods` in sorted order among its family, and update the endpoint count and date in the comment above the list;
+   - add it to `all_api_methods` in sorted order among its family;
    - add an `elif method_name == "<method_name>":` branch in the same order that calls `method(...)` and `await async_method(...)` with realistic arguments (real enum values, IDs shaped like the docs examples);
    - for a string-or-list argument, add a second call with the other shape, so both branches are covered in all three clients.
 5. **Add other tests only for a new shape.** A method that passes its arguments straight through needs only its coverage branch. Tests in `tests/slack_sdk/web/` are for behavior the coverage test can't show, like special authentication or warnings.
