@@ -19,14 +19,14 @@ class ChatStreamMockHandler(MockHandler):
         try:
             # put_nowait is common between Queue & asyncio.Queue, it does not need to be awaited
             self.server.queue.put_nowait(self.path)
+            len_header = self.headers.get("Content-Length") or 0
+            content_len = int(len_header)
+            post_body = self.rfile.read(content_len)
 
             # Standard auth and validation from parent
             if self.is_valid_token() and self.is_valid_user_agent():
                 token = self.headers["authorization"].split(" ")[1]
                 parsed_path = urlparse(self.path)
-                len_header = self.headers.get("Content-Length") or 0
-                content_len = int(len_header)
-                post_body = self.rfile.read(content_len)
                 request_body = None
                 if post_body:
                     try:

@@ -1,26 +1,149 @@
-name: Upload A Release to pypi.org or test.pypi.org
+name: Release
 
 on:
-  release:
-    types:
-      - published
+  push:
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       dry_run:
         description: "Dry run (build only, do not publish)"
         required: false
         type: boolean
+      pypi:
+        description: "Publish to pypi.org instead of test.pypi.org"
+        required: false
+        type: boolean
+
+concurrency: ${{ github.workflow }}-${{ github.ref }}
 
 jobs:
-  release-build:
+  docs:
+    name: Docs
+    if: github.event_name == 'push' && github.repository == 'slackapi/python-slack-sdk'
     runs-on: ubuntu-latest
     permissions:
       contents: read
-
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.release.tag_name || github.ref }}
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.x"
+
+      - name: Generate the API reference
+        run: ./scripts/generate_api_docs.sh
+
+      - name: Persist the API reference
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: api-reference
+          path: docs/reference/
+          if-no-files-found: error
+
+  changelog:
+    name: Changelog
+    runs-on: ubuntu-latest
+    needs: docs
+    environment: changeset
+    outputs:
+      hasChangesets: ${{ steps.changesets.outputs.has-changesets }}
+      releaseExists: ${{ steps.published.outputs.exists }}
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --verbose
+
+      - name: Retrieve the API reference
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: api-reference
+          path: ${{ runner.temp }}/reference
+
+      - name: Decide next version
+        id: version
+        run: |
+          title="chore: release"
+          if npx changeset status --output="${RUNNER_TEMP}/status.json"; then
+            next=$(jq -r '[.releases[] | select(.type != "none")][0].newVersion // empty' "${RUNNER_TEMP}/status.json")
+            if [ -n "$next" ]; then
+              title="chore: release python-slack-sdk v${next}"
+            fi
+          else
+            echo "::warning::changeset status failed, using the default release title"
+          fi
+          echo "title=${title}" >> "$GITHUB_OUTPUT"
+
+      - name: Gather credentials
+        id: credentials
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.GH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Create or update release PR
+        id: changesets
+        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        with:
+          commit-message: ${{ steps.version.outputs.title }}
+          github-token: ${{ steps.credentials.outputs.token }}
+          pr-draft: create
+          pr-title: ${{ steps.version.outputs.title }}
+          version-script: ./scripts/changeset_version.sh
+        env:
+          API_REFERENCE: ${{ runner.temp }}/reference
+          npm_config_ignore_scripts: true
+
+      - name: Check if publish is needed
+        id: published
+        if: steps.changesets.outputs.has-changesets == 'false'
+        run: |
+          VERSION=$(jq -r .version package.json)
+          if release=$(gh release view "v${VERSION}" 2>&1); then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          elif [ "$release" = "release not found" ]; then
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "$release"
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build:
+    name: Build
+    if: >-
+      !cancelled() && github.repository == 'slackapi/python-slack-sdk' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (needs.changelog.outputs.hasChangesets == 'false' && needs.changelog.outputs.releaseExists == 'false'))
+    runs-on: ubuntu-latest
+    needs: changelog
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
           persist-credentials: false
 
       - name: Set up Python
@@ -29,8 +152,7 @@ jobs:
           python-version: "3.x"
 
       - name: Build release distributions
-        run: |
-          scripts/build_pypi_package.sh
+        run: ./scripts/build_pypi_package.sh
 
       - name: Persist dist folder
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -38,18 +160,117 @@ jobs:
           name: release-dist
           path: dist/
 
-  test-pypi-publish:
+  publish:
+    name: Publish
+    if: >-
+      !cancelled() && needs.build.result == 'success' &&
+      ((github.event_name == 'workflow_dispatch' && github.event.inputs.pypi == 'true' && github.event.inputs.dry_run != 'true') ||
+      (needs.changelog.outputs.hasChangesets == 'false' && needs.changelog.outputs.releaseExists == 'false'))
     runs-on: ubuntu-latest
     needs:
-      - release-build
-    # Run this job for workflow_dispatch events when dry_run input is not 'true'
-    # Note: The comparison is against a string value 'true' since GitHub Actions inputs are strings
-    if: github.event_name == 'workflow_dispatch' && github.event.inputs.dry_run != 'true'
-    environment:
-      name: testpypi
+      - changelog
+      - build
+    environment: pypi
     permissions:
       id-token: write
+    steps:
+      - name: Retrieve dist folder
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-dist
+          path: dist/
 
+      - name: Publish release distributions to pypi.org
+        # Using OIDC for PyPI publishing (no API tokens needed)
+        # See: https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-pypi
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+  tag:
+    name: Tag
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    needs: publish
+    environment: changeset
+    outputs:
+      prerelease: ${{ steps.release.outputs.prerelease }}
+      tag: ${{ steps.release.outputs.tag }}
+      url: ${{ steps.release.outputs.url }}
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --verbose
+
+      - name: Gather credentials
+        id: credentials
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.GH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+
+      - name: Tag the version and create the GitHub release
+        uses: changesets/action/publish@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        with:
+          create-github-releases: true
+          github-token: ${{ steps.credentials.outputs.token }}
+
+      - name: Get publication details
+        id: release
+        run: |
+          tag="v$(jq -r .version package.json)"
+          gh release view "$tag" --json isPrerelease,url > "${RUNNER_TEMP}/release.json"
+          {
+            echo "prerelease=$(jq -r .isPrerelease "${RUNNER_TEMP}/release.json")"
+            echo "tag=${tag}"
+            echo "url=$(jq -r .url "${RUNNER_TEMP}/release.json")"
+          } >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  notify:
+    name: Notify
+    if: needs.tag.outputs.prerelease == 'false' && github.repository == 'slackapi/python-slack-sdk'
+    runs-on: ubuntu-latest
+    needs: tag
+    permissions:
+      contents: read
+    steps:
+      - name: Notify Slack
+        uses: slackapi/slack-github-action@0bc3581177d9a0f8d555e07689384b376528e8fa # v4.1.0
+        with:
+          errors: true
+          webhook: ${{ secrets.SLACK_RELEASE_ANNOUNCEMENTS_WEBHOOK_URL }}
+          webhook-type: webhook-trigger
+          payload: |
+            action_url: "${{ needs.tag.outputs.url }}"
+            message: "python-slack-sdk ${{ needs.tag.outputs.tag }}"
+            repository: "${{ github.repository }}"
+
+  testpypi:
+    name: TestPyPI
+    if: >-
+      !cancelled() && needs.build.result == 'success' && github.event_name == 'workflow_dispatch' &&
+      github.event.inputs.pypi != 'true' && github.event.inputs.dry_run != 'true'
+    runs-on: ubuntu-latest
+    needs: build
+    environment: testpypi
+    permissions:
+      id-token: write
     steps:
       - name: Retrieve dist folder
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -63,45 +284,3 @@ jobs:
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           repository-url: https://test.pypi.org/legacy/
-
-  pypi-publish:
-    runs-on: ubuntu-latest
-    needs:
-      - release-build
-    if: github.event_name == 'release'
-    environment:
-      name: pypi
-    permissions:
-      id-token: write
-
-    steps:
-      - name: Retrieve dist folder
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: release-dist
-          path: dist/
-
-      - name: Publish release distributions to pypi.org
-        # Using OIDC for PyPI publishing (no API tokens needed)
-        # See: https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-pypi
-        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
-
-  notify:
-    if: github.event_name == 'release' && !github.event.release.prerelease && github.repository == 'slackapi/python-slack-sdk'
-    runs-on: ubuntu-latest
-    needs:
-      - pypi-publish
-    permissions:
-      contents: read
-
-    steps:
-      - name: Notify Slack
-        uses: slackapi/slack-github-action@0bc3581177d9a0f8d555e07689384b376528e8fa # v4.1.0
-        with:
-          errors: true
-          webhook: ${{ secrets.SLACK_RELEASE_ANNOUNCEMENTS_WEBHOOK_URL }}
-          webhook-type: webhook-trigger
-          payload: |
-            action_url: "${{ github.event.release.html_url }}"
-            message: "python-slack-sdk ${{ github.event.release.tag_name }}"
-            repository: "${{ github.repository }}"

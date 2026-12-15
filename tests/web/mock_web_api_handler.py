@@ -49,6 +49,9 @@ class MockHandler(SimpleHTTPRequestHandler):
         try:
             # put_nowait is common between Queue & asyncio.Queue, it does not need to be awaited
             self.server.queue.put_nowait(self.path)
+            len_header = self.headers.get("Content-Length") or 0
+            content_len = int(len_header)
+            post_body = self.rfile.read(content_len)
 
             if self.path in {"/oauth.access", "/oauth.v2.access", "/oauth.v2.user.access"}:
                 self.send_response(200)
@@ -66,9 +69,6 @@ class MockHandler(SimpleHTTPRequestHandler):
             if self.is_valid_token() and self.is_valid_user_agent():
                 parsed_path = urlparse(self.path)
 
-                len_header = self.headers.get("Content-Length") or 0
-                content_len = int(len_header)
-                post_body = self.rfile.read(content_len)
                 request_body = None
                 if post_body:
                     try:

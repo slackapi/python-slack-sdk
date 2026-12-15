@@ -1,0 +1,55 @@
+# python-slack-sdk
+
+## 3.51.0
+
+### Minor Changes
+
+- d31a5aa: Adds the [`apps.auth.external.delete`](https://docs.slack.dev/reference/methods/apps.auth.external.delete) method.
+- ac8d710: Adds the [`apps.auth.external.get`](https://docs.slack.dev/reference/methods/apps.auth.external.get) method.
+- 965bb22: Adds the [`attachment_mention`](https://docs.slack.dev/reference/block-kit/block-elements/attachment-mention-element) rich text element as `RichTextElementParts.AttachmentMention`.
+- 51c18f6: Adds the [`canvas`](https://docs.slack.dev/reference/block-kit/block-elements/canvas-element) rich text element as `RichTextElementParts.Canvas`.
+- 14619ce: Adds the [`canvas_message_unfurl`](https://docs.slack.dev/reference/block-kit/block-elements/canvas-message-unfurl-element) rich text element as `RichTextElementParts.CanvasMessageUnfurl`.
+- 782274e: Adds the [`canvas_user_mention`](https://docs.slack.dev/reference/block-kit/block-elements/canvas-user-mention-element) rich text element as `RichTextElementParts.CanvasUserMention`.
+- e04c1f7: Adds the [`data_visualization`](https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block) block as `DataVisualizationBlock`.
+- 84b9e98: Adds the [`layout`](https://docs.slack.dev/reference/block-kit/blocks/layout-block) block as `LayoutBlock`, with `LayoutRow` and `LayoutItem`.
+- 64609f7: Adds the [`message_mention`](https://docs.slack.dev/reference/block-kit/block-elements/message-mention-element) rich text element as `RichTextElementParts.MessageMention`.
+- 4d94d59: Adds the `language` field to `RichTextPreformattedElement`, the [`rich_text_preformatted`](https://docs.slack.dev/reference/block-kit/block-elements/rich-text-preformatted-element) element, for syntax highlighting.
+- 7ea87fa: Adds the [Slack icon object](https://docs.slack.dev/reference/block-kit/composition-objects/slack-icon-object) as `SlackIconObject`, with the `slack_icon` field on `CardBlock` and the `icon` field on `TaskCardBlock` that take it.
+- c7f2417: Adds the `hide_title` and `icon` fields to `TaskUpdateChunk`, the [`task_update`](https://docs.slack.dev/reference/methods/chat.appendStream#task_update-chunks) streaming chunk, with `icon` as a `SlackIconObject`.
+- 7928acd: Adds the [`work_object_mention`](https://docs.slack.dev/reference/block-kit/block-elements/work-object-mention-element) rich text element as `RichTextElementParts.WorkObjectMention`.
+- 4bb4985: Adds the [`workflow_mention`](https://docs.slack.dev/reference/block-kit/block-elements/workflow-mention-element) rich text element as `RichTextElementParts.WorkflowMention`.
+- 10e136a: Adds the [`oauth.v2.beginShortTokenRotation`](https://docs.slack.dev/reference/methods/oauth.v2.beginShortTokenRotation) method.
+- 46f7a2b: Adds the [`oauth.v2.completeShortTokenRotation`](https://docs.slack.dev/reference/methods/oauth.v2.completeShortTokenRotation) method.
+- 484f3c7: Adds the [`slackbot.feedback.list`](https://docs.slack.dev/reference/methods/slackbot.feedback.list) method.
+- 61254cd: Adds the [`slackbot.traces.list`](https://docs.slack.dev/reference/methods/slackbot.traces.list) method.
+
+### Patch Changes
+
+- 1e21a21: Matches the `AuthProviderBlock` field descriptions to the [`auth_provider`](https://docs.slack.dev/reference/block-kit/blocks/auth-provider-block) block reference, where the **Connect** and **Disconnect** buttons use the fixed `auth_provider_connect` and `auth_provider_disconnect` action IDs and send the provider as their `value`.
+- 12af0fa: Validates the row and column limits of the [`data_table`](https://docs.slack.dev/reference/block-kit/blocks/data-table-block) and [`table`](https://docs.slack.dev/reference/block-kit/blocks/table-block) blocks, so `DataTableBlock` and `TableBlock` raise `SlackObjectFormationError` for tables the API rejects.
+- a73e447: Omit the default client token from [`oauth.v2.access`](https://docs.slack.dev/reference/methods/oauth.v2.access), [`oauth.v2.user.access`](https://docs.slack.dev/reference/methods/oauth.v2.user.access), [`oauth.access`](https://docs.slack.dev/reference/methods/oauth.access), and [`openid.connect.token`](https://docs.slack.dev/reference/methods/openid.connect.token) requests to prevent stale tokens from breaking PKCE exchanges or conflicting with Basic authentication.
+- 04ec9d7: Sends the [`oauth.v2.exchange`](https://docs.slack.dev/reference/methods/oauth.v2.exchange) credentials in the request body for every client, so the async clients no longer put `client_secret` in the query string.
+- 8da71e4: Sends the [`oauth.v2.beginShortTokenRotation`](https://docs.slack.dev/reference/methods/oauth.v2.beginShortTokenRotation) and [`oauth.v2.completeShortTokenRotation`](https://docs.slack.dev/reference/methods/oauth.v2.completeShortTokenRotation) credentials in the request body for every client, so the async clients no longer put `client_secret` and `new_token` in the query string.
+
+## 3.50.0
+
+### Minor Changes
+
+- 10f191f: [`agents.conversations.setView`](https://docs.slack.dev/reference/methods/agents.conversations.setView) adds `file_id` to show an uploaded HTML file and `list_id` to pin a Slack List.
+- 2123f2b: [`bookmarks.list`](https://docs.slack.dev/reference/methods/bookmarks.list) adds the `include_folders` option to list bookmark folders.
+- 9758eb8: [`rtm.start`](https://docs.slack.dev/reference/methods/rtm.start) now warns that it is deprecated and points to [`rtm.connect`](https://docs.slack.dev/reference/methods/rtm.connect), and `SLACKCLIENT_SKIP_DEPRECATION` turns the warning off.
+- 47189f8: [`oauth.v2.access`](https://docs.slack.dev/reference/methods/oauth.v2.access) adds `code_verifier` and makes `client_secret` optional, so a public client that uses PKCE can exchange its code.
+- 8040be4: Adds the [`todos.create`](https://docs.slack.dev/reference/methods/todos.create) method.
+- c8c3d28: Adds the [`todos.list`](https://docs.slack.dev/reference/methods/todos.list) method.
+- 330019f: Adds the [`todos.update`](https://docs.slack.dev/reference/methods/todos.update) method.
+
+### Patch Changes
+
+- 90b240c: The chat methods no longer raise an `AttributeError` when an attachment has a `None` `fallback` and no `text` is given.
+- 6718d03: The `parse()` methods of `slack_sdk.models` classes now type their param as `Optional`, so type checkers accept the `None` they already handle.
+- ce79212: `slack_sdk.rtm_v2.RTMClient.close()` now stops the client's background threads and no longer raises when the client never connected.
+- 2b08c8c: `AmazonS3InstallationStore.delete_installation` now deletes only the given user's installation, and no longer also deletes those of users whose IDs start with the same characters.
+- 39d29b7: `SignatureVerifier.is_valid` now returns `False` for a malformed timestamp, signature or body instead of raising.
+- 55862ee: The built-in `SocketModeClient` no longer leaves a live session behind when `close()` runs during a reconnect.
+- a70273f: Installing `slack_sdk[optional]` now includes `greenlet`, so the SQLAlchemy installation and state stores import on SQLAlchemy 2.1.
+- 084db16: `SQLite3InstallationStore.find_installation` now returns the latest bot token saved with `save_bot`.

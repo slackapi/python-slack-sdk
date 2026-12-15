@@ -112,6 +112,61 @@ class TestWebClient(unittest.TestCase):
         self.client.conversations_list(exclude_archived="true")  # ok
         self.client.conversations_list(exclude_archived=True)  # ok
 
+    def test_admin_analytics_channels_activity(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.admin_analytics_channels_activity()
+        self.assertEqual({}, response.req_args["params"])
+        for channel_ids in [["C123", "C234"], "C123,C234"]:
+            response = self.client.admin_analytics_channels_activity(date="2026-09-30", channel_ids=channel_ids)
+            self.assertEqual({"date": "2026-09-30", "channel_ids": "C123,C234"}, response.req_args["params"])
+
+    def test_admin_analytics_channels_metadata(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.admin_analytics_channels_metadata()
+        self.assertEqual({}, response.req_args["params"])
+        response = self.client.admin_analytics_channels_metadata(team_id="T123", privacy="all", query="launch", limit=100)
+        self.assertEqual({"team_id": "T123", "privacy": "all", "query": "launch", "limit": 100}, response.req_args["params"])
+
+    def test_apps_auth_external_delete(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.apps_auth_external_delete(
+            app_id="A12345",
+            provider_key="google_provider",
+            external_token_id="Et12345ABCDE",
+        )
+        self.assertEqual(
+            {"app_id": "A12345", "provider_key": "google_provider", "external_token_id": "Et12345ABCDE"},
+            response.req_args["params"],
+        )
+
+    def test_apps_auth_external_get(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.apps_auth_external_get(external_token_id="Et12345ABCDE")
+        self.assertEqual({"external_token_id": "Et12345ABCDE"}, response.req_args["params"])
+        for force, encoded in [(True, "1"), (False, "0")]:
+            response = self.client.apps_auth_external_get(external_token_id="Et12345ABCDE", force_refresh=force)
+            self.assertEqual(
+                {"external_token_id": "Et12345ABCDE", "force_refresh": encoded},
+                response.req_args["params"],
+            )
+
+    def test_apps_collaborators_add(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.apps_collaborators_add(app_id="A12345", user_id="U12345")
+        self.assertEqual({"app_id": "A12345", "user_id": "U12345"}, response.req_args["params"])
+
+    def test_apps_collaborators_list(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.apps_collaborators_list(app_id="A12345")
+        self.assertEqual({"app_id": "A12345"}, response.req_args["params"])
+        response = self.client.apps_collaborators_list(app_id="A12345", limit=100)
+        self.assertEqual({"app_id": "A12345", "limit": 100}, response.req_args["params"])
+
+    def test_apps_collaborators_remove(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.apps_collaborators_remove(app_id="A12345", user_id="U12345")
+        self.assertEqual({"app_id": "A12345", "user_id": "U12345"}, response.req_args["params"])
+
     def test_bookmarks_list_include_folders(self):
         self.client.token = "xoxb-coverage"
         response = self.client.bookmarks_list(channel_id="C123")
@@ -135,14 +190,20 @@ class TestWebClient(unittest.TestCase):
             )
 
     def test_issue_690_oauth_v2_access(self):
-        self.client.token = ""
+        self.client.token = "xoxb-stale-example"
         resp = self.client.oauth_v2_access(client_id="111.222", client_secret="secret", code="codeeeeeeeeee")
         self.assertIsNone(resp["error"])
         with self.assertRaises(err.SlackApiError):
             self.client.oauth_v2_access(client_id="999.999", client_secret="secret", code="codeeeeeeeeee")
 
+    def test_oauth_v2_exchange(self):
+        self.client.token = "xoxb-coverage"
+        resp = self.client.oauth_v2_exchange(client_id="111.222", client_secret="secret", token="xoxb-api_test")
+        self.assertIsNone(resp["error"])
+        self.assertEqual("Bearer xoxb-api_test", resp.req_args["headers"]["Authorization"])
+
     def test_oauth_v2_access_without_client_secret(self):
-        self.client.token = ""
+        self.client.token = "xoxb-stale-example"
         resp = self.client.oauth_v2_access(client_id="111.222", code="codeeeeeeeeee", code_verifier="secret12345")
         self.assertIsNone(resp["error"])
         self.assertEqual(
@@ -152,7 +213,7 @@ class TestWebClient(unittest.TestCase):
         self.assertNotIn("Authorization", resp.req_args["headers"])
 
     def test_oauth_v2_user_access(self):
-        self.client.token = ""
+        self.client.token = "xoxb-stale-example"
         resp = self.client.oauth_v2_user_access(
             client_id="111.222",
             client_secret="secret",
@@ -186,7 +247,7 @@ class TestWebClient(unittest.TestCase):
             self.client.oauth_v2_user_access(client_id="999.999", client_secret="secret", code="codeeeeeeeeee")
 
     def test_oauth_v2_user_access_without_client_secret(self):
-        self.client.token = ""
+        self.client.token = "xoxb-stale-example"
         resp = self.client.oauth_v2_user_access(client_id="111.222", code="codeeeeeeeeee", code_verifier="secret12345")
         self.assertIsNone(resp["error"])
         self.assertEqual(

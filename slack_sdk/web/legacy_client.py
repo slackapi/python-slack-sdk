@@ -102,6 +102,97 @@ class LegacyWebClient(LegacyBaseClient):
     [1]: https://docs.python.org/3/library/ssl.html#ssl.SSLContext
     """
 
+    def admin_analytics_channels_activity(
+        self,
+        *,
+        date: Optional[str] = None,
+        team_id: Optional[str] = None,
+        privacy: Optional[str] = None,
+        channel_ids: Optional[Union[str, Sequence[str]]] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Retrieves activity metrics for each channel of an organization or workspace for one day.
+
+        Returns the same metrics as the channel analytics dashboard, sorted by channel ID.
+
+        https://docs.slack.dev/reference/methods/admin.analytics.channels.activity
+
+        Args:
+            date: The day to report on, as `YYYY-MM-DD` in UTC. Each metric counts that day's activity. Defaults to the
+              most recent day with data. The response's `available_date_range` gives the earliest and latest days you
+              can request.
+            team_id: Workspace ID to scope the results to. With an organization-level token, omit it for
+              organization-wide results. A workspace-level token may only pass its own workspace.
+            privacy: Which channels to include: `public` (the default), `private`, or `all`. `private` and `all` need
+              permission to view private channel analytics.
+            channel_ids: Comma-separated list of channel IDs to return, up to 500. Use
+              `admin.analytics.channels.metadata`, which supports searching by name, to find them. Every ID must be a
+              channel in the token's organization or workspace: a channel of another organization returns
+              `invalid_auth`, and an ID that is not a channel returns `invalid_arguments`. Channels outside `team_id`
+              or `privacy` are left out of the results. Omit to return every channel.
+            cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor`
+              attribute returned by a previous request's `response_metadata`. Default value fetches the first "page"
+              of the collection.
+            limit: Maximum number of channels to return. Max allowed is 500. A page can hold fewer, even none, before
+              the last one; keep paging while `response_metadata.next_cursor` is present.
+        """
+        kwargs.update(
+            {
+                "date": date,
+                "team_id": team_id,
+                "privacy": privacy,
+                "cursor": cursor,
+                "limit": limit,
+            }
+        )
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        return self.api_call("admin.analytics.channels.activity", http_verb="GET", params=kwargs)
+
+    def admin_analytics_channels_metadata(
+        self,
+        *,
+        team_id: Optional[str] = None,
+        privacy: Optional[str] = None,
+        query: Optional[str] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Retrieves name, sharing, and member count metadata for each channel of an organization or workspace.
+
+        Retrieves metadata for each channel of an organization or workspace: name, topic, purpose, sharing, and member
+        counts as of the latest day with analytics data. Sorted by channel ID, with optional search by name.
+
+        https://docs.slack.dev/reference/methods/admin.analytics.channels.metadata
+
+        Args:
+            team_id: Workspace ID to scope the results to. With an organization-level token, omit it for
+              organization-wide results. A workspace-level token may only pass its own workspace.
+            privacy: Which channels to include: `public` (the default), `private`, or `all`. `private` and `all` need
+              permission to view private channel analytics.
+            query: Space-delimited search terms matched against channel names. Only matching channels are returned.
+            cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor`
+              attribute returned by a previous request's `response_metadata`. Default value fetches the first "page"
+              of the collection.
+            limit: Maximum number of channels to return. Max allowed is 500. A page can hold fewer, even none, before
+              the last one; keep paging while `response_metadata.next_cursor` is present.
+        """
+        kwargs.update(
+            {
+                "team_id": team_id,
+                "privacy": privacy,
+                "query": query,
+                "cursor": cursor,
+                "limit": limit,
+            }
+        )
+        return self.api_call("admin.analytics.channels.metadata", http_verb="GET", params=kwargs)
+
     def admin_analytics_getFile(
         self,
         *,
@@ -120,6 +211,74 @@ class LegacyWebClient(LegacyBaseClient):
         if metadata_only is not None:
             kwargs.update({"metadata_only": metadata_only})
         return self.api_call("admin.analytics.getFile", params=kwargs)
+
+    def admin_analytics_slackbot_skills(
+        self,
+        *,
+        date: Optional[str] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Retrieve per-user Slackbot skill usage for an Enterprise organization on a single date.
+
+        Retrieve per-user Slackbot skill usage for an Enterprise organization on a single date, returned as paginated
+        JSON.
+
+        https://docs.slack.dev/reference/methods/admin.analytics.slackbot.skills
+
+        Args:
+            date: The date to retrieve the analytics data for, expressed as `YYYY-MM-DD` in UTC. If not provided, defaults
+              to the latest date with available data. The response's `available_date_range` gives the earliest and latest
+              dates you can request.
+            cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor`
+              attribute returned by a previous request's `response_metadata`. Default value fetches the first "page"
+              of the collection.
+            limit: Maximum number of skill entries to return per page, counted across all rows. Defaults to 500. Max
+              allowed is 1000.
+        """
+        kwargs.update(
+            {
+                "date": date,
+                "cursor": cursor,
+                "limit": limit,
+            }
+        )
+        return self.api_call("admin.analytics.slackbot.skills", http_verb="GET", params=kwargs)
+
+    def admin_analytics_slackbot_tools(
+        self,
+        *,
+        date: Optional[str] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Retrieve per-user Slackbot tool usage for an Enterprise organization on a single date.
+
+        Retrieve per-user Slackbot tool usage for an Enterprise organization on a single date, returned as paginated
+        JSON.
+
+        https://docs.slack.dev/reference/methods/admin.analytics.slackbot.tools
+
+        Args:
+            date: The date to retrieve the analytics data for, expressed as `YYYY-MM-DD` in UTC. If not provided, defaults
+              to the latest date with available data. The response's `available_date_range` gives the earliest and latest
+              dates you can request.
+            cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor`
+              attribute returned by a previous request's `response_metadata`. Default value fetches the first "page"
+              of the collection.
+            limit: Maximum number of tool entries to return per page, counted across all rows. Defaults to 500. Max
+              allowed is 1000.
+        """
+        kwargs.update(
+            {
+                "date": date,
+                "cursor": cursor,
+                "limit": limit,
+            }
+        )
+        return self.api_call("admin.analytics.slackbot.tools", http_verb="GET", params=kwargs)
 
     def admin_apps_approve(
         self,
@@ -2531,6 +2690,145 @@ class LegacyWebClient(LegacyBaseClient):
         kwargs.update({"error": error})
         return self.api_call("api.test", params=kwargs)
 
+    def apps_auth_external_delete(
+        self,
+        *,
+        app_id: Optional[str] = None,
+        provider_key: Optional[str] = None,
+        external_token_id: Optional[str] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Delete external auth tokens only on the Slack side.
+
+        https://docs.slack.dev/reference/methods/apps.auth.external.delete
+
+        Args:
+            app_id: The id of the app whose tokens you want to delete
+            provider_key: The provider key of the provider whose tokens you want to delete
+            external_token_id: The id of the token that you want to delete
+        """
+        kwargs.update(
+            {
+                "app_id": app_id,
+                "provider_key": provider_key,
+                "external_token_id": external_token_id,
+            }
+        )
+        return self.api_call("apps.auth.external.delete", params=kwargs)
+
+    def apps_auth_external_get(
+        self,
+        *,
+        external_token_id: str,
+        force_refresh: Optional[bool] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Get the access token for the provided token ID.
+
+        https://docs.slack.dev/reference/methods/apps.auth.external.get
+
+        Args:
+            external_token_id: The id of the token you want to get the token for
+            force_refresh: Always refresh existing token before returning even when the token has not expired
+        """
+        kwargs.update(
+            {
+                "external_token_id": external_token_id,
+                "force_refresh": force_refresh,
+            }
+        )
+        return self.api_call("apps.auth.external.get", params=kwargs)
+
+    def apps_collaborators_add(
+        self,
+        *,
+        app_id: str,
+        user_id: str,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Add a collaborator to a managed app.
+
+        https://docs.slack.dev/reference/methods/apps.collaborators.add
+
+        Args:
+            app_id: The ID of the app to add the collaborator to.
+            user_id: The ID of the user to add as a collaborator.
+        """
+        kwargs.update(
+            {
+                "app_id": app_id,
+                "user_id": user_id,
+            }
+        )
+        return self.api_call("apps.collaborators.add", params=kwargs)
+
+    def apps_collaborators_list(
+        self,
+        *,
+        app_id: str,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """List collaborators for a managed app.
+
+        https://docs.slack.dev/reference/methods/apps.collaborators.list
+
+        Args:
+            app_id: The ID of the app to list collaborators for.
+            limit: The maximum number of items to return. Must be between 1 - 1000 both inclusive.
+            cursor: Set `cursor` to `next_cursor` returned by the previous call to list items in the next page
+        """
+        kwargs.update(
+            {
+                "app_id": app_id,
+                "limit": limit,
+                "cursor": cursor,
+            }
+        )
+        return self.api_call("apps.collaborators.list", params=kwargs)
+
+    def apps_collaborators_remove(
+        self,
+        *,
+        app_id: str,
+        user_id: str,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Remove a collaborator from a managed app.
+
+        https://docs.slack.dev/reference/methods/apps.collaborators.remove
+
+        Args:
+            app_id: The ID of the app the user is a collaborator on.
+            user_id: The ID of the user to remove as a collaborator.
+        """
+        kwargs.update(
+            {
+                "app_id": app_id,
+                "user_id": user_id,
+            }
+        )
+        return self.api_call("apps.collaborators.remove", params=kwargs)
+
+    def apps_connectManager(
+        self,
+        *,
+        app_id: str,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Connect an existing app to the calling manager app so the manager app can configure it.
+
+        The calling user must be an owner of the app being connected.
+
+        https://docs.slack.dev/reference/methods/apps.connectManager
+
+        Args:
+            app_id: The ID of the app to connect to the calling manager app.
+        """
+        kwargs.update({"app_id": app_id})
+        return self.api_call("apps.connectManager", params=kwargs)
+
     def apps_connections_open(
         self,
         *,
@@ -2544,6 +2842,24 @@ class LegacyWebClient(LegacyBaseClient):
         """
         kwargs.update({"token": app_token})
         return self.api_call("apps.connections.open", http_verb="POST", params=kwargs)
+
+    def apps_disconnectManager(
+        self,
+        *,
+        app_id: str,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Disconnect the manager app from a managed app so it is no longer managed.
+
+        The managed app's developer regains full control.
+
+        https://docs.slack.dev/reference/methods/apps.disconnectManager
+
+        Args:
+            app_id: The ID of the managed app to disconnect from its manager.
+        """
+        kwargs.update({"app_id": app_id})
+        return self.api_call("apps.disconnectManager", params=kwargs)
 
     def apps_event_authorizations_list(
         self,
@@ -2603,6 +2919,104 @@ class LegacyWebClient(LegacyBaseClient):
         """
         kwargs.update({"app_id": app_id, "permissions": permissions})
         return self.api_call("apps.managed.permissions.set", params=kwargs)
+
+    def apps_managed_teamAccess_revoke(
+        self,
+        *,
+        app_id: str,
+        team_ids: Union[str, Sequence[str]],
+        exclude_future_workspaces: Optional[bool] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Revoke a managed app's access to workspaces in an org.
+
+        The app stays installed on the org, and only the workspace grants named in `team_ids` are removed.
+
+        https://docs.slack.dev/reference/methods/apps.managed.teamAccess.revoke
+
+        Args:
+            app_id: Encoded ID of the managed app to revoke workspace access from. Must be an app the calling manager app
+                manages.
+            team_ids: The workspaces to revoke the app's access on. Workspace IDs only: an enterprise ID is rejected, so this
+                method can never revoke the app across the whole org, and it never clears the org-wide install or the setting
+                that grants workspaces created later. A workspace the app has no grant on is accepted and ignored, so the
+                same request can safely be sent again.
+            exclude_future_workspaces: Set to `true` to also stop the app being granted automatically on workspaces created
+                later. An org-wide `apps.managedInstall` marks the app for that, and revoking workspaces does not undo it, so
+                an app revoked everywhere otherwise comes back on the next workspace the org creates. Applied before any
+                grant is removed, so a failed request leaves the app's current grants untouched and is safe to retry.
+        """
+        kwargs.update({"app_id": app_id, "exclude_future_workspaces": exclude_future_workspaces})
+        if isinstance(team_ids, (list, tuple)):
+            kwargs.update({"team_ids": ",".join(team_ids)})
+        else:
+            kwargs.update({"team_ids": team_ids})
+        return self.api_call("apps.managed.teamAccess.revoke", params=kwargs)
+
+    def apps_managedInstall(
+        self,
+        *,
+        app_id: str,
+        team_id: Optional[str] = None,
+        team_ids: Optional[Union[str, Sequence[str]]] = None,
+        exclude_future_workspaces: Optional[bool] = None,
+        bot_scopes: Optional[Union[str, Sequence[str]]] = None,
+        user_scopes: Optional[Union[str, Sequence[str]]] = None,
+        request_approval: Optional[bool] = None,
+        approval_request_reason: Optional[str] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Install a managed app on behalf of a manager app.
+
+        https://docs.slack.dev/reference/methods/apps.managedInstall
+
+        Args:
+            team_id: When called with an org token, one can specify a single workspace within that org to create a grant on,
+                or provide the enterprise ID to grant to all workspaces. Mutually exclusive with `team_ids`. This field will
+                be ignored if the API call is sent using a workspace-level token.
+            team_ids: When called with an org token, the workspaces within that org to create grants on. Workspace IDs only:
+                unlike `team_id`, an enterprise ID is rejected, so this argument can never fan the install out to the whole
+                org and never marks the app for future workspaces. Mutually exclusive with `team_id`. Ignored if the API call
+                is sent using a workspace-level token.
+            exclude_future_workspaces: Only applies when the install grants the app to every workspace in the org (an org
+                token with no `team_id`, or the enterprise ID passed as `team_id`). By default such an install also marks the
+                app to be granted automatically on workspaces created later. Set to `true` to grant only the workspaces that
+                exist now, leaving later ones to a subsequent `apps.managedInstall` call. Ignored when `team_id` names a
+                single workspace or when `team_ids` is used, neither of which grants future workspaces.
+            bot_scopes: List of bot scopes to request for the managed app. Must be a subset of the app's configured bot
+                scopes. Defaults to all configured bot scopes if omitted.
+            user_scopes: List of user scopes to request for the managed app, for a user token issued to the calling user.
+                Must be a subset of the app's configured user scopes. Defaults to all configured user scopes if omitted. Only
+                for manager apps enabled for user scopes, and only with a user token: rejected with
+                `user_scopes_not_allowed_for_bot_token` on a bot token.
+            request_approval: Set to `true` to file an admin approval request for the calling user when the install would
+                return `app_approval_request_eligible`; returns `app_approval_request_pending` with `request_id` instead.
+                Scope and app errors are checked first. User tokens only.
+            approval_request_reason: Reason shown to admins on the request filed by `request_approval`. Plain text: `<` and
+                `>` are rejected. Defaults to one naming the manager app and the user.
+        """
+        kwargs.update(
+            {
+                "app_id": app_id,
+                "team_id": team_id,
+                "exclude_future_workspaces": exclude_future_workspaces,
+                "request_approval": request_approval,
+                "approval_request_reason": approval_request_reason,
+            }
+        )
+        if isinstance(team_ids, (list, tuple)):
+            kwargs.update({"team_ids": ",".join(team_ids)})
+        else:
+            kwargs.update({"team_ids": team_ids})
+        if isinstance(bot_scopes, (list, tuple)):
+            kwargs.update({"bot_scopes": ",".join(bot_scopes)})
+        else:
+            kwargs.update({"bot_scopes": bot_scopes})
+        if isinstance(user_scopes, (list, tuple)):
+            kwargs.update({"user_scopes": ",".join(user_scopes)})
+        else:
+            kwargs.update({"user_scopes": user_scopes})
+        return self.api_call("apps.managedInstall", params=kwargs)
 
     def apps_uninstall(
         self,
@@ -5091,6 +5505,201 @@ class LegacyWebClient(LegacyBaseClient):
         kwargs.update({"function_execution_id": function_execution_id, "error": error})
         return self.api_call("functions.completeError", params=kwargs)
 
+    def functions_distributions_permissions_add(
+        self,
+        *,
+        function_id: Optional[str] = None,
+        function_callback_id: Optional[str] = None,
+        function_app_id: Optional[str] = None,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Grant users access to a custom slack function if its permission_type is set to named_entities.
+
+        https://docs.slack.dev/reference/methods/functions.distributions.permissions.add
+
+        Args:
+            function_id: The encoded ID of the function
+            function_callback_id: The callback ID defined in the function's definition file
+            function_app_id: The encoded ID of the app
+            user_ids: List of encoded user IDs
+        """
+        kwargs.update(
+            {
+                "function_id": function_id,
+                "function_callback_id": function_callback_id,
+                "function_app_id": function_app_id,
+            }
+        )
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        return self.api_call("functions.distributions.permissions.add", params=kwargs)
+
+    def functions_distributions_permissions_list(
+        self,
+        *,
+        function_id: Optional[str] = None,
+        function_callback_id: Optional[str] = None,
+        function_app_id: Optional[str] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """List the access type of a custom slack function and include the users, team or org ids with access if its permission_type is set to named_entities.
+
+        https://docs.slack.dev/reference/methods/functions.distributions.permissions.list
+
+        Args:
+            function_id: The encoded ID of the function
+            function_callback_id: The callback ID defined in the function's definition file
+            function_app_id: The encoded ID of the app
+        """  # noqa: E501
+        kwargs.update(
+            {
+                "function_id": function_id,
+                "function_callback_id": function_callback_id,
+                "function_app_id": function_app_id,
+            }
+        )
+        return self.api_call("functions.distributions.permissions.list", params=kwargs)
+
+    def functions_distributions_permissions_remove(
+        self,
+        *,
+        function_id: Optional[str] = None,
+        function_callback_id: Optional[str] = None,
+        function_app_id: Optional[str] = None,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Revoke user access to a custom slack function if permission_type set to named_entities.
+
+        https://docs.slack.dev/reference/methods/functions.distributions.permissions.remove
+
+        Args:
+            function_id: The encoded ID of the function
+            function_callback_id: The callback ID defined in the function's definition file
+            function_app_id: The encoded ID of the app.
+            user_ids: List of encoded user IDs
+        """
+        kwargs.update(
+            {
+                "function_id": function_id,
+                "function_callback_id": function_callback_id,
+                "function_app_id": function_app_id,
+            }
+        )
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        return self.api_call("functions.distributions.permissions.remove", params=kwargs)
+
+    def functions_distributions_permissions_set(
+        self,
+        *,
+        permission_type: str,
+        function_id: Optional[str] = None,
+        function_callback_id: Optional[str] = None,
+        function_app_id: Optional[str] = None,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        team_ids: Optional[Union[str, Sequence[str]]] = None,
+        org_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Set the access type of a custom slack function and define the users, team or org ids to be granted access if permission_type is set to named_entities.
+
+        https://docs.slack.dev/reference/methods/functions.distributions.permissions.set
+
+        Args:
+            permission_type: The type of permission that defines how the function can be distributed
+            function_id: The encoded ID of the function
+            function_callback_id: The callback ID defined in the function's definition file
+            function_app_id: The encoded ID of the app
+            user_ids: List of encoded user IDs
+            team_ids: List of team IDs to allow for named_entities permission
+            org_ids: List of org IDs to allow for named_entities permission
+        """  # noqa: E501
+        kwargs.update(
+            {
+                "permission_type": permission_type,
+                "function_id": function_id,
+                "function_callback_id": function_callback_id,
+                "function_app_id": function_app_id,
+            }
+        )
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        if isinstance(team_ids, (list, tuple)):
+            kwargs.update({"team_ids": ",".join(team_ids)})
+        else:
+            kwargs.update({"team_ids": team_ids})
+        if isinstance(org_ids, (list, tuple)):
+            kwargs.update({"org_ids": ",".join(org_ids)})
+        else:
+            kwargs.update({"org_ids": org_ids})
+        return self.api_call("functions.distributions.permissions.set", params=kwargs)
+
+    def functions_workflows_steps_list(
+        self,
+        *,
+        function_id: str,
+        workflow_id: Optional[str] = None,
+        workflow: Optional[str] = None,
+        workflow_app_id: Optional[str] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """List the steps of a specific function of a workflow's versions.
+
+        https://docs.slack.dev/reference/methods/functions.workflows.steps.list
+
+        Args:
+            function_id: The ID of the function to query
+            workflow_id: The workflow ID, starts with Wf*
+            workflow: The workflow encoded ID or workflow reference
+            workflow_app_id: The app tied to the workflow reference.
+        """
+        kwargs.update(
+            {
+                "function_id": function_id,
+                "workflow_id": workflow_id,
+                "workflow": workflow,
+                "workflow_app_id": workflow_app_id,
+            }
+        )
+        return self.api_call("functions.workflows.steps.list", params=kwargs)
+
+    def functions_workflows_steps_responses_export(
+        self,
+        *,
+        step_id: str,
+        workflow_id: Optional[str] = None,
+        workflow: Optional[str] = None,
+        workflow_app_id: Optional[str] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Download form responses of a workflow.
+
+        https://docs.slack.dev/reference/methods/functions.workflows.steps.responses.export
+
+        Args:
+            step_id: The ID of the OpenForm step to export.
+            workflow_id: The workflow ID, starts with Wf*
+            workflow: The workflow encoded ID or workflow reference
+            workflow_app_id: The app tied to the workflow reference.
+        """
+        kwargs.update(
+            {
+                "step_id": step_id,
+                "workflow_id": workflow_id,
+                "workflow": workflow,
+                "workflow_app_id": workflow_app_id,
+            }
+        )
+        return self.api_call("functions.workflows.steps.responses.export", params=kwargs)
+
     # --------------------------
     # Deprecated: groups.*
     # You can use conversations.* APIs instead.
@@ -5503,6 +6112,53 @@ class LegacyWebClient(LegacyBaseClient):
             auth={"client_id": client_id, "client_secret": client_secret},
         )
 
+    def oauth_v2_beginShortTokenRotation(
+        self,
+        *,
+        client_id: str,
+        client_secret: str,
+        token: str,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Call this to rotate the secret on an old API token with a short secret.
+
+        Must be paired with a call to oauth.v2.completeShortTokenRotation to confirm the change.
+
+        https://docs.slack.dev/reference/methods/oauth.v2.beginShortTokenRotation
+
+        Args:
+            client_id: Issued when you created your application. Must be the app the token being rotated was issued to.
+            client_secret: Issued when you created your application.
+            token: The xoxp token being rotated.
+        """
+        kwargs.update({"client_id": client_id, "client_secret": client_secret})
+        return self.api_call("oauth.v2.beginShortTokenRotation", params={"token": token}, data=kwargs)
+
+    def oauth_v2_completeShortTokenRotation(
+        self,
+        *,
+        client_id: str,
+        client_secret: str,
+        token: str,
+        new_token: str,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Call this to finish rotating the secret on an old API token with a short secret.
+
+        Must be paired with a call to oauth.v2.beginShortTokenRotation to start the process.
+
+        https://docs.slack.dev/reference/methods/oauth.v2.completeShortTokenRotation
+
+        Args:
+            client_id: Issued when you created your application. Must be the app the token being rotated was issued to.
+            client_secret: Issued when you created your application.
+            token: The original short xoxp token being rotated (the one passed to oauth.v2.beginShortTokenRotation).
+              Authenticates the request.
+            new_token: The new xoxp token returned by oauth.v2.beginShortTokenRotation.
+        """
+        kwargs.update({"client_id": client_id, "client_secret": client_secret, "new_token": new_token})
+        return self.api_call("oauth.v2.completeShortTokenRotation", params={"token": token}, data=kwargs)
+
     def oauth_v2_exchange(
         self,
         *,
@@ -5515,8 +6171,8 @@ class LegacyWebClient(LegacyBaseClient):
 
         https://docs.slack.dev/reference/methods/oauth.v2.exchange
         """
-        kwargs.update({"client_id": client_id, "client_secret": client_secret, "token": token})
-        return self.api_call("oauth.v2.exchange", params=kwargs)
+        kwargs.update({"client_id": client_id, "client_secret": client_secret})
+        return self.api_call("oauth.v2.exchange", params={"token": token}, data=kwargs)
 
     def oauth_v2_user_access(
         self,
@@ -5949,6 +6605,36 @@ class LegacyWebClient(LegacyBaseClient):
         )
         return self.api_call("search.messages", http_verb="GET", params=kwargs)
 
+    def slackbot_feedback_list(
+        self,
+        *,
+        since: int,
+        until: int,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """List the feedback people gave Slackbot in this org, newest first. Only the last 30 days are kept.
+
+        https://docs.slack.dev/reference/methods/slackbot.feedback.list
+
+        Args:
+            since: Start of the window in unix seconds, included. Must be within the last 30 days on the first page. Later
+              pages with a `cursor` keep the same `since`.
+            until: End of the window in unix seconds, included.
+            limit: Maximum number of feedback items to return. Must be between 1 and 200 both inclusive.
+            cursor: Set `cursor` to `next_cursor` returned by the previous call to get the next page.
+        """
+        kwargs.update(
+            {
+                "since": since,
+                "until": until,
+                "limit": limit,
+                "cursor": cursor,
+            }
+        )
+        return self.api_call("slackbot.feedback.list", params=kwargs)
+
     def slackbot_skills_create(
         self,
         *,
@@ -6298,6 +6984,40 @@ class LegacyWebClient(LegacyBaseClient):
         """
         kwargs.update({"skill_set_id": skill_set_id, "display_name": display_name, "description": description})
         return self.api_call("slackbot.skillSets.update", params=kwargs)
+
+    def slackbot_traces_list(
+        self,
+        *,
+        since: int,
+        until: int,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """List Slackbot traces in this org as OTLP JSON, oldest first. Only the last 30 days are kept.
+
+        Traces are loaded once a day, so a trace can take up to a day to show up. When pulling on a schedule, leave a gap
+        of a day or more between `until` and now.
+
+        https://docs.slack.dev/reference/methods/slackbot.traces.list
+
+        Args:
+            since: Start of the window in unix seconds, included. Must be within the last 30 days on the first page. Later
+              pages with a `cursor` keep the same `since`.
+            until: End of the window in unix seconds, included.
+            limit: Maximum number of spans to return. Must be between 1 and 1,000 both inclusive. A trace's spans can be
+              split across pages; OTel tools join them by `traceId`.
+            cursor: Set `cursor` to `next_cursor` returned by the previous call to get the next page.
+        """
+        kwargs.update(
+            {
+                "since": since,
+                "until": until,
+                "limit": limit,
+                "cursor": cursor,
+            }
+        )
+        return self.api_call("slackbot.traces.list", params=kwargs)
 
     def slackLists_access_delete(
         self,

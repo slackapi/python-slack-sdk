@@ -53,10 +53,6 @@ certifi>=2026.11.20
 # Note: for AWS tests.
 moto>=4.2.14,<6
 
-# greenlet
-# Note: for AsyncSQLAlchemy tests.
-greenlet<=4
-
 # aiosqlite
 # Note: for AsyncSQLAlchemy tests.
 aiosqlite<=1

@@ -157,6 +157,7 @@ class LegacyBaseClient:
                 headers["Authorization"] = auth.encode()
 
         req_args = _build_req_args(
+            api_method=api_method,
             token=self.token,
             http_verb=http_verb,
             files=files,
@@ -350,7 +351,7 @@ class LegacyBaseClient:
                         request_data.update({k: v})
 
             request_headers = self._build_urllib_request_headers(
-                token=token or self.token,
+                token=token,
                 has_json=json_body is not None,
                 has_files=files is not None,
                 additional_headers=additional_headers,
@@ -509,7 +510,7 @@ class LegacyBaseClient:
             raise err
 
     def _build_urllib_request_headers(
-        self, token: str, has_json: bool, has_files: bool, additional_headers: dict
+        self, token: Optional[str], has_json: bool, has_files: bool, additional_headers: dict
     ) -> Dict[str, str]:
         headers = {"Content-Type": "application/x-www-form-urlencoded"}
         headers.update(self.headers)
