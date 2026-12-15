@@ -1,3 +1,4 @@
+import logging
 import unittest
 
 from slack_sdk.http_retry.builtin_async_handlers import AsyncRateLimitErrorRetryHandler, AsyncServerErrorRetryHandler
@@ -82,3 +83,21 @@ class TestAsyncWebhook_HttpRetries(unittest.TestCase):
 
         self.assertEqual(429, response.status_code)
         self.assertEqual(100, retry_handler.retry_count)
+
+    @async_test
+    async def test_logs_redact_the_url_path(self):
+        logger = logging.getLogger("test-async-webhook-redact-url")
+        logger.setLevel(logging.DEBUG)
+        client = AsyncWebhookClient(
+            f"{self.thread.server_url}/remote_disconnected",
+            retry_handlers=[MyRetryHandler(max_retry_count=1)],
+            logger=logger,
+        )
+        with self.assertLogs(logger, level=logging.DEBUG) as cm:
+            with self.assertRaises(Exception):
+                await client.send(text="hello!")
+
+        redacted_url = f"{self.thread.server_url}/(redacted)"
+        self.assertTrue(any(f"Sending a request - url: {redacted_url}," in line for line in cm.output))
+        self.assertTrue(any(f"Going to retry the same request: POST {redacted_url}" in line for line in cm.output))
+        self.assertFalse(any("remote_disconnected" in line for line in cm.output))

@@ -1,5 +1,6 @@
 import logging
 from typing import Optional, Dict, Any
+from urllib.parse import urlparse
 
 from slack_sdk.web.internal_utils import (
     _parse_web_class_objects,
@@ -33,6 +34,12 @@ def _build_request_headers(
     if additional_headers:
         request_headers.update(additional_headers)
     return request_headers
+
+
+def _redact_url_for_logging(url: str) -> str:
+    parsed = urlparse(url)
+    host = parsed.netloc.rpartition("@")[2]
+    return f"{parsed.scheme}://{host}/(redacted)"
 
 
 def _debug_log_response(logger, resp: WebhookResponse) -> None:

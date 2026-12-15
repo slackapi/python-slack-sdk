@@ -14,6 +14,7 @@ from .internal_utils import (
     _build_body,
     _build_request_headers,
     _debug_log_response,
+    _redact_url_for_logging,
     get_user_agent,
 )
 from .webhook_response import WebhookResponse
@@ -142,9 +143,10 @@ class WebhookClient:
     def _perform_http_request(self, *, body: Dict[str, Any], headers: Dict[str, str]) -> WebhookResponse:
         raw_body = json.dumps(body)
         headers["Content-Type"] = "application/json;charset=utf-8"
+        url_for_logging = _redact_url_for_logging(self.url)
 
         if self.logger.isEnabledFor(logging.DEBUG):
-            self.logger.debug(f"Sending a request - url: {self.url}, body: {raw_body}, headers: {headers}")
+            self.logger.debug(f"Sending a request - url: {url_for_logging}, body: {raw_body}, headers: {headers}")
 
         url = self.url
         # NOTE: Intentionally ignore the `http_verb` here
@@ -201,7 +203,7 @@ class WebhookClient:
                     ):
                         if self.logger.isEnabledFor(logging.DEBUG):
                             self.logger.debug(
-                                f"A retry handler found: {type(handler).__name__} for {req.method} {req.full_url} - {e}"
+                                f"A retry handler found: {type(handler).__name__} for {req.method} {url_for_logging} - {e}"
                             )
                         handler.prepare_for_next_attempt(
                             state=retry_state,
@@ -209,7 +211,7 @@ class WebhookClient:
                             response=retry_response,
                             error=e,
                         )
-                        self.logger.info(f"Going to retry the same request: {req.method} {req.full_url}")
+                        self.logger.info(f"Going to retry the same request: {req.method} {url_for_logging}")
                         break
 
                 if retry_state.next_attempt_requested is False:
@@ -230,7 +232,7 @@ class WebhookClient:
                     ):
                         if self.logger.isEnabledFor(logging.DEBUG):
                             self.logger.debug(
-                                f"A retry handler found: {type(handler).__name__} for {req.method} {req.full_url} - {err}"
+                                f"A retry handler found: {type(handler).__name__} for {req.method} {url_for_logging} - {err}"
                             )
                         handler.prepare_for_next_attempt(
                             state=retry_state,
@@ -238,7 +240,7 @@ class WebhookClient:
                             response=None,
                             error=err,
                         )
-                        self.logger.info(f"Going to retry the same request: {req.method} {req.full_url}")
+                        self.logger.info(f"Going to retry the same request: {req.method} {url_for_logging}")
                         break
 
                 if retry_state.next_attempt_requested is False:
