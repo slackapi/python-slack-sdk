@@ -109,19 +109,30 @@ class TestWebClientLogger(unittest.TestCase):
             )
             client.api_test()
             client.apps_connections_open(app_token="xoxb-redacted_secrets")
+            client.rtm_connect()
 
         response_logs = [line for line in cm.output if "Received the following response" in line]
-        self.assertEqual(len(response_logs), 3)
-        rotation_log, api_test_log, connections_open_log = response_logs
+        self.assertEqual(len(response_logs), 4)
+        rotation_log, api_test_log, connections_open_log, rtm_connect_log = response_logs
         for secret in ["xoxe.xoxb-1-yyy", "xoxe-1-yyy", "xoxe.xoxp-1-xxx", "xoxe-1-xxx"]:
             self.assertNotIn(secret, rotation_log)
         self.assertIn('"token_type": "bot"', rotation_log)
         self.assertIn("UB111", rotation_log)
-        for secret in ["secret-webhook-path", "secret-client-secret", "secret-verification-token", "secret-signing-secret"]:
+        for secret in [
+            "secret-webhook-path",
+            "secret-client-secret",
+            "secret-verification-token",
+            "secret-signing-secret",
+            "secret-trigger-webhook",
+            "secret-listed-trigger-webhook",
+        ]:
             self.assertNotIn(secret, api_test_log)
             self.assertNotIn(secret, connections_open_log)
         self.assertIn("111.222", api_test_log)
         self.assertIn("#général", api_test_log)
         self.assertIn("https://example.slack.com/services/B111", api_test_log)
+        self.assertIn("Ft111", api_test_log)
+        self.assertIn("Ft222", api_test_log)
         self.assertIn("secret-ticket", api_test_log)
         self.assertNotIn("secret-ticket", connections_open_log)
+        self.assertNotIn("secret-ticket", rtm_connect_log)

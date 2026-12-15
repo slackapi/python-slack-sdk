@@ -451,7 +451,9 @@ def _print_files_upload_v2_suggestion():
     warnings.warn(message)
 
 
-_REDACTED_PARAM_KEYS = frozenset({"authorization", "client_secret", "assertion", "code", "code_verifier", "signing_secret"})
+_REDACTED_PARAM_KEYS = frozenset(
+    {"authorization", "client_secret", "assertion", "code", "code_verifier", "signing_secret", "webhook_url"}
+)
 
 
 def _is_sensitive_key(key: Any) -> bool:
@@ -472,6 +474,8 @@ def _convert_params_for_logging(values: Any) -> Dict[str, Any]:
             result[k] = "(bytes)"
         elif isinstance(v, dict):
             result[k] = _convert_params_for_logging(v)
+        elif isinstance(v, list):
+            result[k] = [_convert_params_for_logging(item) if isinstance(item, dict) else item for item in v]
         else:
             result[k] = v
     return result
@@ -493,6 +497,6 @@ def _convert_response_body_for_logging(api_url: str, body: Any) -> Any:
     incoming_webhook = result.get("incoming_webhook")
     if isinstance(incoming_webhook, dict) and "url" in incoming_webhook:
         incoming_webhook["url"] = "(redacted)"
-    if urlparse(api_url).path.endswith("/apps.connections.open") and "url" in result:
+    if urlparse(api_url).path.endswith(("/apps.connections.open", "/rtm.connect", "/rtm.start")) and "url" in result:
         result["url"] = "(redacted)"
     return result
