@@ -45,6 +45,17 @@ def _redact_url_for_logging(url: str) -> str:
     return f"{parsed.scheme}://{host}/(redacted)"
 
 
+def _redact_url_in_text(text: str, url: str) -> str:
+    text = text.replace(url, _redact_url_for_logging(url))
+    try:
+        path = urlparse(url).path
+    except ValueError:
+        return text
+    if path and path != "/":
+        text = text.replace(path, "/(redacted)")
+    return text
+
+
 def _debug_log_response(logger, resp: WebhookResponse) -> None:
     if logger.isEnabledFor(logging.DEBUG):
         logger.debug(

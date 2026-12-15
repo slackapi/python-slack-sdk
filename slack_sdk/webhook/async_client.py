@@ -13,6 +13,7 @@ from .internal_utils import (
     _build_request_headers,
     _build_body,
     _redact_url_for_logging,
+    _redact_url_in_text,
     get_user_agent,
 )
 from .webhook_response import WebhookResponse
@@ -245,6 +246,7 @@ class AsyncWebhookClient:
 
                 except Exception as e:
                     last_error = e
+                    error_for_logging = _redact_url_in_text(str(e), self.url)
                     for handler in self.retry_handlers:
                         if await handler.can_retry_async(
                             state=retry_state,
@@ -254,7 +256,8 @@ class AsyncWebhookClient:
                         ):
                             if self.logger.isEnabledFor(logging.DEBUG):
                                 self.logger.debug(
-                                    f"A retry handler found: {type(handler).__name__} for POST {url_for_logging} - {e}"
+                                    f"A retry handler found: {type(handler).__name__} "
+                                    f"for POST {url_for_logging} - {error_for_logging}"
                                 )
                             await handler.prepare_for_next_attempt_async(
                                 state=retry_state,

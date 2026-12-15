@@ -1,7 +1,14 @@
 import logging
 import unittest
+from typing import Optional
 
+import aiohttp
+
+from slack_sdk.http_retry.async_handler import AsyncRetryHandler
 from slack_sdk.http_retry.builtin_async_handlers import AsyncRateLimitErrorRetryHandler, AsyncServerErrorRetryHandler
+from slack_sdk.http_retry.request import HttpRequest
+from slack_sdk.http_retry.response import HttpResponse
+from slack_sdk.http_retry.state import RetryState
 from slack_sdk.webhook.async_client import AsyncWebhookClient
 from tests.helpers import async_test
 from tests.slack_sdk.webhook.mock_web_api_server import MockHandler
@@ -13,6 +20,18 @@ from tests.mock_web_api_server import (
 from ..my_retry_handler import MyRetryHandler
 from ..rate_limited_retry_handler import RateLimitedRetryHandler
 from ..error_recording_retry_handler import ErrorRecordingRetryHandler, error_statuses
+
+
+class RetryOnceOnResponseError(AsyncRetryHandler):
+    async def _can_retry_async(
+        self,
+        *,
+        state: RetryState,
+        request: HttpRequest,
+        response: Optional[HttpResponse] = None,
+        error: Optional[Exception] = None,
+    ) -> bool:
+        return isinstance(error, aiohttp.ClientResponseError)
 
 
 class TestAsyncWebhook_HttpRetries(unittest.TestCase):
@@ -101,3 +120,45 @@ class TestAsyncWebhook_HttpRetries(unittest.TestCase):
         self.assertTrue(any(f"Sending a request - url: {redacted_url}," in line for line in cm.output))
         self.assertTrue(any(f"Going to retry the same request: POST {redacted_url}" in line for line in cm.output))
         self.assertFalse(any("remote_disconnected" in line for line in cm.output))
+
+    @async_test
+    async def test_logs_redact_the_url_path_on_ratelimited_retries(self):
+        logger = logging.getLogger("test-async-webhook-redact-url-ratelimited")
+        logger.setLevel(logging.DEBUG)
+        client = AsyncWebhookClient(
+            f"{self.thread.server_url}/ratelimited",
+            retry_handlers=[AsyncRateLimitErrorRetryHandler()],
+            logger=logger,
+        )
+        with self.assertLogs(logger, level=logging.DEBUG) as cm:
+            response = await client.send(text="hello!")
+
+        self.assertEqual(429, response.status_code)
+        redacted_url = f"{self.thread.server_url}/(redacted)"
+        retry_found = f"A retry handler found: AsyncRateLimitErrorRetryHandler for POST {redacted_url} - status: 429"
+        self.assertTrue(any(retry_found in line for line in cm.output))
+        self.assertTrue(any(f"Going to retry the same request: POST {redacted_url}" in line for line in cm.output))
+        self.assertFalse(any("/ratelimited" in line for line in cm.output))
+
+    @async_test
+    async def test_logs_redact_the_url_path_in_errors(self):
+        logger = logging.getLogger("test-async-webhook-redact-url-errors")
+        logger.setLevel(logging.DEBUG)
+        session = aiohttp.ClientSession(raise_for_status=True)
+        try:
+            client = AsyncWebhookClient(
+                f"{self.thread.server_url}/error",
+                session=session,
+                retry_handlers=[RetryOnceOnResponseError()],
+                logger=logger,
+            )
+            with self.assertLogs(logger, level=logging.DEBUG) as cm:
+                with self.assertRaises(aiohttp.ClientResponseError):
+                    await client.send(text="hello!")
+        finally:
+            await session.close()
+
+        redacted_url = f"{self.thread.server_url}/(redacted)"
+        retry_found = f"A retry handler found: RetryOnceOnResponseError for POST {redacted_url} - 500"
+        self.assertTrue(any(retry_found in line for line in cm.output))
+        self.assertFalse(any("/error" in line for line in cm.output))

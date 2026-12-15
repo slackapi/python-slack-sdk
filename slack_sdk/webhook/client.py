@@ -15,6 +15,7 @@ from .internal_utils import (
     _build_request_headers,
     _debug_log_response,
     _redact_url_for_logging,
+    _redact_url_in_text,
     get_user_agent,
 )
 from .webhook_response import WebhookResponse
@@ -188,6 +189,7 @@ class WebhookClient:
                 _debug_log_response(self.logger, resp)
 
                 # Try to find a retry handler for this error
+                error_for_logging = _redact_url_in_text(str(e), self.url)
                 retry_request = RetryHttpRequest.from_urllib_http_request(req)
                 retry_response = RetryHttpResponse(
                     status_code=e.code,
@@ -203,7 +205,8 @@ class WebhookClient:
                     ):
                         if self.logger.isEnabledFor(logging.DEBUG):
                             self.logger.debug(
-                                f"A retry handler found: {type(handler).__name__} for {req.method} {url_for_logging} - {e}"
+                                f"A retry handler found: {type(handler).__name__} "
+                                f"for {req.method} {url_for_logging} - {error_for_logging}"
                             )
                         handler.prepare_for_next_attempt(
                             state=retry_state,
@@ -219,7 +222,8 @@ class WebhookClient:
 
             except Exception as err:
                 last_error = err
-                self.logger.error(f"Failed to send a request to Slack API server: {err}")
+                error_for_logging = _redact_url_in_text(str(err), self.url)
+                self.logger.error(f"Failed to send a request to Slack API server: {error_for_logging}")
 
                 # Try to find a retry handler for this error
                 retry_request = RetryHttpRequest.from_urllib_http_request(req)
@@ -232,7 +236,8 @@ class WebhookClient:
                     ):
                         if self.logger.isEnabledFor(logging.DEBUG):
                             self.logger.debug(
-                                f"A retry handler found: {type(handler).__name__} for {req.method} {url_for_logging} - {err}"
+                                f"A retry handler found: {type(handler).__name__} "
+                                f"for {req.method} {url_for_logging} - {error_for_logging}"
                             )
                         handler.prepare_for_next_attempt(
                             state=retry_state,
