@@ -211,6 +211,74 @@ class AsyncWebClient(AsyncBaseClient):
             kwargs.update({"metadata_only": metadata_only})
         return await self.api_call("admin.analytics.getFile", params=kwargs)
 
+    async def admin_analytics_slackbot_skills(
+        self,
+        *,
+        date: Optional[str] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Retrieve per-user Slackbot skill usage for an Enterprise organization on a single date.
+
+        Retrieve per-user Slackbot skill usage for an Enterprise organization on a single date, returned as paginated
+        JSON.
+
+        https://docs.slack.dev/reference/methods/admin.analytics.slackbot.skills
+
+        Args:
+            date: The date to retrieve the analytics data for, expressed as `YYYY-MM-DD` in UTC. If not provided, defaults
+              to the latest date with available data. The response's `available_date_range` gives the earliest and latest
+              dates you can request.
+            cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor`
+              attribute returned by a previous request's `response_metadata`. Default value fetches the first "page"
+              of the collection.
+            limit: Maximum number of skill entries to return per page, counted across all rows. Defaults to 500. Max
+              allowed is 1000.
+        """
+        kwargs.update(
+            {
+                "date": date,
+                "cursor": cursor,
+                "limit": limit,
+            }
+        )
+        return await self.api_call("admin.analytics.slackbot.skills", http_verb="GET", params=kwargs)
+
+    async def admin_analytics_slackbot_tools(
+        self,
+        *,
+        date: Optional[str] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Retrieve per-user Slackbot tool usage for an Enterprise organization on a single date.
+
+        Retrieve per-user Slackbot tool usage for an Enterprise organization on a single date, returned as paginated
+        JSON.
+
+        https://docs.slack.dev/reference/methods/admin.analytics.slackbot.tools
+
+        Args:
+            date: The date to retrieve the analytics data for, expressed as `YYYY-MM-DD` in UTC. If not provided, defaults
+              to the latest date with available data. The response's `available_date_range` gives the earliest and latest
+              dates you can request.
+            cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor`
+              attribute returned by a previous request's `response_metadata`. Default value fetches the first "page"
+              of the collection.
+            limit: Maximum number of tool entries to return per page, counted across all rows. Defaults to 500. Max
+              allowed is 1000.
+        """
+        kwargs.update(
+            {
+                "date": date,
+                "cursor": cursor,
+                "limit": limit,
+            }
+        )
+        return await self.api_call("admin.analytics.slackbot.tools", http_verb="GET", params=kwargs)
+
     async def admin_apps_approve(
         self,
         *,
