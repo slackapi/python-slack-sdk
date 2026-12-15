@@ -51,7 +51,6 @@ class TestWebClientCoverage(unittest.TestCase):
                 "apps.datastore.bulkGet",
                 "apps.datastore.bulkPut",
                 "apps.datastore.count",
-                "functions.distributions.permissions.add",
                 "functions.distributions.permissions.list",
                 "functions.distributions.permissions.remove",
                 "functions.distributions.permissions.set",
@@ -1039,6 +1038,11 @@ class TestWebClientCoverage(unittest.TestCase):
             elif method_name == "functions_completeError":
                 self.api_methods_to_call.remove(method(function_execution_id="Fn111", error="something wrong")["method"])
                 await async_method(function_execution_id="Fn111", error="something wrong")
+            elif method_name == "functions_distributions_permissions_add":
+                self.api_methods_to_call.remove(method(function_id="Fn12345", user_ids=["U1234", "U2345"])["method"])
+                method(function_callback_id="my_function", function_app_id="A12345", user_ids="U1234,U2345")
+                await async_method(function_id="Fn12345", user_ids=["U1234", "U2345"])
+                await async_method(function_callback_id="my_function", function_app_id="A12345", user_ids="U1234,U2345")
             elif method_name == "functions_workflows_steps_list":
                 self.api_methods_to_call.remove(method(function_id="Fn010N", workflow_id="WfABC123")["method"])
                 method(function_id="Fn010N", workflow_app_id="AABC123", workflow="#/workflows/my_workflow_callback_id")
