@@ -192,7 +192,12 @@ class AsyncWebhookClient:
                 response_body = ""
 
                 if self.logger.isEnabledFor(logging.DEBUG):
-                    self.logger.debug(f"Sending a request - url: {url_for_logging}, body: {str_body}, headers: {headers}")
+                    headers_for_logging = {
+                        k: "(redacted)" if k.lower() == "authorization" else v for k, v in headers.items()
+                    }
+                    self.logger.debug(
+                        f"Sending a request - url: {url_for_logging}, body: {str_body}, headers: {headers_for_logging}"
+                    )
 
                 try:
                     async with session.request("POST", self.url, **request_kwargs) as res:  # type: ignore[arg-type, union-attr] # noqa: E501

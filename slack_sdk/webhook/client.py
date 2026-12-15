@@ -147,7 +147,10 @@ class WebhookClient:
         url_for_logging = _redact_url_for_logging(self.url)
 
         if self.logger.isEnabledFor(logging.DEBUG):
-            self.logger.debug(f"Sending a request - url: {url_for_logging}, body: {raw_body}, headers: {headers}")
+            headers_for_logging = {k: "(redacted)" if k.lower() == "authorization" else v for k, v in headers.items()}
+            self.logger.debug(
+                f"Sending a request - url: {url_for_logging}, body: {raw_body}, headers: {headers_for_logging}"
+            )
 
         url = self.url
         # NOTE: Intentionally ignore the `http_verb` here
