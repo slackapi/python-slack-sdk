@@ -110,10 +110,11 @@ class TestWebClientLogger(unittest.TestCase):
             client.api_test()
             client.apps_connections_open(app_token="xoxb-redacted_secrets")
             client.rtm_connect()
+            client.rtm_start()
 
         response_logs = [line for line in cm.output if "Received the following response" in line]
-        self.assertEqual(len(response_logs), 4)
-        rotation_log, api_test_log, connections_open_log, rtm_connect_log = response_logs
+        self.assertEqual(len(response_logs), 5)
+        rotation_log, api_test_log, connections_open_log, rtm_connect_log, rtm_start_log = response_logs
         for secret in ["xoxe.xoxb-1-yyy", "xoxe-1-yyy", "xoxe.xoxp-1-xxx", "xoxe-1-xxx"]:
             self.assertNotIn(secret, rotation_log)
         self.assertIn('"token_type": "bot"', rotation_log)
@@ -136,3 +137,4 @@ class TestWebClientLogger(unittest.TestCase):
         self.assertIn("secret-ticket", api_test_log)
         self.assertNotIn("secret-ticket", connections_open_log)
         self.assertNotIn("secret-ticket", rtm_connect_log)
+        self.assertNotIn("secret-ticket", rtm_start_log)
