@@ -115,7 +115,6 @@ class SocketModeClient(BaseSocketModeClient):
 
         self.current_session = None
         self._current_session_thread: Optional[Tuple[WebSocketApp, Thread]] = None
-        self._current_session_thread_lock = Lock()
         self.current_session_runner = IntervalRunner(self._run_current_session, 0.5).start()
 
         self.current_app_monitor_started = False
@@ -196,7 +195,6 @@ class SocketModeClient(BaseSocketModeClient):
         if old_session is not None:
             old_session.close()
 
-        self._run_current_session()
         self.logger.info("A new session has been established")
 
     def disconnect(self) -> None:
@@ -240,17 +238,16 @@ class SocketModeClient(BaseSocketModeClient):
         A replaced session's thread can stay in run_forever for up to 10 seconds after it's closed,
         so each session gets a thread instead of sharing one that the next session waits on.
         """
-        with self._current_session_thread_lock:
-            session = self.current_session
-            if session is None or self.closed:
+        session = self.current_session
+        if session is None or self.closed:
+            return
+        if self._current_session_thread is not None:
+            running_session, running_thread = self._current_session_thread
+            if running_session is session and running_thread.is_alive():
                 return
-            if self._current_session_thread is not None:
-                running_session, running_thread = self._current_session_thread
-                if running_session is session and running_thread.is_alive():
-                    return
-            thread = Thread(target=self._run_session, args=(session,), daemon=True)
-            self._current_session_thread = (session, thread)
-            thread.start()
+        thread = Thread(target=self._run_session, args=(session,), daemon=True)
+        self._current_session_thread = (session, thread)
+        thread.start()
 
     def _run_session(self, session: WebSocketApp):
         try:
