@@ -5512,6 +5512,64 @@ class AsyncWebClient(AsyncBaseClient):
         kwargs.update({"function_execution_id": function_execution_id, "error": error})
         return await self.api_call("functions.completeError", params=kwargs)
 
+    async def functions_workflows_steps_list(
+        self,
+        *,
+        function_id: str,
+        workflow_id: Optional[str] = None,
+        workflow: Optional[str] = None,
+        workflow_app_id: Optional[str] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """List the steps of a specific function of a workflow's versions.
+
+        https://docs.slack.dev/reference/methods/functions.workflows.steps.list
+
+        Args:
+            function_id: The ID of the function to query
+            workflow_id: The workflow ID, starts with Wf*
+            workflow: The workflow encoded ID or workflow reference
+            workflow_app_id: The app tied to the workflow reference.
+        """
+        kwargs.update(
+            {
+                "function_id": function_id,
+                "workflow_id": workflow_id,
+                "workflow": workflow,
+                "workflow_app_id": workflow_app_id,
+            }
+        )
+        return await self.api_call("functions.workflows.steps.list", params=kwargs)
+
+    async def functions_workflows_steps_responses_export(
+        self,
+        *,
+        step_id: str,
+        workflow_id: Optional[str] = None,
+        workflow: Optional[str] = None,
+        workflow_app_id: Optional[str] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Download form responses of a workflow.
+
+        https://docs.slack.dev/reference/methods/functions.workflows.steps.responses.export
+
+        Args:
+            step_id: The ID of the OpenForm step to export.
+            workflow_id: The workflow ID, starts with Wf*
+            workflow: The workflow encoded ID or workflow reference
+            workflow_app_id: The app tied to the workflow reference.
+        """
+        kwargs.update(
+            {
+                "step_id": step_id,
+                "workflow_id": workflow_id,
+                "workflow": workflow,
+                "workflow_app_id": workflow_app_id,
+            }
+        )
+        return await self.api_call("functions.workflows.steps.responses.export", params=kwargs)
+
     # --------------------------
     # Deprecated: groups.*
     # You can use conversations.* APIs instead.
