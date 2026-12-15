@@ -5638,6 +5638,38 @@ class AsyncWebClient(AsyncBaseClient):
         )
         return await self.api_call("functions.distributions.permissions.list", params=kwargs)
 
+    async def functions_distributions_permissions_remove(
+        self,
+        *,
+        function_id: Optional[str] = None,
+        function_callback_id: Optional[str] = None,
+        function_app_id: Optional[str] = None,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Revoke user access to a custom slack function if permission_type set to named_entities.
+
+        https://docs.slack.dev/reference/methods/functions.distributions.permissions.remove
+
+        Args:
+            function_id: The encoded ID of the function
+            function_callback_id: The callback ID defined in the function's definition file
+            function_app_id: The encoded ID of the app.
+            user_ids: List of encoded user IDs
+        """
+        kwargs.update(
+            {
+                "function_id": function_id,
+                "function_callback_id": function_callback_id,
+                "function_app_id": function_app_id,
+            }
+        )
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        return await self.api_call("functions.distributions.permissions.remove", params=kwargs)
+
     async def functions_workflows_steps_list(
         self,
         *,
