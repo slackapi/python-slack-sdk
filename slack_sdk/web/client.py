@@ -5502,6 +5502,35 @@ class WebClient(BaseClient):
         kwargs.update({"function_execution_id": function_execution_id, "error": error})
         return self.api_call("functions.completeError", params=kwargs)
 
+    def functions_workflows_steps_list(
+        self,
+        *,
+        function_id: str,
+        workflow_id: Optional[str] = None,
+        workflow: Optional[str] = None,
+        workflow_app_id: Optional[str] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """List the steps of a specific function of a workflow's versions.
+
+        https://docs.slack.dev/reference/methods/functions.workflows.steps.list
+
+        Args:
+            function_id: The ID of the function to query
+            workflow_id: The workflow ID, starts with Wf*
+            workflow: The workflow encoded ID or workflow reference
+            workflow_app_id: The app tied to the workflow reference.
+        """
+        kwargs.update(
+            {
+                "function_id": function_id,
+                "workflow_id": workflow_id,
+                "workflow": workflow,
+                "workflow_app_id": workflow_app_id,
+            }
+        )
+        return self.api_call("functions.workflows.steps.list", params=kwargs)
+
     # --------------------------
     # Deprecated: groups.*
     # You can use conversations.* APIs instead.
