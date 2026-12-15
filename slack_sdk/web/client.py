@@ -8250,6 +8250,149 @@ class WebClient(BaseClient):
         # NOTE: Intentionally using json for the "error" parameter
         return self.api_call("workflows.stepFailed", json=kwargs)
 
+    def workflows_triggers_permissions_add(
+        self,
+        *,
+        trigger_id: str,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        channel_ids: Optional[Union[str, Sequence[str]]] = None,
+        team_ids: Optional[Union[str, Sequence[str]]] = None,
+        org_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """Allows users to run a trigger that has its permission type set to named_entities.
+
+        https://docs.slack.dev/reference/methods/workflows.triggers.permissions.add
+
+        Args:
+            trigger_id: Encoded ID of the trigger
+            user_ids: List of encoded user IDs
+            channel_ids: List of encoded channel IDs
+            team_ids: List of encoded workspace IDs
+            org_ids: List of encoded organization IDs
+        """
+        kwargs.update({"trigger_id": trigger_id})
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        if isinstance(team_ids, (list, tuple)):
+            kwargs.update({"team_ids": ",".join(team_ids)})
+        else:
+            kwargs.update({"team_ids": team_ids})
+        if isinstance(org_ids, (list, tuple)):
+            kwargs.update({"org_ids": ",".join(org_ids)})
+        else:
+            kwargs.update({"org_ids": org_ids})
+        return self.api_call("workflows.triggers.permissions.add", params=kwargs)
+
+    def workflows_triggers_permissions_list(
+        self,
+        *,
+        trigger_id: str,
+        **kwargs,
+    ) -> SlackResponse:
+        """Returns the permission type of a trigger and if applicable, includes the entities that have been granted access.
+
+        https://docs.slack.dev/reference/methods/workflows.triggers.permissions.list
+
+        Args:
+            trigger_id: Encoded ID of the trigger
+        """
+        kwargs.update({"trigger_id": trigger_id})
+        return self.api_call("workflows.triggers.permissions.list", params=kwargs)
+
+    def workflows_triggers_permissions_remove(
+        self,
+        *,
+        trigger_id: str,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        channel_ids: Optional[Union[str, Sequence[str]]] = None,
+        team_ids: Optional[Union[str, Sequence[str]]] = None,
+        org_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """Revoke an entity's access to a trigger that has its permission type set to named_entities.
+
+        https://docs.slack.dev/reference/methods/workflows.triggers.permissions.remove
+
+        Args:
+            trigger_id: Encoded ID of the trigger
+            user_ids: List of encoded user IDs
+            channel_ids: List of encoded channel IDs
+            team_ids: List of encoded workspace IDs
+            org_ids: List of encoded organization IDs
+        """
+        kwargs.update({"trigger_id": trigger_id})
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        if isinstance(team_ids, (list, tuple)):
+            kwargs.update({"team_ids": ",".join(team_ids)})
+        else:
+            kwargs.update({"team_ids": team_ids})
+        if isinstance(org_ids, (list, tuple)):
+            kwargs.update({"org_ids": ",".join(org_ids)})
+        else:
+            kwargs.update({"org_ids": org_ids})
+        return self.api_call("workflows.triggers.permissions.remove", params=kwargs)
+
+    def workflows_triggers_permissions_set(
+        self,
+        *,
+        trigger_id: str,
+        permission_type: str,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        channel_ids: Optional[Union[str, Sequence[str]]] = None,
+        team_ids: Optional[Union[str, Sequence[str]]] = None,
+        org_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """Set the permission type for who can run a trigger.
+
+        https://docs.slack.dev/reference/methods/workflows.triggers.permissions.set
+
+        Args:
+            trigger_id: Encoded ID of the trigger
+            permission_type: The type of permission that defines who can run a trigger
+            user_ids: List of encoded user IDs
+            channel_ids: List of encoded channel IDs
+            team_ids: List of encoded workspace IDs
+            org_ids: List of encoded organization IDs
+        """
+        kwargs.update(
+            {
+                "trigger_id": trigger_id,
+                "permission_type": permission_type,
+            }
+        )
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        if isinstance(team_ids, (list, tuple)):
+            kwargs.update({"team_ids": ",".join(team_ids)})
+        else:
+            kwargs.update({"team_ids": team_ids})
+        if isinstance(org_ids, (list, tuple)):
+            kwargs.update({"org_ids": ",".join(org_ids)})
+        else:
+            kwargs.update({"org_ids": org_ids})
+        return self.api_call("workflows.triggers.permissions.set", params=kwargs)
+
     def workflows_updateStep(
         self,
         *,
