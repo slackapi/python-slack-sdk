@@ -1,3 +1,4 @@
+import logging
 import unittest
 from logging import Logger
 
@@ -204,6 +205,24 @@ class TestAsyncWebhook(unittest.TestCase):
         client = AsyncWebhookClient(url=self.thread.server_url, logger=logger)
         await client.send_dict({"text": "hi!"})
         self.assertTrue(logger.called)
+
+    @async_test
+    async def test_logs_redact_the_authorization_header(self):
+        logger = logging.getLogger("test-async-webhook-redact-authorization")
+        logger.setLevel(logging.DEBUG)
+        client = AsyncWebhookClient(
+            url=self.thread.server_url,
+            default_headers={"Authorization": "Bearer secret-token"},
+            logger=logger,
+        )
+        with self.assertLogs(logger, level=logging.DEBUG) as cm:
+            resp = await client.send(text="hello!", headers={"X-Request-Id": "req-123"})
+        self.assertEqual("ok", resp.body)
+
+        sending_line = next(line for line in cm.output if "Sending a request" in line)
+        self.assertIn("'Authorization': '(redacted)'", sending_line)
+        self.assertIn("'X-Request-Id': 'req-123'", sending_line)
+        self.assertFalse(any("secret-token" in line for line in cm.output))
 
 
 class CustomLogger(Logger):
