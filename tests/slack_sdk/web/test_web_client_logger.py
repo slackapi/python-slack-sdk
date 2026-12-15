@@ -91,3 +91,50 @@ class TestWebClientLogger(unittest.TestCase):
         self.assertIn("'refresh_token': '(redacted)'", log_line)
         self.assertIn("'assertion': '(redacted)'", log_line)
         self.assertIn("'code_verifier': '(redacted)'", log_line)
+
+    def test_debug_logs_redact_secrets_in_responses(self):
+        debug_logger = logging.getLogger("test-debug-redact-response-sync")
+        debug_logger.setLevel(logging.DEBUG)
+        client = WebClient(
+            base_url=self.thread.server_url,
+            token="xoxb-redacted_secrets",
+            logger=debug_logger,
+        )
+        with self.assertLogs(debug_logger, level=logging.DEBUG) as cm:
+            client.oauth_v2_access(
+                client_id="111.222",
+                client_secret="token_rotation_secret",
+                grant_type="refresh_token",
+                refresh_token="xoxe-1-zzz",
+            )
+            client.api_test()
+            client.apps_connections_open(app_token="xoxb-redacted_secrets")
+            client.rtm_connect()
+            client.rtm_start()
+
+        response_logs = [line for line in cm.output if "Received the following response" in line]
+        self.assertEqual(len(response_logs), 5)
+        rotation_log, api_test_log, connections_open_log, rtm_connect_log, rtm_start_log = response_logs
+        for secret in ["xoxe.xoxb-1-yyy", "xoxe-1-yyy", "xoxe.xoxp-1-xxx", "xoxe-1-xxx"]:
+            self.assertNotIn(secret, rotation_log)
+        self.assertIn('"token_type": "bot"', rotation_log)
+        self.assertIn("UB111", rotation_log)
+        for secret in [
+            "secret-webhook-path",
+            "secret-client-secret",
+            "secret-verification-token",
+            "secret-signing-secret",
+            "secret-trigger-webhook",
+            "secret-listed-trigger-webhook",
+        ]:
+            self.assertNotIn(secret, api_test_log)
+            self.assertNotIn(secret, connections_open_log)
+        self.assertIn("111.222", api_test_log)
+        self.assertIn("#général", api_test_log)
+        self.assertIn("https://example.slack.com/services/B111", api_test_log)
+        self.assertIn("Ft111", api_test_log)
+        self.assertIn("Ft222", api_test_log)
+        self.assertIn("secret-ticket", api_test_log)
+        self.assertNotIn("secret-ticket", connections_open_log)
+        self.assertNotIn("secret-ticket", rtm_connect_log)
+        self.assertNotIn("secret-ticket", rtm_start_log)
