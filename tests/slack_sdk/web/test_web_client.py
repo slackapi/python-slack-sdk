@@ -127,6 +127,29 @@ class TestWebClient(unittest.TestCase):
         response = self.client.admin_analytics_channels_metadata(team_id="T123", privacy="all", query="launch", limit=100)
         self.assertEqual({"team_id": "T123", "privacy": "all", "query": "launch", "limit": 100}, response.req_args["params"])
 
+    def test_admin_apps_approve_scopes(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.admin_apps_approve(app_id="A123")
+        self.assertEqual({"app_id": "A123"}, response.req_args["params"])
+        for bot_scopes, user_scopes in [
+            (["emoji:read", "pins:read"], ["users:read"]),
+            ("emoji:read,pins:read", "users:read"),
+        ]:
+            response = self.client.admin_apps_approve(app_id="A123", bot_scopes=bot_scopes, user_scopes=user_scopes)
+            self.assertEqual(
+                {"app_id": "A123", "bot_scopes": "emoji:read,pins:read", "user_scopes": "users:read"},
+                response.req_args["params"],
+            )
+
+    def test_admin_apps_config_lookup_rich_link_preview_types(self):
+        self.client.token = "xoxb-coverage"
+        for rich_link_preview_types in [["limited_details", "no_preview"], "limited_details,no_preview"]:
+            response = self.client.admin_apps_config_lookup(app_ids="A123", rich_link_preview_types=rich_link_preview_types)
+            self.assertEqual(
+                {"app_ids": "A123", "rich_link_preview_types": "limited_details,no_preview"},
+                response.req_args["params"],
+            )
+
     def test_apps_auth_external_delete(self):
         self.client.token = "xoxb-coverage"
         response = self.client.apps_auth_external_delete(
