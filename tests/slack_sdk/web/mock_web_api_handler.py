@@ -222,7 +222,7 @@ class MockHandler(SimpleHTTPRequestHandler):
                                     if "slack_id" not in u and "external_id" not in u:
                                         raise Exception(f"User ({u}) is invalid value")
                     else:
-                        ids = ["channels", "users", "channel_ids"]
+                        ids = ["channels", "users", "channel_ids", "trigger_type_ids"]
                         if request_body:
                             for k, v in request_body.items():
                                 if k in ids:
