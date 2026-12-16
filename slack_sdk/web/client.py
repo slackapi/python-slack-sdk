@@ -3986,7 +3986,7 @@ class WebClient(BaseClient):
         username: Optional[str] = None,
         parse: Optional[str] = None,
         markdown_text: Optional[str] = None,
-        metadata: Optional[Union[Dict, EventAndEntityMetadata]] = None,
+        metadata: Optional[Union[Dict, Metadata, EventAndEntityMetadata]] = None,
         **kwargs,
     ) -> SlackResponse:
         """Sends an ephemeral message to a user in a channel.
