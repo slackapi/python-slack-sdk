@@ -325,6 +325,9 @@ class LegacyWebClient(LegacyBaseClient):
         request_id: Optional[str] = None,
         enterprise_id: Optional[str] = None,
         team_id: Optional[str] = None,
+        allow_child_auto_install: Optional[bool] = None,
+        bot_scopes: Optional[Union[str, Sequence[str]]] = None,
+        user_scopes: Optional[Union[str, Sequence[str]]] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """Approve an app for installation on a workspace.
@@ -345,8 +348,17 @@ class LegacyWebClient(LegacyBaseClient):
             {
                 "enterprise_id": enterprise_id,
                 "team_id": team_id,
+                "allow_child_auto_install": allow_child_auto_install,
             }
         )
+        if isinstance(bot_scopes, (list, tuple)):
+            kwargs.update({"bot_scopes": ",".join(bot_scopes)})
+        else:
+            kwargs.update({"bot_scopes": bot_scopes})
+        if isinstance(user_scopes, (list, tuple)):
+            kwargs.update({"user_scopes": ",".join(user_scopes)})
+        else:
+            kwargs.update({"user_scopes": user_scopes})
         return self.api_call("admin.apps.approve", params=kwargs)
 
     def admin_apps_approved_list(
@@ -356,6 +368,7 @@ class LegacyWebClient(LegacyBaseClient):
         limit: Optional[int] = None,
         enterprise_id: Optional[str] = None,
         team_id: Optional[str] = None,
+        certified: Optional[bool] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """List approved apps for an org or workspace.
@@ -368,6 +381,7 @@ class LegacyWebClient(LegacyBaseClient):
                 "limit": limit,
                 "enterprise_id": enterprise_id,
                 "team_id": team_id,
+                "certified": certified,
             }
         )
         return self.api_call("admin.apps.approved.list", http_verb="GET", params=kwargs)
@@ -420,6 +434,8 @@ class LegacyWebClient(LegacyBaseClient):
         cursor: Optional[str] = None,
         limit: Optional[int] = None,
         team_id: Optional[str] = None,
+        certified: Optional[bool] = None,
+        enterprise_id: Optional[str] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """List app requests for a team/workspace.
@@ -431,6 +447,8 @@ class LegacyWebClient(LegacyBaseClient):
                 "cursor": cursor,
                 "limit": limit,
                 "team_id": team_id,
+                "certified": certified,
+                "enterprise_id": enterprise_id,
             }
         )
         return self.api_call("admin.apps.requests.list", http_verb="GET", params=kwargs)
@@ -473,6 +491,7 @@ class LegacyWebClient(LegacyBaseClient):
         limit: Optional[int] = None,
         enterprise_id: Optional[str] = None,
         team_id: Optional[str] = None,
+        certified: Optional[bool] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """List restricted apps for an org or workspace.
@@ -485,6 +504,7 @@ class LegacyWebClient(LegacyBaseClient):
                 "limit": limit,
                 "enterprise_id": enterprise_id,
                 "team_id": team_id,
+                "certified": certified,
             }
         )
         return self.api_call("admin.apps.restricted.list", http_verb="GET", params=kwargs)
@@ -557,6 +577,7 @@ class LegacyWebClient(LegacyBaseClient):
         self,
         *,
         app_ids: Union[str, Sequence[str]],
+        rich_link_preview_types: Optional[Union[str, Sequence[str]]] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """Look up the app config for connectors by their IDs.
@@ -567,6 +588,10 @@ class LegacyWebClient(LegacyBaseClient):
             kwargs.update({"app_ids": ",".join(app_ids)})
         else:
             kwargs.update({"app_ids": app_ids})
+        if isinstance(rich_link_preview_types, (list, tuple)):
+            kwargs.update({"rich_link_preview_types": ",".join(rich_link_preview_types)})
+        else:
+            kwargs.update({"rich_link_preview_types": rich_link_preview_types})
         return self.api_call("admin.apps.config.lookup", params=kwargs)
 
     def admin_apps_config_set(
@@ -575,6 +600,7 @@ class LegacyWebClient(LegacyBaseClient):
         app_id: str,
         domain_restrictions: Optional[Dict[str, Any]] = None,
         workflow_auth_strategy: Optional[str] = None,
+        rich_link_preview_type: Optional[str] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """Set the app config for a connector.
@@ -585,6 +611,7 @@ class LegacyWebClient(LegacyBaseClient):
             {
                 "app_id": app_id,
                 "workflow_auth_strategy": workflow_auth_strategy,
+                "rich_link_preview_type": rich_link_preview_type,
             }
         )
         if domain_restrictions is not None:
@@ -796,6 +823,41 @@ class LegacyWebClient(LegacyBaseClient):
         else:
             kwargs.update({"channel_ids": channel_ids})
         return self.api_call("admin.apps.permissions.set", params=kwargs)
+
+    def admin_audit_anomaly_allow_getItem(
+        self,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """API to allow Enterprise org admins to read the allow list of IP blocks and ASNs from the enterprise configuration.
+
+        https://docs.slack.dev/reference/methods/admin.audit.anomaly.allow.getItem
+        """
+        return self.api_call("admin.audit.anomaly.allow.getItem", params=kwargs)
+
+    def admin_audit_anomaly_allow_updateItem(
+        self,
+        *,
+        trusted_cidr: Optional[Union[str, Sequence[str]]] = None,
+        trusted_asns: Optional[Union[str, Sequence[int]]] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """API to allow Enterprise org admins to write/overwrite the allow list of IP blocks and ASNs from the enterprise configuration.
+
+        https://docs.slack.dev/reference/methods/admin.audit.anomaly.allow.updateItem
+
+        Args:
+            trusted_cidr: allow list of IPv4 addresses using cidr notation in the Enterprise organization configuration
+            trusted_asns: allow list of Autonomous System Numbers (ASN) in the Enterprise organization configuration
+        """  # noqa: E501
+        if isinstance(trusted_cidr, (list, tuple)):
+            kwargs.update({"trusted_cidr": json.dumps(trusted_cidr)})
+        else:
+            kwargs.update({"trusted_cidr": trusted_cidr})
+        if isinstance(trusted_asns, (list, tuple)):
+            kwargs.update({"trusted_asns": json.dumps(trusted_asns)})
+        else:
+            kwargs.update({"trusted_asns": trusted_asns})
+        return self.api_call("admin.audit.anomaly.allow.updateItem", params=kwargs)
 
     def admin_auth_policy_getEntities(
         self,
@@ -1051,6 +1113,28 @@ class LegacyWebClient(LegacyBaseClient):
             kwargs.update({"user_ids": user_ids})
         # NOTE: the endpoint is unable to handle Content-Type: application/json as of Sep 3, 2020.
         return self.api_call("admin.conversations.invite", params=kwargs)
+
+    def admin_conversations_kick(
+        self,
+        *,
+        channel_id: str,
+        user_ids: Union[str, Sequence[str]],
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Remove multiple users from a conversation. Admin version of conversations.kick with support for bulk user removal.
+
+        https://docs.slack.dev/reference/methods/admin.conversations.kick
+
+        Args:
+            channel_id: ID of conversation to remove users from.
+            user_ids: The users to remove from the channel.
+        """
+        kwargs.update({"channel_id": channel_id})
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        return self.api_call("admin.conversations.kick", params=kwargs)
 
     def admin_conversations_archive(
         self,
@@ -1476,6 +1560,28 @@ class LegacyWebClient(LegacyBaseClient):
             }
         )
         return self.api_call("admin.conversations.bulkMove", params=kwargs)
+
+    def admin_conversations_bulkSetExcludeFromSlackAi(
+        self,
+        *,
+        channel_ids: Union[str, Sequence[str]],
+        exclude: bool,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Exclude channels from Slack AI in bulk.
+
+        https://docs.slack.dev/reference/methods/admin.conversations.bulkSetExcludeFromSlackAi
+
+        Args:
+            channel_ids: An array of channel IDs to exclude from Slack AI.
+            exclude: Whether the channels should be excluded from Slack AI.
+        """
+        kwargs.update({"exclude": exclude})
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        return self.api_call("admin.conversations.bulkSetExcludeFromSlackAi", http_verb="GET", params=kwargs)
 
     def admin_conversations_bulkSetProperties(
         self,
@@ -2267,6 +2373,78 @@ class LegacyWebClient(LegacyBaseClient):
             kwargs.update({"team_ids": team_ids})
         return self.api_call("admin.usergroups.addTeams", params=kwargs)
 
+    def admin_usergroups_addUsers(
+        self,
+        *,
+        id: str,
+        users: Union[str, Sequence[str]],
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Add members to an existing organizational usergroup.
+
+        This method is only available to Enterprise Grid organizations and to Enterprise+ workspaces with Admin API access.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.addUsers
+
+        Args:
+            id: ID of the usergroup to add users to
+            users: The encoded user IDs to add to the usergroup, provided as a JSON array or a comma-separated string.
+        """
+        kwargs.update({"id": id})
+        if isinstance(users, (list, tuple)):
+            kwargs.update({"users": ",".join(users)})
+        else:
+            kwargs.update({"users": users})
+        return self.api_call("admin.usergroups.addUsers", params=kwargs)
+
+    def admin_usergroups_create(
+        self,
+        *,
+        name: str,
+        handle: Optional[str] = None,
+        purpose: Optional[str] = None,
+        is_visible: Optional[bool] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Create a new organizational usergroup.
+
+        This method is only available to Enterprise Grid organizations and to Enterprise+ workspaces with Admin API access.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.create
+
+        Args:
+            name: Unique name for the usergroup
+            handle: Optional handle used to mention the usergroup in channel, must be unique
+            purpose: Optional purpose that describes what the usergroup is about
+            is_visible: Configure whether or not this usergroup should be visible in the client. On an Enterprise+
+              workspace usergroups are always visible, so `false` is rejected with `restricted_action`.
+        """
+        kwargs.update(
+            {
+                "name": name,
+                "handle": handle,
+                "purpose": purpose,
+                "is_visible": is_visible,
+            }
+        )
+        return self.api_call("admin.usergroups.create", params=kwargs)
+
+    def admin_usergroups_fetch(
+        self,
+        *,
+        id: str,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Fetch an organizational usergroup.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.fetch
+
+        Args:
+            id: ID of the usergroup to fetch
+        """
+        kwargs.update({"id": id})
+        return self.api_call("admin.usergroups.fetch", params=kwargs)
+
     def admin_usergroups_listChannels(
         self,
         *,
@@ -2305,6 +2483,109 @@ class LegacyWebClient(LegacyBaseClient):
         else:
             kwargs.update({"channel_ids": channel_ids})
         return self.api_call("admin.usergroups.removeChannels", params=kwargs)
+
+    def admin_usergroups_removeTeams(
+        self,
+        *,
+        usergroup_id: str,
+        team_ids: Union[str, Sequence[str]],
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Remove one or more default workspaces from an organization-wide IDP Group or Admin Group.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.removeTeams
+
+        Args:
+            usergroup_id: An encoded usergroup (IDP Group) ID.
+            team_ids: A comma separated list of encoded team (workspace) IDs. Each workspace _MUST_ belong to the
+              organization associated with the token.
+        """
+        kwargs.update({"usergroup_id": usergroup_id})
+        if isinstance(team_ids, (list, tuple)):
+            kwargs.update({"team_ids": ",".join(team_ids)})
+        else:
+            kwargs.update({"team_ids": team_ids})
+        return self.api_call("admin.usergroups.removeTeams", params=kwargs)
+
+    def admin_usergroups_removeUsers(
+        self,
+        *,
+        id: str,
+        users: Union[str, Sequence[str]],
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Remove members from an existing organizational usergroup.
+
+        This method is only available to Enterprise Grid organizations and to Enterprise+ workspaces with Admin API access.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.removeUsers
+
+        Args:
+            id: ID of the usergroup to remove users from
+            users: The encoded user IDs to remove from the usergroup, provided as a JSON array or a comma-separated
+              string.
+        """
+        kwargs.update({"id": id})
+        if isinstance(users, (list, tuple)):
+            kwargs.update({"users": ",".join(users)})
+        else:
+            kwargs.update({"users": users})
+        return self.api_call("admin.usergroups.removeUsers", params=kwargs)
+
+    def admin_usergroups_update(
+        self,
+        *,
+        id: str,
+        name: Optional[str] = None,
+        handle: Optional[str] = None,
+        description: Optional[str] = None,
+        is_visible: Optional[bool] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Update one or more properties of an existing organizational usergroup.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.update
+
+        Args:
+            id: ID of the usergroup to update
+            name: The name of the group.
+            handle: The handle used for mentioning the group in a channel, must be unique.
+            description: The usergroup's purpose or description.
+            is_visible: Configure whether or not this usergroup should be visible in the client. On an Enterprise+
+              workspace usergroups are always visible, so `false` is rejected with `restricted_action`.
+        """
+        kwargs.update(
+            {
+                "id": id,
+                "name": name,
+                "handle": handle,
+                "description": description,
+                "is_visible": is_visible,
+            }
+        )
+        return self.api_call("admin.usergroups.update", params=kwargs)
+
+    def admin_usergroups_uploadUsers(
+        self,
+        *,
+        id: str,
+        file: Optional[Union[str, bytes, IOBase]] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Add members to an existing organizational usergroup in bulk via CSV upload.
+
+        This method is only available to Enterprise Grid organizations and to Enterprise+ workspaces with Admin API access.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.uploadUsers
+
+        Args:
+            id: ID of the usergroup to upload users to
+            file: Csv of users to upload in format member id, email
+        """
+        kwargs.update({"id": id})
+        if file is not None:
+            return self.api_call("admin.usergroups.uploadUsers", files={"file": file}, data=kwargs)
+        return self.api_call("admin.usergroups.uploadUsers", params=kwargs)
 
     def admin_users_assign(
         self,
@@ -6295,6 +6576,7 @@ class LegacyWebClient(LegacyBaseClient):
         grant_type: Optional[str] = None,
         # This field is required for token rotation
         refresh_token: Optional[str] = None,
+        assertion: Optional[str] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """Exchanges a temporary OAuth verifier code for an access token.
@@ -6309,6 +6591,7 @@ class LegacyWebClient(LegacyBaseClient):
             redirect_uri: This must match the originally submitted URI (if one was sent).
             grant_type: The `grant_type` param as described in the OAuth spec.
             refresh_token: The `refresh_token` param as described in the OAuth spec.
+            assertion: Identity assertion JWT authorization grant
         """
         if redirect_uri is not None:
             kwargs.update({"redirect_uri": redirect_uri})
@@ -6320,6 +6603,8 @@ class LegacyWebClient(LegacyBaseClient):
             kwargs.update({"grant_type": grant_type})
         if refresh_token is not None:
             kwargs.update({"refresh_token": refresh_token})
+        if assertion is not None:
+            kwargs.update({"assertion": assertion})
         if client_secret is None:
             kwargs.update({"client_id": client_id})
             return self.api_call("oauth.v2.access", data=kwargs)
@@ -6467,6 +6752,7 @@ class LegacyWebClient(LegacyBaseClient):
         redirect_uri: Optional[str] = None,
         grant_type: Optional[str] = None,
         refresh_token: Optional[str] = None,
+        code_verifier: Optional[str] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """Exchanges a temporary OAuth verifier code for an access token for Sign in with Slack.
@@ -6481,6 +6767,8 @@ class LegacyWebClient(LegacyBaseClient):
             kwargs.update({"grant_type": grant_type})
         if refresh_token is not None:
             kwargs.update({"refresh_token": refresh_token})
+        if code_verifier is not None:
+            kwargs.update({"code_verifier": code_verifier})
         return self.api_call(
             "openid.connect.token",
             data=kwargs,
