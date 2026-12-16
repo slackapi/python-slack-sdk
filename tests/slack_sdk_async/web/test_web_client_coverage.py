@@ -18,6 +18,8 @@ class TestWebClientCoverage(unittest.TestCase):
         "admin.analytics.channels.activity",
         "admin.analytics.channels.metadata",
         "admin.analytics.getFile",
+        "admin.analytics.messages.activity",
+        "admin.analytics.messages.metadata",
         "admin.analytics.slackbot.skills",
         "admin.analytics.slackbot.tools",
         "admin.apps.activities.list",
@@ -31,6 +33,10 @@ class TestWebClientCoverage(unittest.TestCase):
         "admin.apps.mcp.servers.list",
         "admin.apps.mcp.servers.permissions.list",
         "admin.apps.mcp.servers.permissions.set",
+        "admin.apps.permissions.add",
+        "admin.apps.permissions.list",
+        "admin.apps.permissions.remove",
+        "admin.apps.permissions.set",
         "admin.apps.requests.cancel",
         "admin.apps.requests.list",
         "admin.apps.restricted.list",
@@ -47,6 +53,7 @@ class TestWebClientCoverage(unittest.TestCase):
         "admin.conversations.bulkArchive",
         "admin.conversations.bulkDelete",
         "admin.conversations.bulkMove",
+        "admin.conversations.bulkSetExcludeFromSlackAi",
         "admin.conversations.bulkSetProperties",
         "admin.conversations.convertToPrivate",
         "admin.conversations.convertToPublic",
@@ -58,6 +65,7 @@ class TestWebClientCoverage(unittest.TestCase):
         "admin.conversations.getCustomRetention",
         "admin.conversations.getTeams",
         "admin.conversations.invite",
+        "admin.conversations.kick",
         "admin.conversations.linkObjects",
         "admin.conversations.lookup",
         "admin.conversations.removeCustomRetention",
@@ -429,9 +437,6 @@ class TestWebClientCoverage(unittest.TestCase):
                 "apps.datastore.count",
                 "admin.workflows.triggers.types.permissions.lookup",
                 "admin.workflows.triggers.types.permissions.set",
-                # TODO: admin.audit.anomaly.allow.* / The endpoints requires a "session" token
-                "admin.audit.anomaly.allow.getItem",
-                "admin.audit.anomaly.allow.updateItem",
                 "conversations.requestSharedInvite.list",  # TODO: add this method in follow up PR
             ]:
                 continue
@@ -454,6 +459,12 @@ class TestWebClientCoverage(unittest.TestCase):
             elif method_name == "admin_analytics_getFile":
                 self.api_methods_to_call.remove(method(date="2020-09-01", type="member")["method"])
                 await async_method(date="2020-09-01", type="member")
+            elif method_name == "admin_analytics_messages_activity":
+                self.api_methods_to_call.remove(method(channel="C0123456789")["method"])
+                await async_method(channel="C0123456789")
+            elif method_name == "admin_analytics_messages_metadata":
+                self.api_methods_to_call.remove(method(channel="C0123456789")["method"])
+                await async_method(channel="C0123456789")
             elif method_name == "admin_analytics_slackbot_skills":
                 self.api_methods_to_call.remove(method(date="2026-09-13", limit=100)["method"])
                 await async_method(date="2026-09-13", limit=100)
@@ -587,6 +598,106 @@ class TestWebClientCoverage(unittest.TestCase):
                     permission_type="named_entities",
                     user_ids=["U123", "U234"],
                 )
+            elif method_name == "admin_apps_permissions_add":
+                self.api_methods_to_call.remove(
+                    method(
+                        app_id="A0000000001",
+                        user_ids=["U00000001", "U00000002"],
+                        usergroup_ids=["S00000001", "S00000002"],
+                        channel_ids=["C00000001", "C00000002"],
+                    )["method"]
+                )
+                method(
+                    app_id="A0000000001",
+                    user_ids="U00000001,U00000002",
+                    usergroup_ids="S00000001,S00000002",
+                    channel_ids="C00000001,C00000002",
+                )
+                await async_method(
+                    app_id="A0000000001",
+                    user_ids=["U00000001", "U00000002"],
+                    usergroup_ids=["S00000001", "S00000002"],
+                    channel_ids=["C00000001", "C00000002"],
+                )
+                await async_method(
+                    app_id="A0000000001",
+                    user_ids="U00000001,U00000002",
+                    usergroup_ids="S00000001,S00000002",
+                    channel_ids="C00000001,C00000002",
+                )
+            elif method_name == "admin_apps_permissions_list":
+                self.api_methods_to_call.remove(method(app_id="A0000000001")["method"])
+                await async_method(app_id="A0000000001")
+            elif method_name == "admin_apps_permissions_remove":
+                self.api_methods_to_call.remove(
+                    method(
+                        app_id="A0000000001",
+                        user_ids=["U00000001", "U00000002"],
+                        usergroup_ids=["S00000001", "S00000002"],
+                        channel_ids=["C00000001", "C00000002"],
+                    )["method"]
+                )
+                method(
+                    app_id="A0000000001",
+                    user_ids="U00000001,U00000002",
+                    usergroup_ids="S00000001,S00000002",
+                    channel_ids="C00000001,C00000002",
+                )
+                await async_method(
+                    app_id="A0000000001",
+                    user_ids=["U00000001", "U00000002"],
+                    usergroup_ids=["S00000001", "S00000002"],
+                    channel_ids=["C00000001", "C00000002"],
+                )
+                await async_method(
+                    app_id="A0000000001",
+                    user_ids="U00000001,U00000002",
+                    usergroup_ids="S00000001,S00000002",
+                    channel_ids="C00000001,C00000002",
+                )
+            elif method_name == "admin_apps_permissions_set":
+                self.api_methods_to_call.remove(
+                    method(
+                        app_id="A0000000001",
+                        permission_type="named_entities",
+                        user_ids=["U00000001", "U00000002"],
+                        usergroup_ids=["S00000001", "S00000002"],
+                        channel_restriction_mode="specific_channels",
+                        channel_ids=["C00000001", "C00000002"],
+                    )["method"]
+                )
+                method(
+                    app_id="A0000000001",
+                    permission_type="named_entities",
+                    user_ids="U00000001,U00000002",
+                    usergroup_ids="S00000001,S00000002",
+                    channel_restriction_mode="specific_channels",
+                    channel_ids="C00000001,C00000002",
+                )
+                await async_method(
+                    app_id="A0000000001",
+                    permission_type="named_entities",
+                    user_ids=["U00000001", "U00000002"],
+                    usergroup_ids=["S00000001", "S00000002"],
+                    channel_restriction_mode="specific_channels",
+                    channel_ids=["C00000001", "C00000002"],
+                )
+                await async_method(
+                    app_id="A0000000001",
+                    permission_type="named_entities",
+                    user_ids="U00000001,U00000002",
+                    usergroup_ids="S00000001,S00000002",
+                    channel_restriction_mode="specific_channels",
+                    channel_ids="C00000001,C00000002",
+                )
+
+            elif method_name == "admin_audit_anomaly_allow_updateItem":
+                self.api_methods_to_call.remove(
+                    method(trusted_cidr=["8.8.8.8/24", "8.8.4.4/22"], trusted_asns=[34245, 8530])["method"]
+                )
+                method(trusted_cidr='["8.8.8.8/24","8.8.4.4/22"]', trusted_asns="[34245,8530]")
+                await async_method(trusted_cidr=["8.8.8.8/24", "8.8.4.4/22"], trusted_asns=[34245, 8530])
+                await async_method(trusted_cidr='["8.8.8.8/24","8.8.4.4/22"]', trusted_asns="[34245,8530]")
             elif method_name == "admin_auth_policy_getEntities":
                 self.api_methods_to_call.remove(method(policy_name="policyname")["method"])
                 await async_method(policy_name="policyname")
@@ -1988,6 +2099,11 @@ class TestWebClientCoverage(unittest.TestCase):
             elif method_name == "admin_conversations_invite":
                 self.api_methods_to_call.remove(method(channel_id="C123", user_ids=["U123", "U456"])["method"])
                 await async_method(channel_id="C123", user_ids=["U123", "U456"])
+            elif method_name == "admin_conversations_kick":
+                self.api_methods_to_call.remove(method(channel_id="C123", user_ids=["U123", "U456"])["method"])
+                method(channel_id="C123", user_ids="U123,U456")
+                await async_method(channel_id="C123", user_ids=["U123", "U456"])
+                await async_method(channel_id="C123", user_ids="U123,U456")
             elif method_name == "admin_conversations_archive":
                 self.api_methods_to_call.remove(method(channel_id="C123")["method"])
                 await async_method(channel_id="C123")
@@ -2047,6 +2163,11 @@ class TestWebClientCoverage(unittest.TestCase):
             elif method_name == WebClient.admin_conversations_bulkMove.__name__:
                 self.api_methods_to_call.remove(method(channel_ids=["C123", "C234"], target_team_id="T123")["method"])
                 await async_method(channel_ids=["C123", "C234"], target_team_id="T123")
+            elif method_name == "admin_conversations_bulkSetExcludeFromSlackAi":
+                self.api_methods_to_call.remove(method(channel_ids=["C123", "C234"], exclude=True)["method"])
+                method(channel_ids="C123,C234", exclude=False)
+                await async_method(channel_ids=["C123", "C234"], exclude=True)
+                await async_method(channel_ids="C123,C234", exclude=False)
             elif method_name == WebClient.admin_conversations_bulkSetProperties.__name__:
                 self.api_methods_to_call.remove(
                     method(channel_ids=["C123", "C234"], property={"restrict_guests": True})["method"]
