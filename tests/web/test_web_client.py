@@ -3,6 +3,7 @@ import io
 import re
 import socket
 import unittest
+from itertools import islice
 from unittest.mock import patch
 
 import slack.errors as err
@@ -88,6 +89,13 @@ class TestWebClient(unittest.TestCase):
         for page in self.client.users_list(limit=2):
             users = users + page["members"]
         self.assertTrue(len(users) == 2)
+
+    def test_json_requests_can_be_paginated(self):
+        self.client.token = "xoxb-users_list_pagination"
+        response = self.client.slackLists_items_list(list_id="F123", limit=2)
+        # Stop after three pages so that a repeated first page cannot loop forever
+        members = [page["members"] for page in islice(response, 3)]
+        self.assertEqual(members, [["Bob", "cat"], ["Kevin", "dog"]])
 
     def test_response_can_be_paginated_multiple_times_use_sync_aiohttp(self):
         loop = asyncio.new_event_loop()

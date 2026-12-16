@@ -141,12 +141,17 @@ class SlackResponse:
         if self._iteration == 1:
             return self
         if _next_cursor_is_present(self.data):
-            params = self.req_args.get("params", {})
-            if params is None:
-                params = {}
             next_cursor = self.data.get("response_metadata", {}).get("next_cursor") or self.data.get("next_cursor")
-            params.update({"cursor": next_cursor})
-            self.req_args.update({"params": params})
+            json_body = self.req_args.get("json")
+            if json_body:
+                # params are not sent along with a JSON body, so the cursor has to be part of the body
+                self.req_args.update({"json": {**json_body, "cursor": next_cursor}})
+            else:
+                params = self.req_args.get("params", {})
+                if params is None:
+                    params = {}
+                params.update({"cursor": next_cursor})
+                self.req_args.update({"params": params})
 
             # This method sends a request in a synchronous way
             response = self._client._request_for_pagination(api_url=self.api_url, req_args=self.req_args)
