@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import slack_sdk.errors as err
 from slack_sdk import WebClient
-from slack_sdk.models.blocks import DividerBlock
+from slack_sdk.models.blocks import DividerBlock, RichTextBlock
 from slack_sdk.models.metadata import Metadata
 from tests.slack_sdk.web.mock_web_api_handler import MockHandler
 from tests.mock_web_api_server import setup_mock_web_api_server, cleanup_mock_web_api_server
@@ -192,6 +192,18 @@ class TestWebClient(unittest.TestCase):
                 response.req_args["params"],
             )
 
+    def test_files_completeUploadExternal_blocks(self):
+        self.client.token = "xoxb-coverage"
+        files = [{"id": "F123", "title": "report.csv"}]
+        response = self.client.files_completeUploadExternal(files=files, channel_id="C123")
+        self.assertNotIn("blocks", response.req_args["params"])
+        blocks = [
+            {"type": "rich_text", "elements": [{"type": "rich_text_section", "elements": [{"type": "text", "text": "hi"}]}]}
+        ]
+        for value in [blocks, [RichTextBlock(**blocks[0])], json.dumps(blocks)]:
+            response = self.client.files_completeUploadExternal(files=files, channel_id="C123", blocks=value)
+            self.assertEqual(blocks, json.loads(response.req_args["params"]["blocks"]))
+
     def test_team_info_slackbot_availability(self):
         self.client.token = "xoxb-coverage"
         response = self.client.team_info(team="T123")
@@ -200,6 +212,23 @@ class TestWebClient(unittest.TestCase):
             response = self.client.team_info(team="T123", include_slackbot_availability=include)
             self.assertEqual(
                 {"team": "T123", "include_slackbot_availability": encoded},
+                response.req_args["params"],
+            )
+
+    def test_usergroups_additional_channels(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.usergroups_create(name="Marketing")
+        self.assertEqual({"name": "Marketing"}, response.req_args["params"])
+        for additional_channels in [["C123", "C234"], "C123,C234"]:
+            response = self.client.usergroups_create(name="Marketing", additional_channels=additional_channels)
+            self.assertEqual({"name": "Marketing", "additional_channels": "C123,C234"}, response.req_args["params"])
+            response = self.client.usergroups_update(usergroup="S123", additional_channels=additional_channels)
+            self.assertEqual({"usergroup": "S123", "additional_channels": "C123,C234"}, response.req_args["params"])
+            response = self.client.usergroups_users_update(
+                usergroup="S123", users="U123,U234", additional_channels=additional_channels
+            )
+            self.assertEqual(
+                {"usergroup": "S123", "users": "U123,U234", "additional_channels": "C123,C234"},
                 response.req_args["params"],
             )
 
