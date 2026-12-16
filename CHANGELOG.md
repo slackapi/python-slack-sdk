@@ -1,5 +1,46 @@
 # python-slack-sdk
 
+## 3.52.0
+
+### Minor Changes
+
+- fe14b89: Adds the [`admin.analytics.channels.activity`](https://docs.slack.dev/reference/methods/admin.analytics.channels.activity) method.
+- 9fc4c8b: Adds the [`admin.analytics.channels.metadata`](https://docs.slack.dev/reference/methods/admin.analytics.channels.metadata) method.
+- 01198e0: Adds the [`admin.analytics.slackbot.skills`](https://docs.slack.dev/reference/methods/admin.analytics.slackbot.skills) method.
+- 3a6aad3: Adds the [`admin.analytics.slackbot.tools`](https://docs.slack.dev/reference/methods/admin.analytics.slackbot.tools) method.
+- a333d4f: Adds the [`apps.collaborators.add`](https://docs.slack.dev/reference/methods/apps.collaborators.add) method.
+- d01e4a2: Adds the [`apps.collaborators.list`](https://docs.slack.dev/reference/methods/apps.collaborators.list) method.
+- b5a6e1a: Adds the [`apps.collaborators.remove`](https://docs.slack.dev/reference/methods/apps.collaborators.remove) method.
+- 66b1ff7: Adds the [`apps.connectManager`](https://docs.slack.dev/reference/methods/apps.connectManager) method.
+- 6ab998e: Adds the [`apps.disconnectManager`](https://docs.slack.dev/reference/methods/apps.disconnectManager) method.
+- e056da5: Adds the [`apps.managedInstall`](https://docs.slack.dev/reference/methods/apps.managedInstall) method.
+- 809080c: Adds the [`apps.managed.teamAccess.revoke`](https://docs.slack.dev/reference/methods/apps.managed.teamAccess.revoke) method.
+- b8cbd49: Adds the [`functions.distributions.permissions.add`](https://docs.slack.dev/reference/methods/functions.distributions.permissions.add) method.
+- b746914: Adds the [`functions.distributions.permissions.list`](https://docs.slack.dev/reference/methods/functions.distributions.permissions.list) method.
+- 0a7e78e: Adds the [`functions.distributions.permissions.remove`](https://docs.slack.dev/reference/methods/functions.distributions.permissions.remove) method.
+- 071fedc: Adds the [`functions.distributions.permissions.set`](https://docs.slack.dev/reference/methods/functions.distributions.permissions.set) method.
+- 870f8eb: Adds the [`functions.workflows.steps.list`](https://docs.slack.dev/reference/methods/functions.workflows.steps.list) method.
+- 9bfd59c: Adds the [`functions.workflows.steps.responses.export`](https://docs.slack.dev/reference/methods/functions.workflows.steps.responses.export) method.
+- 52b62b7: Adds the [`citation`](https://docs.slack.dev/reference/block-kit/block-elements/citation-element) rich text element as `RichTextElementParts.Citation`, with its `details` objects as `RichTextElementParts.CitationExternalDetails`, `CitationFileDetails`, `CitationMemoryDetails`, `CitationMessageDetails` and `CitationWebDetails`.
+- eb5b409: Adds the [`file`](https://docs.slack.dev/reference/block-kit/block-elements/file-element) rich text element as `RichTextElementParts.File`.
+- 66fdd28: Adds the [`list_record`](https://docs.slack.dev/reference/block-kit/block-elements/list-record-element) rich text element as `RichTextElementParts.ListRecord`.
+- c7e8afe: Adds the `highlight`, `client_highlight` and `unlink` style keys to `RichTextElementParts.TextStyle`, for rich text elements such as the [`text`](https://docs.slack.dev/reference/block-kit/block-elements/text-element) element.
+- ab87549: Adds the [`salesforce_data_field`](https://docs.slack.dev/reference/block-kit/block-elements/salesforce-data-field-element) rich text element as `RichTextElementParts.SalesforceDataField`.
+- 034c953: Adds the [`tag`](https://docs.slack.dev/reference/block-kit/block-elements/tag-element) rich text element as `RichTextElementParts.Tag`.
+- b230ada: Adds the [`workflows.triggers.permissions.add`](https://docs.slack.dev/reference/methods/workflows.triggers.permissions.add) method.
+- 4b2ede8: Adds the [`workflows.triggers.permissions.list`](https://docs.slack.dev/reference/methods/workflows.triggers.permissions.list) method.
+- 54e4d3f: Adds the [`workflows.triggers.permissions.remove`](https://docs.slack.dev/reference/methods/workflows.triggers.permissions.remove) method.
+- 394ff2e: Adds the [`workflows.triggers.permissions.set`](https://docs.slack.dev/reference/methods/workflows.triggers.permissions.set) method.
+
+### Patch Changes
+
+- c330cc6: Keeps a reference to each running async Socket Mode message listener task, so a pending listener can no longer be garbage-collected mid-execution.
+- 586b188: Starts each websocket-client Socket Mode session on its own thread, so a reconnect no longer waits up to 10 seconds for the replaced session to stop. A replaced session's `on_close` listeners now run on that session's own daemon thread, so they can run after the new session opens or after `close()` returns, or not at all if the interpreter exits first.
+- f0b0b6e: Redacts `client_secret`, `code`, `code_verifier`, `assertion` and token fields like `refresh_token` from the debug request logs of `WebClient`, `AsyncWebClient` and `LegacyWebClient`, including in nested dictionaries, so the request line for calls like [`oauth.v2.access`](https://docs.slack.dev/reference/methods/oauth.v2.access) no longer shows credentials when `DEBUG` logging is on.
+- 05adb83: Redacts secrets from the debug response logs of `WebClient`, `AsyncWebClient` and `LegacyWebClient`: token fields like `access_token` and `refresh_token`, `client_secret`, `signing_secret`, the `incoming_webhook.url` returned by [`oauth.v2.access`](https://docs.slack.dev/reference/methods/oauth.v2.access), the `webhook_url` of a trigger returned by [`workflows.triggers.create`](https://docs.slack.dev/reference/methods/workflows.triggers.create), and the URL returned by [`apps.connections.open`](https://docs.slack.dev/reference/methods/apps.connections.open), [`rtm.connect`](https://docs.slack.dev/reference/methods/rtm.connect) and [`rtm.start`](https://docs.slack.dev/reference/methods/rtm.start). Fields like `token_type` and boolean flags like `token_rotation_enabled` stay visible, and the request logs now redact token fields inside lists too.
+- bec7958: Redacts the `Authorization` header in the debug request logs of `WebhookClient` and `AsyncWebhookClient`, like `WebClient` does.
+- 389a833: Redacts the path of the webhook URL in the `WebhookClient` and `AsyncWebhookClient` logs, including the retry lines logged at the `INFO` level, the request errors logged at the `ERROR` level and the `Location` header of a redirect response, since the path of an incoming webhook or `response_url` is a secret.
+
 ## 3.51.0
 
 ### Minor Changes
