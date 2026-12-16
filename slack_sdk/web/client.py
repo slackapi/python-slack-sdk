@@ -354,7 +354,7 @@ class WebClient(BaseClient):
         team_id: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
-        """List app requests for a team/workspace.
+        """Cancel app request for team.
 
         https://docs.slack.dev/reference/methods/admin.apps.requests.cancel
         """
@@ -551,7 +551,7 @@ class WebClient(BaseClient):
         cursor: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
-        """List third-party app MCP servers approved for an organization, derived from the org's MCP server allowlist.
+        """List third-party app MCP servers approved for an organization.
 
         Entries reflect allowlist state, not install/scope liveness: servers of apps that are uninstalled (but not deleted)
         are still listed.
@@ -617,6 +617,148 @@ class WebClient(BaseClient):
         else:
             kwargs.update({"usergroup_ids": usergroup_ids})
         return self.api_call("admin.apps.mcp.servers.permissions.set", params=kwargs)
+
+    def admin_apps_permissions_add(
+        self,
+        *,
+        app_id: str,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        usergroup_ids: Optional[Union[str, Sequence[str]]] = None,
+        channel_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """Grant permission for entities to access an app that has its permission type set to named_entities.
+
+        https://docs.slack.dev/reference/methods/admin.apps.permissions.add
+
+        Args:
+            app_id: Encoded ID of the app
+            user_ids: List of user IDs to allow for named_entities visibility
+            usergroup_ids: List of encoded usergroup IDs
+            channel_ids: List of encoded channel IDs to add to the channel restriction list. Interpretation depends on the
+              app's `channel_restriction_mode`, which is configured via the `admin.apps.permissions.set` method.
+        """
+        kwargs.update({"app_id": app_id})
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        if isinstance(usergroup_ids, (list, tuple)):
+            kwargs.update({"usergroup_ids": ",".join(usergroup_ids)})
+        else:
+            kwargs.update({"usergroup_ids": usergroup_ids})
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        return self.api_call("admin.apps.permissions.add", params=kwargs)
+
+    def admin_apps_permissions_list(
+        self,
+        *,
+        app_id: str,
+        **kwargs,
+    ) -> SlackResponse:
+        """Returns the permission type of an app and if applicable, includes the entities that have been granted access.
+
+        https://docs.slack.dev/reference/methods/admin.apps.permissions.list
+
+        Args:
+            app_id: Encoded ID of the app
+        """
+        kwargs.update({"app_id": app_id})
+        return self.api_call("admin.apps.permissions.list", params=kwargs)
+
+    def admin_apps_permissions_remove(
+        self,
+        *,
+        app_id: str,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        usergroup_ids: Optional[Union[str, Sequence[str]]] = None,
+        channel_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """Revoke an entity's access to an app that has its permission type set to named_entities.
+
+        https://docs.slack.dev/reference/methods/admin.apps.permissions.remove
+
+        Args:
+            app_id: Encoded ID of the app
+            user_ids: List of user IDs whose named_entities access will be revoked
+            usergroup_ids: List of encoded usergroup IDs
+            channel_ids: List of encoded channel IDs to remove from the channel restriction list. Interpretation depends on
+              the app's `channel_restriction_mode`, which is configured via the `admin.apps.permissions.set` method.
+        """
+        kwargs.update({"app_id": app_id})
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        if isinstance(usergroup_ids, (list, tuple)):
+            kwargs.update({"usergroup_ids": ",".join(usergroup_ids)})
+        else:
+            kwargs.update({"usergroup_ids": usergroup_ids})
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        return self.api_call("admin.apps.permissions.remove", params=kwargs)
+
+    def admin_apps_permissions_set(
+        self,
+        *,
+        app_id: str,
+        permission_type: str,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        usergroup_ids: Optional[Union[str, Sequence[str]]] = None,
+        channel_restriction_mode: Optional[str] = None,
+        channel_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """Set the permission type for who can access an app.
+
+        https://docs.slack.dev/reference/methods/admin.apps.permissions.set
+
+        Args:
+            app_id: Encoded ID of the app
+            permission_type: The type of permission that defines who can access the app
+            user_ids: List of user IDs to allow for named_entities visibility
+            usergroup_ids: List of encoded usergroup IDs the permission applies to. With named_entities the listed groups
+              may access the app; with named_entities_exclude they may not
+            channel_restriction_mode: The mode that defines where the app can be used in channels
+            channel_ids: List of encoded channel IDs for channel restrictions. Semantics depend on channel_restriction_mode:
+              allowlist for specific_channels, exclusion list for all_channels_except
+        """
+        kwargs.update(
+            {
+                "app_id": app_id,
+                "permission_type": permission_type,
+                "channel_restriction_mode": channel_restriction_mode,
+            }
+        )
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        if isinstance(usergroup_ids, (list, tuple)):
+            kwargs.update({"usergroup_ids": ",".join(usergroup_ids)})
+        else:
+            kwargs.update({"usergroup_ids": usergroup_ids})
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        return self.api_call("admin.apps.permissions.set", params=kwargs)
+
+    def admin_audit_anomaly_allow_getItem(
+        self,
+        **kwargs,
+    ) -> SlackResponse:
+        """API to allow Enterprise org admins to read the allow list of IP blocks and ASNs from the enterprise configuration.
+
+        https://docs.slack.dev/reference/methods/admin.audit.anomaly.allow.getItem
+        """
+        return self.api_call("admin.audit.anomaly.allow.getItem", params=kwargs)
 
     def admin_auth_policy_getEntities(
         self,
@@ -873,6 +1015,28 @@ class WebClient(BaseClient):
         # NOTE: the endpoint is unable to handle Content-Type: application/json as of Sep 3, 2020.
         return self.api_call("admin.conversations.invite", params=kwargs)
 
+    def admin_conversations_kick(
+        self,
+        *,
+        channel_id: str,
+        user_ids: Union[str, Sequence[str]],
+        **kwargs,
+    ) -> SlackResponse:
+        """Remove multiple users from a conversation. Admin version of conversations.kick with support for bulk user removal.
+
+        https://docs.slack.dev/reference/methods/admin.conversations.kick
+
+        Args:
+            channel_id: ID of conversation to remove users from.
+            user_ids: The users to remove from the channel.
+        """
+        kwargs.update({"channel_id": channel_id})
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        return self.api_call("admin.conversations.kick", params=kwargs)
+
     def admin_conversations_archive(
         self,
         *,
@@ -916,6 +1080,7 @@ class WebClient(BaseClient):
     def admin_conversations_search(
         self,
         *,
+        connected_team_ids: Optional[Union[str, Sequence[str]]] = None,
         cursor: Optional[str] = None,
         limit: Optional[int] = None,
         query: Optional[str] = None,
@@ -923,6 +1088,7 @@ class WebClient(BaseClient):
         sort: Optional[str] = None,
         sort_dir: Optional[str] = None,
         team_ids: Optional[Union[str, Sequence[str]]] = None,
+        total_count_only: Optional[bool] = None,
         **kwargs,
     ) -> SlackResponse:
         """Search for public or private channels in an Enterprise organization.
@@ -936,8 +1102,14 @@ class WebClient(BaseClient):
                 "query": query,
                 "sort": sort,
                 "sort_dir": sort_dir,
+                "total_count_only": total_count_only,
             }
         )
+
+        if isinstance(connected_team_ids, (list, tuple)):
+            kwargs.update({"connected_team_ids": ",".join(connected_team_ids)})
+        else:
+            kwargs.update({"connected_team_ids": connected_team_ids})
 
         if isinstance(search_channel_types, (list, tuple)):
             kwargs.update({"search_channel_types": ",".join(search_channel_types)})
@@ -955,13 +1127,14 @@ class WebClient(BaseClient):
         self,
         *,
         channel_id: str,
+        name: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
         """Convert a public channel to a private channel.
 
         https://docs.slack.dev/reference/methods/admin.conversations.convertToPrivate
         """
-        kwargs.update({"channel_id": channel_id})
+        kwargs.update({"channel_id": channel_id, "name": name})
         return self.api_call("admin.conversations.convertToPrivate", params=kwargs)
 
     def admin_conversations_convertToPublic(
@@ -970,7 +1143,7 @@ class WebClient(BaseClient):
         channel_id: str,
         **kwargs,
     ) -> SlackResponse:
-        """Convert a privte channel to a public channel.
+        """Convert a private channel to a public channel.
 
         https://docs.slack.dev/reference/methods/admin.conversations.convertToPublic
         """
@@ -1166,7 +1339,7 @@ class WebClient(BaseClient):
         team_id: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
-        """Set the workspaces in an Enterprise grid org that connect to a public or private channel.
+        """Set the workspaces in an Enterprise org that connect to a public or private channel.
 
         https://docs.slack.dev/reference/methods/admin.conversations.setTeams
         """
@@ -1191,7 +1364,7 @@ class WebClient(BaseClient):
         limit: Optional[int] = None,
         **kwargs,
     ) -> SlackResponse:
-        """Set the workspaces in an Enterprise grid org that connect to a channel.
+        """Get all the workspaces a given public or private channel is connected to within this Enterprise org.
 
         https://docs.slack.dev/reference/methods/admin.conversations.getTeams
         """
@@ -1210,7 +1383,7 @@ class WebClient(BaseClient):
         channel_id: str,
         **kwargs,
     ) -> SlackResponse:
-        """Get a channel's retention policy.
+        """This API endpoint can be used by any admin to get a conversation's retention policy.
 
         https://docs.slack.dev/reference/methods/admin.conversations.getCustomRetention
         """
@@ -1223,7 +1396,7 @@ class WebClient(BaseClient):
         channel_id: str,
         **kwargs,
     ) -> SlackResponse:
-        """Remove a channel's retention policy.
+        """This API endpoint can be used by any admin to remove a conversation's retention policy.
 
         https://docs.slack.dev/reference/methods/admin.conversations.removeCustomRetention
         """
@@ -1237,7 +1410,7 @@ class WebClient(BaseClient):
         duration_days: int,
         **kwargs,
     ) -> SlackResponse:
-        """Set a channel's retention policy.
+        """This API endpoint can be used by any admin to set a conversation's retention policy.
 
         https://docs.slack.dev/reference/methods/admin.conversations.setCustomRetention
         """
@@ -1288,6 +1461,28 @@ class WebClient(BaseClient):
             }
         )
         return self.api_call("admin.conversations.bulkMove", params=kwargs)
+
+    def admin_conversations_bulkSetExcludeFromSlackAi(
+        self,
+        *,
+        channel_ids: Union[str, Sequence[str]],
+        exclude: bool,
+        **kwargs,
+    ) -> SlackResponse:
+        """Exclude channels from Slack AI in bulk.
+
+        https://docs.slack.dev/reference/methods/admin.conversations.bulkSetExcludeFromSlackAi
+
+        Args:
+            channel_ids: An array of channel IDs to exclude from Slack AI.
+            exclude: Whether the channels should be excluded from Slack AI.
+        """
+        kwargs.update({"exclude": exclude})
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        return self.api_call("admin.conversations.bulkSetExcludeFromSlackAi", http_verb="GET", params=kwargs)
 
     def admin_conversations_bulkSetProperties(
         self,
@@ -1342,7 +1537,7 @@ class WebClient(BaseClient):
         limit: Optional[int] = None,
         **kwargs,
     ) -> SlackResponse:
-        """List emoji for an Enterprise Grid organization.
+        """List emoji for an Enterprise organization.
 
         https://docs.slack.dev/reference/methods/admin.emoji.list
         """
@@ -1355,7 +1550,7 @@ class WebClient(BaseClient):
         name: str,
         **kwargs,
     ) -> SlackResponse:
-        """Remove an emoji across an Enterprise Grid organization.
+        """Remove an emoji across an Enterprise organization.
 
         https://docs.slack.dev/reference/methods/admin.emoji.remove
         """
@@ -1383,6 +1578,7 @@ class WebClient(BaseClient):
         team_id: Optional[str] = None,
         cursor: Optional[str] = None,
         limit: Optional[int] = None,
+        include_non_distributed_functions: Optional[bool] = None,
         **kwargs,
     ) -> SlackResponse:
         """Look up functions by a set of apps.
@@ -1398,6 +1594,7 @@ class WebClient(BaseClient):
                 "team_id": team_id,
                 "cursor": cursor,
                 "limit": limit,
+                "include_non_distributed_functions": include_non_distributed_functions,
             }
         )
         return self.api_call("admin.functions.list", params=kwargs)
@@ -1527,14 +1724,15 @@ class WebClient(BaseClient):
         auto_enabled_status: Optional[str] = None,
         sort: Optional[str] = None,
         sort_dir: Optional[str] = None,
+        custom_category_id: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
-        """Lists metadata for skills owned by the organization, including invite-only skills.
+        """Lists metadata for Slackbot skills owned by an organization.
 
         https://docs.slack.dev/reference/methods/admin.slackbot.skills.list
 
         Args:
-            category: Only return skills in this category.
+            category: Only return skills in this built-in category. Cannot be combined with `custom_category_id`.
             cursor: Continuation from the previous page. Keep all filters and sorting unchanged. Pages can be empty while a
               continuation remains; continue until next_cursor is empty. Changes during traversal may move results;
               pagination is not a snapshot.
@@ -1545,6 +1743,8 @@ class WebClient(BaseClient):
             sort: Sort across the inventory. Name uses case-insensitive ordering. Unedited skills use their creation date
               for date_updated sorting.
             sort_dir: Sort direction; file ID breaks ties.
+            custom_category_id: Only return skills in this custom category from the caller's organization. Requires custom
+              categories to be enabled for the caller. Cannot be combined with `category`.
         """
         kwargs.update(
             {
@@ -1555,6 +1755,7 @@ class WebClient(BaseClient):
                 "auto_enabled_status": auto_enabled_status,
                 "sort": sort,
                 "sort_dir": sort_dir,
+                "custom_category_id": custom_category_id,
             }
         )
         if isinstance(creator_ids, (list, tuple)):
@@ -1678,7 +1879,7 @@ class WebClient(BaseClient):
         team_id: str,
         **kwargs,
     ) -> SlackResponse:
-        """Invalidate a single session for a user by session_id.
+        """Revoke a single session for a user. The user will be forced to login to Slack.
 
         https://docs.slack.dev/reference/methods/admin.users.session.invalidate
         """
@@ -1694,7 +1895,7 @@ class WebClient(BaseClient):
         user_id: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
-        """Lists all active user sessions for an organization.
+        """List active user sessions for an organization.
 
         https://docs.slack.dev/reference/methods/admin.users.session.list
         """
@@ -1877,9 +2078,20 @@ class WebClient(BaseClient):
 
     def admin_inviteRequests_list(
         self,
+        *,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        team_id: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
         """List all pending workspace invite requests."""
+        kwargs.update(
+            {
+                "cursor": cursor,
+                "limit": limit,
+                "team_id": team_id,
+            }
+        )
         return self.api_call("admin.inviteRequests.list", params=kwargs)
 
     def admin_teams_admins_list(
@@ -1933,7 +2145,7 @@ class WebClient(BaseClient):
         limit: Optional[int] = None,
         **kwargs,
     ) -> SlackResponse:
-        """List all teams on an Enterprise organization.
+        """List all teams in an Enterprise organization.
 
         https://docs.slack.dev/reference/methods/admin.teams.list
         """
@@ -1948,7 +2160,7 @@ class WebClient(BaseClient):
         limit: Optional[int] = None,
         **kwargs,
     ) -> SlackResponse:
-        """List all of the admins on a given workspace.
+        """List all of the owners on a given workspace.
 
         https://docs.slack.dev/reference/methods/admin.teams.owners.list
         """
@@ -1989,7 +2201,7 @@ class WebClient(BaseClient):
         discoverability: str,
         **kwargs,
     ) -> SlackResponse:
-        """Sets the icon of a workspace.
+        """An API method that allows admins to set the discoverability of a given workspace.
 
         https://docs.slack.dev/reference/methods/admin.teams.settings.setDiscoverability
         """
@@ -2017,7 +2229,7 @@ class WebClient(BaseClient):
         name: str,
         **kwargs,
     ) -> SlackResponse:
-        """Sets the icon of a workspace.
+        """Set the name of a given workspace.
 
         https://docs.slack.dev/reference/methods/admin.teams.settings.setName
         """
@@ -2032,7 +2244,7 @@ class WebClient(BaseClient):
         team_id: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
-        """Add one or more default channels to an IDP group.
+        """Add up to one hundred default channels to an IDP group.
 
         https://docs.slack.dev/reference/methods/admin.usergroups.addChannels
         """
@@ -2142,7 +2354,7 @@ class WebClient(BaseClient):
         team_id: Optional[bool] = None,
         **kwargs,
     ) -> SlackResponse:
-        """Add one or more default channels to an IDP group.
+        """List the channels linked to an org-level IDP group (user group).
 
         https://docs.slack.dev/reference/methods/admin.usergroups.listChannels
         """
@@ -2162,7 +2374,7 @@ class WebClient(BaseClient):
         channel_ids: Union[str, Sequence[str]],
         **kwargs,
     ) -> SlackResponse:
-        """Add one or more default channels to an IDP group.
+        """Remove one or more default channels from an org-level IDP group (user group).
 
         https://docs.slack.dev/reference/methods/admin.usergroups.removeChannels
         """
@@ -2342,6 +2554,9 @@ class WebClient(BaseClient):
         is_active: Optional[bool] = None,
         cursor: Optional[str] = None,
         limit: Optional[int] = None,
+        include_admins: Optional[bool] = None,
+        include_owners: Optional[bool] = None,
+        only_guests: Optional[bool] = None,
         **kwargs,
     ) -> SlackResponse:
         """List users on a workspace.
@@ -2355,6 +2570,9 @@ class WebClient(BaseClient):
                 "is_active": is_active,
                 "cursor": cursor,
                 "limit": limit,
+                "include_admins": include_admins,
+                "include_owners": include_owners,
+                "only_guests": only_guests,
             }
         )
         return self.api_call("admin.users.list", params=kwargs)
@@ -2380,7 +2598,7 @@ class WebClient(BaseClient):
         user_id: str,
         **kwargs,
     ) -> SlackResponse:
-        """Set an existing guest, regular user, or owner to be an admin user.
+        """Set an existing regular user or owner to be a workspace or org admin.
 
         https://docs.slack.dev/reference/methods/admin.users.setAdmin
         """
@@ -2409,7 +2627,7 @@ class WebClient(BaseClient):
         user_id: str,
         **kwargs,
     ) -> SlackResponse:
-        """Set an existing guest, regular user, or admin user to be a workspace owner.
+        """Set an existing regular user or admin to be a workspace or org owner.
 
         https://docs.slack.dev/reference/methods/admin.users.setOwner
         """
@@ -2436,13 +2654,17 @@ class WebClient(BaseClient):
         app_id: Optional[str] = None,
         collaborator_ids: Optional[Union[str, Sequence[str]]] = None,
         cursor: Optional[str] = None,
+        is_sales_elevate: Optional[bool] = None,
         limit: Optional[int] = None,
         no_collaborators: Optional[bool] = None,
         num_trigger_ids: Optional[int] = None,
+        publish_status: Optional[str] = None,
         query: Optional[str] = None,
         sort: Optional[str] = None,
         sort_dir: Optional[str] = None,
         source: Optional[str] = None,
+        step_function_ids: Optional[Union[str, Sequence[str]]] = None,
+        trigger_type_id: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
         """Search workflows within the team or enterprise.
@@ -2454,17 +2676,25 @@ class WebClient(BaseClient):
                 kwargs.update({"collaborator_ids": ",".join(collaborator_ids)})
             else:
                 kwargs.update({"collaborator_ids": collaborator_ids})
+        if step_function_ids is not None:
+            if isinstance(step_function_ids, (list, tuple)):
+                kwargs.update({"step_function_ids": ",".join(step_function_ids)})
+            else:
+                kwargs.update({"step_function_ids": step_function_ids})
         kwargs.update(
             {
                 "app_id": app_id,
                 "cursor": cursor,
+                "is_sales_elevate": is_sales_elevate,
                 "limit": limit,
                 "no_collaborators": no_collaborators,
                 "num_trigger_ids": num_trigger_ids,
+                "publish_status": publish_status,
                 "query": query,
                 "sort": sort,
                 "sort_dir": sort_dir,
                 "source": source,
+                "trigger_type_id": trigger_type_id,
             }
         )
         return self.api_call("admin.workflows.search", params=kwargs)
@@ -4139,6 +4369,7 @@ class WebClient(BaseClient):
         username: Optional[str] = None,
         parse: Optional[str] = None,
         markdown_text: Optional[str] = None,
+        metadata: Optional[Union[Dict, Metadata, EventAndEntityMetadata]] = None,
         **kwargs,
     ) -> SlackResponse:
         """Sends an ephemeral message to a user in a channel.
@@ -4160,6 +4391,7 @@ class WebClient(BaseClient):
                 "username": username,
                 "parse": parse,
                 "markdown_text": markdown_text,
+                "metadata": metadata,
             }
         )
         _parse_web_class_objects(kwargs)
@@ -4189,6 +4421,8 @@ class WebClient(BaseClient):
         parse: Optional[str] = None,  # none, full
         metadata: Optional[Union[Dict, Metadata, EventAndEntityMetadata]] = None,
         markdown_text: Optional[str] = None,
+        current_draft_last_updated_ts: Optional[str] = None,
+        unfurl_app_links: Optional[bool] = None,
         **kwargs,
     ) -> SlackResponse:
         """Sends a message to a channel.
@@ -4215,6 +4449,8 @@ class WebClient(BaseClient):
                 "parse": parse,
                 "metadata": metadata,
                 "markdown_text": markdown_text,
+                "current_draft_last_updated_ts": current_draft_last_updated_ts,
+                "unfurl_app_links": unfurl_app_links,
             }
         )
         _parse_web_class_objects(kwargs)
@@ -4494,6 +4730,7 @@ class WebClient(BaseClient):
         reply_broadcast: Optional[bool] = None,
         metadata: Optional[Union[Dict, Metadata]] = None,
         markdown_text: Optional[str] = None,
+        unfurled_attachments: Optional[Union[str, Sequence[Dict]]] = None,
         **kwargs,
     ) -> SlackResponse:
         """Updates a message in a channel.
@@ -4513,6 +4750,7 @@ class WebClient(BaseClient):
                 "reply_broadcast": reply_broadcast,
                 "metadata": metadata,
                 "markdown_text": markdown_text,
+                "unfurled_attachments": unfurled_attachments,
             }
         )
         if isinstance(file_ids, (list, tuple)):
@@ -4719,6 +4957,7 @@ class WebClient(BaseClient):
         channel: str,
         emails: Optional[Union[str, Sequence[str]]] = None,
         user_ids: Optional[Union[str, Sequence[str]]] = None,
+        external_limited: Optional[bool] = None,
         **kwargs,
     ) -> SlackResponse:
         """Sends an invitation to a Slack Connect channel.
@@ -4727,7 +4966,7 @@ class WebClient(BaseClient):
         """
         if emails is None and user_ids is None:
             raise e.SlackRequestError("Either emails or user ids must be provided.")
-        kwargs.update({"channel": channel})
+        kwargs.update({"channel": channel, "external_limited": external_limited})
         if isinstance(emails, (list, tuple)):
             kwargs.update({"emails": ",".join(emails)})
         else:
@@ -4856,6 +5095,7 @@ class WebClient(BaseClient):
         channel: Optional[str] = None,
         return_im: Optional[bool] = None,
         users: Optional[Union[str, Sequence[str]]] = None,
+        prevent_creation: Optional[bool] = None,
         **kwargs,
     ) -> SlackResponse:
         """Opens or resumes a direct message or multi-person direct message.
@@ -4864,7 +5104,7 @@ class WebClient(BaseClient):
         """
         if channel is None and users is None:
             raise e.SlackRequestError("Either channel or users must be provided.")
-        kwargs.update({"channel": channel, "return_im": return_im})
+        kwargs.update({"channel": channel, "return_im": return_im, "prevent_creation": prevent_creation})
         if isinstance(users, (list, tuple)):
             kwargs.update({"users": ",".join(users)})
         else:
@@ -5033,6 +5273,7 @@ class WebClient(BaseClient):
         *,
         channel_id: str,
         document_content: Dict[str, str],
+        title: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
         """Create a Channel Canvas for a channel.
@@ -5040,6 +5281,8 @@ class WebClient(BaseClient):
         https://docs.slack.dev/reference/methods/conversations.canvases.create
         """
         kwargs.update({"channel_id": channel_id, "document_content": document_content})
+        if title is not None:
+            kwargs.update({"title": title})
         return self.api_call("conversations.canvases.create", json=kwargs)
 
     def dialog_open(
@@ -5678,6 +5921,10 @@ class WebClient(BaseClient):
         channels: Optional[List[str]] = None,
         initial_comment: Optional[str] = None,
         thread_ts: Optional[str] = None,
+        blocks: Optional[Union[str, Sequence[Union[Dict, Block]]]] = None,
+        icon_emoji: Optional[str] = None,
+        icon_url: Optional[str] = None,
+        username: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
         """Finishes an upload started with files.getUploadURLExternal.
@@ -5691,10 +5938,18 @@ class WebClient(BaseClient):
                 "channel_id": channel_id,
                 "initial_comment": initial_comment,
                 "thread_ts": thread_ts,
+                "icon_emoji": icon_emoji,
+                "icon_url": icon_url,
+                "username": username,
             }
         )
         if channels:
             kwargs["channels"] = ",".join(channels)
+        if blocks is not None:
+            if isinstance(blocks, str):
+                kwargs.update({"blocks": blocks})
+            else:
+                kwargs.update({"blocks": json.dumps([b.to_dict() if isinstance(b, Block) else b for b in blocks])})
         return self.api_call("files.completeUploadExternal", params=kwargs)
 
     def functions_completeSuccess(
@@ -6865,6 +7120,7 @@ class WebClient(BaseClient):
         category: Optional[str] = None,
         example_prompt: Optional[str] = None,
         mcp_servers: Optional[Union[str, Sequence[Dict[str, Any]]]] = None,
+        custom_category_id: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
         """Creates a skill from markdown instructions, or turns an existing canvas the caller owns into a skill.
@@ -6880,6 +7136,8 @@ class WebClient(BaseClient):
             example_prompt: Max 200 characters. May contain `{skill}`, which becomes the skill mention.
             mcp_servers: Apps the skill needs, capped at the caller's MCP server limit. Declaring an app doesn't grant
               access to it.
+            custom_category_id: An existing custom category ID from the caller's organization. Requires custom
+              categories to be enabled for the caller. Cannot be combined with `category`.
         """
         kwargs.update(
             {
@@ -6889,6 +7147,7 @@ class WebClient(BaseClient):
                 "description": description,
                 "category": category,
                 "example_prompt": example_prompt,
+                "custom_category_id": custom_category_id,
             }
         )
         if isinstance(mcp_servers, (list, tuple)):
@@ -6933,6 +7192,7 @@ class WebClient(BaseClient):
         self,
         *,
         skill_id: str,
+        app_id: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
         """Turns a skill on in the caller's personal library.
@@ -6941,14 +7201,18 @@ class WebClient(BaseClient):
 
         Args:
             skill_id: Skill to turn on for the caller.
+            app_id: Encoded ID of an agent app. Turns the skill on for that agent only, leaving the caller's own library
+              unchanged. A token issued to an app can only pass that app's own ID. Seamless user tokens can't pass
+              `app_id`.
         """
-        kwargs.update({"skill_id": skill_id})
+        kwargs.update({"skill_id": skill_id, "app_id": app_id})
         return self.api_call("slackbot.skills.library.add", params=kwargs)
 
     def slackbot_skills_library_remove(
         self,
         *,
         skill_id: str,
+        app_id: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
         """Turns a skill off in the caller's personal library.
@@ -6957,8 +7221,11 @@ class WebClient(BaseClient):
 
         Args:
             skill_id: Skill to turn off for the caller.
+            app_id: Encoded ID of an agent app. Turns the skill off for that agent only, leaving the caller's own
+              library unchanged. A token issued to an app can only pass that app's own ID. Seamless user tokens can't
+              pass `app_id`.
         """
-        kwargs.update({"skill_id": skill_id})
+        kwargs.update({"skill_id": skill_id, "app_id": app_id})
         return self.api_call("slackbot.skills.library.remove", params=kwargs)
 
     def slackbot_skills_list(
@@ -6968,6 +7235,8 @@ class WebClient(BaseClient):
         category: Optional[str] = None,
         cursor: Optional[str] = None,
         limit: Optional[int] = None,
+        app_id: Optional[str] = None,
+        custom_category_id: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
         """Lists Slackbot skills from the caller's point of view. Instructions are not included.
@@ -6977,10 +7246,15 @@ class WebClient(BaseClient):
         Args:
             filter: `library`: skills enabled for the caller, including auto-enabled skills and skills from skill sets.
               `owned`: skills the caller created. `catalog`: the organization's official skills.
-            category: Only return skills in this category.
+            category: Only return skills in this built-in category. Cannot be combined with `custom_category_id`.
             cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor` attribute
               returned by a previous request's `response_metadata`. Must be used with the same `filter` and `category`.
             limit: The maximum number of skills to return. Fewer may be returned even when more remain.
+            app_id: Encoded ID of an agent app. Returns only the skills the caller turned on for that agent, instead of
+              the caller's own library. `filter` must be `library` (the default). A token issued to an app can only pass
+              that app's own ID. Seamless user tokens can't pass `app_id`.
+            custom_category_id: Only return skills in this custom category from the caller's organization. Requires
+              custom categories to be enabled for the caller. Cannot be combined with `category`.
         """
         kwargs.update(
             {
@@ -6988,6 +7262,8 @@ class WebClient(BaseClient):
                 "category": category,
                 "cursor": cursor,
                 "limit": limit,
+                "app_id": app_id,
+                "custom_category_id": custom_category_id,
             }
         )
         return self.api_call("slackbot.skills.list", params=kwargs)
@@ -7002,6 +7278,7 @@ class WebClient(BaseClient):
         category: Optional[str] = None,
         example_prompt: Optional[str] = None,
         mcp_servers: Optional[Union[str, Sequence[Dict[str, Any]]]] = None,
+        custom_category_id: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
         """Changes a Slackbot skill's instructions or metadata.
@@ -7018,6 +7295,9 @@ class WebClient(BaseClient):
             category: One of the skill categories. Send an empty string to clear.
             example_prompt: Max 200 characters. May contain `{skill}`. Send an empty string to clear.
             mcp_servers: Apps the skill needs. Replaces the whole list; send `[]` to clear.
+            custom_category_id: An existing custom category ID from the caller's organization. Replaces the current
+              category. Requires custom categories to be enabled for the caller. Cannot be combined with `category`;
+              omit both fields to leave the category unchanged.
         """
         kwargs.update(
             {
@@ -7027,6 +7307,7 @@ class WebClient(BaseClient):
                 "description": description,
                 "category": category,
                 "example_prompt": example_prompt,
+                "custom_category_id": custom_category_id,
             }
         )
         if isinstance(mcp_servers, (list, tuple)):
@@ -7098,7 +7379,7 @@ class WebClient(BaseClient):
 
         Args:
             skill_set_id: Skill set to add the skills to.
-            skill_ids: One to 20 canvas skill IDs. Each distinct ID is processed once, in the order it first appears.
+            skill_ids: 1 to 20 canvas skill IDs. Each distinct ID is processed once, in the order it first appears.
               Successful items are not rolled back if other items fail.
         """
         kwargs.update({"skill_set_id": skill_set_id})
@@ -7121,7 +7402,7 @@ class WebClient(BaseClient):
 
         Args:
             skill_set_id: Skill set to remove the skills from.
-            skill_ids: One to 20 skill IDs. Each distinct ID is processed once. Successful items are not rolled back if
+            skill_ids: 1 to 20 skill IDs. Each distinct ID is processed once. Successful items are not rolled back if
               other items fail.
         """
         kwargs.update({"skill_set_id": skill_set_id})
@@ -7305,6 +7586,10 @@ class WebClient(BaseClient):
         *,
         list_id: str,
         job_id: str,
+        format: Optional[str] = None,
+        include_archived: Optional[bool] = None,
+        include_attachments: Optional[bool] = None,
+        include_threads: Optional[bool] = None,
         **kwargs,
     ) -> SlackResponse:
         """Retrieve List download URL from an export job to download List contents.
@@ -7315,6 +7600,10 @@ class WebClient(BaseClient):
             {
                 "list_id": list_id,
                 "job_id": job_id,
+                "format": format,
+                "include_archived": include_archived,
+                "include_attachments": include_attachments,
+                "include_threads": include_threads,
             }
         )
         kwargs = _remove_none_values(kwargs)
@@ -7325,6 +7614,9 @@ class WebClient(BaseClient):
         *,
         list_id: str,
         include_archived: Optional[bool] = None,
+        format: Optional[str] = None,
+        include_attachments: Optional[bool] = None,
+        include_threads: Optional[bool] = None,
         **kwargs,
     ) -> SlackResponse:
         """Initiate a job to export List contents.
@@ -7335,6 +7627,9 @@ class WebClient(BaseClient):
             {
                 "list_id": list_id,
                 "include_archived": include_archived,
+                "format": format,
+                "include_attachments": include_attachments,
+                "include_threads": include_threads,
             }
         )
         kwargs = _remove_none_values(kwargs)
@@ -7433,6 +7728,8 @@ class WebClient(BaseClient):
         limit: Optional[int] = None,
         cursor: Optional[str] = None,
         archived: Optional[bool] = None,
+        include_list: Optional[bool] = None,
+        view_id: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
         """Get records from a List.
@@ -7445,6 +7742,8 @@ class WebClient(BaseClient):
                 "limit": limit,
                 "cursor": cursor,
                 "archived": archived,
+                "include_list": include_list,
+                "view_id": view_id,
             }
         )
         kwargs = _remove_none_values(kwargs)
@@ -7842,8 +8141,10 @@ class WebClient(BaseClient):
         self,
         *,
         name: str,
+        additional_channels: Optional[Union[str, Sequence[str]]] = None,
         channels: Optional[Union[str, Sequence[str]]] = None,
         description: Optional[str] = None,
+        enable_section: Optional[bool] = None,
         handle: Optional[str] = None,
         include_count: Optional[bool] = None,
         team_id: Optional[str] = None,
@@ -7857,11 +8158,16 @@ class WebClient(BaseClient):
             {
                 "name": name,
                 "description": description,
+                "enable_section": enable_section,
                 "handle": handle,
                 "include_count": include_count,
                 "team_id": team_id,
             }
         )
+        if isinstance(additional_channels, (list, tuple)):
+            kwargs.update({"additional_channels": ",".join(additional_channels)})
+        else:
+            kwargs.update({"additional_channels": additional_channels})
         if isinstance(channels, (list, tuple)):
             kwargs.update({"channels": ",".join(channels)})
         else:
@@ -7925,8 +8231,10 @@ class WebClient(BaseClient):
         self,
         *,
         usergroup: str,
+        additional_channels: Optional[Union[str, Sequence[str]]] = None,
         channels: Optional[Union[str, Sequence[str]]] = None,
         description: Optional[str] = None,
+        enable_section: Optional[bool] = None,
         handle: Optional[str] = None,
         include_count: Optional[bool] = None,
         name: Optional[str] = None,
@@ -7941,12 +8249,17 @@ class WebClient(BaseClient):
             {
                 "usergroup": usergroup,
                 "description": description,
+                "enable_section": enable_section,
                 "handle": handle,
                 "include_count": include_count,
                 "name": name,
                 "team_id": team_id,
             }
         )
+        if isinstance(additional_channels, (list, tuple)):
+            kwargs.update({"additional_channels": ",".join(additional_channels)})
+        else:
+            kwargs.update({"additional_channels": additional_channels})
         if isinstance(channels, (list, tuple)):
             kwargs.update({"channels": ",".join(channels)})
         else:
@@ -7979,7 +8292,9 @@ class WebClient(BaseClient):
         *,
         usergroup: str,
         users: Union[str, Sequence[str]],
+        additional_channels: Optional[Union[str, Sequence[str]]] = None,
         include_count: Optional[bool] = None,
+        is_shared: Optional[bool] = None,
         team_id: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
@@ -7991,9 +8306,14 @@ class WebClient(BaseClient):
             {
                 "usergroup": usergroup,
                 "include_count": include_count,
+                "is_shared": is_shared,
                 "team_id": team_id,
             }
         )
+        if isinstance(additional_channels, (list, tuple)):
+            kwargs.update({"additional_channels": ",".join(additional_channels)})
+        else:
+            kwargs.update({"additional_channels": additional_channels})
         if isinstance(users, (list, tuple)):
             kwargs.update({"users": ",".join(users)})
         else:
@@ -8005,6 +8325,7 @@ class WebClient(BaseClient):
         *,
         cursor: Optional[str] = None,
         exclude_archived: Optional[bool] = None,
+        exclude_muted: Optional[bool] = None,
         limit: Optional[int] = None,
         team_id: Optional[str] = None,
         types: Optional[Union[str, Sequence[str]]] = None,
@@ -8019,6 +8340,7 @@ class WebClient(BaseClient):
             {
                 "cursor": cursor,
                 "exclude_archived": exclude_archived,
+                "exclude_muted": exclude_muted,
                 "limit": limit,
                 "team_id": team_id,
                 "user": user,
