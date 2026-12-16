@@ -354,7 +354,7 @@ class WebClient(BaseClient):
         team_id: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
-        """List app requests for a team/workspace.
+        """Cancel app request for team.
 
         https://docs.slack.dev/reference/methods/admin.apps.requests.cancel
         """
@@ -551,7 +551,7 @@ class WebClient(BaseClient):
         cursor: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
-        """List third-party app MCP servers approved for an organization, derived from the org's MCP server allowlist.
+        """List third-party app MCP servers approved for an organization.
 
         Entries reflect allowlist state, not install/scope liveness: servers of apps that are uninstalled (but not deleted)
         are still listed.
@@ -970,7 +970,7 @@ class WebClient(BaseClient):
         channel_id: str,
         **kwargs,
     ) -> SlackResponse:
-        """Convert a privte channel to a public channel.
+        """Convert a private channel to a public channel.
 
         https://docs.slack.dev/reference/methods/admin.conversations.convertToPublic
         """
@@ -1166,7 +1166,7 @@ class WebClient(BaseClient):
         team_id: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
-        """Set the workspaces in an Enterprise grid org that connect to a public or private channel.
+        """Set the workspaces in an Enterprise org that connect to a public or private channel.
 
         https://docs.slack.dev/reference/methods/admin.conversations.setTeams
         """
@@ -1191,7 +1191,7 @@ class WebClient(BaseClient):
         limit: Optional[int] = None,
         **kwargs,
     ) -> SlackResponse:
-        """Set the workspaces in an Enterprise grid org that connect to a channel.
+        """Get all the workspaces a given public or private channel is connected to within this Enterprise org.
 
         https://docs.slack.dev/reference/methods/admin.conversations.getTeams
         """
@@ -1210,7 +1210,7 @@ class WebClient(BaseClient):
         channel_id: str,
         **kwargs,
     ) -> SlackResponse:
-        """Get a channel's retention policy.
+        """This API endpoint can be used by any admin to get a conversation's retention policy.
 
         https://docs.slack.dev/reference/methods/admin.conversations.getCustomRetention
         """
@@ -1223,7 +1223,7 @@ class WebClient(BaseClient):
         channel_id: str,
         **kwargs,
     ) -> SlackResponse:
-        """Remove a channel's retention policy.
+        """This API endpoint can be used by any admin to remove a conversation's retention policy.
 
         https://docs.slack.dev/reference/methods/admin.conversations.removeCustomRetention
         """
@@ -1237,7 +1237,7 @@ class WebClient(BaseClient):
         duration_days: int,
         **kwargs,
     ) -> SlackResponse:
-        """Set a channel's retention policy.
+        """This API endpoint can be used by any admin to set a conversation's retention policy.
 
         https://docs.slack.dev/reference/methods/admin.conversations.setCustomRetention
         """
@@ -1342,7 +1342,7 @@ class WebClient(BaseClient):
         limit: Optional[int] = None,
         **kwargs,
     ) -> SlackResponse:
-        """List emoji for an Enterprise Grid organization.
+        """List emoji for an Enterprise organization.
 
         https://docs.slack.dev/reference/methods/admin.emoji.list
         """
@@ -1355,7 +1355,7 @@ class WebClient(BaseClient):
         name: str,
         **kwargs,
     ) -> SlackResponse:
-        """Remove an emoji across an Enterprise Grid organization.
+        """Remove an emoji across an Enterprise organization.
 
         https://docs.slack.dev/reference/methods/admin.emoji.remove
         """
@@ -1529,7 +1529,7 @@ class WebClient(BaseClient):
         sort_dir: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
-        """Lists metadata for skills owned by the organization, including invite-only skills.
+        """Lists metadata for Slackbot skills owned by an organization.
 
         https://docs.slack.dev/reference/methods/admin.slackbot.skills.list
 
@@ -1678,7 +1678,7 @@ class WebClient(BaseClient):
         team_id: str,
         **kwargs,
     ) -> SlackResponse:
-        """Invalidate a single session for a user by session_id.
+        """Revoke a single session for a user. The user will be forced to login to Slack.
 
         https://docs.slack.dev/reference/methods/admin.users.session.invalidate
         """
@@ -1694,7 +1694,7 @@ class WebClient(BaseClient):
         user_id: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
-        """Lists all active user sessions for an organization.
+        """List active user sessions for an organization.
 
         https://docs.slack.dev/reference/methods/admin.users.session.list
         """
@@ -1933,7 +1933,7 @@ class WebClient(BaseClient):
         limit: Optional[int] = None,
         **kwargs,
     ) -> SlackResponse:
-        """List all teams on an Enterprise organization.
+        """List all teams in an Enterprise organization.
 
         https://docs.slack.dev/reference/methods/admin.teams.list
         """
@@ -1948,7 +1948,7 @@ class WebClient(BaseClient):
         limit: Optional[int] = None,
         **kwargs,
     ) -> SlackResponse:
-        """List all of the admins on a given workspace.
+        """List all of the owners on a given workspace.
 
         https://docs.slack.dev/reference/methods/admin.teams.owners.list
         """
@@ -1989,7 +1989,7 @@ class WebClient(BaseClient):
         discoverability: str,
         **kwargs,
     ) -> SlackResponse:
-        """Sets the icon of a workspace.
+        """An API method that allows admins to set the discoverability of a given workspace.
 
         https://docs.slack.dev/reference/methods/admin.teams.settings.setDiscoverability
         """
@@ -2017,7 +2017,7 @@ class WebClient(BaseClient):
         name: str,
         **kwargs,
     ) -> SlackResponse:
-        """Sets the icon of a workspace.
+        """Set the name of a given workspace.
 
         https://docs.slack.dev/reference/methods/admin.teams.settings.setName
         """
@@ -2032,7 +2032,7 @@ class WebClient(BaseClient):
         team_id: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
-        """Add one or more default channels to an IDP group.
+        """Add up to one hundred default channels to an IDP group.
 
         https://docs.slack.dev/reference/methods/admin.usergroups.addChannels
         """
@@ -2070,7 +2070,7 @@ class WebClient(BaseClient):
         team_id: Optional[bool] = None,
         **kwargs,
     ) -> SlackResponse:
-        """Add one or more default channels to an IDP group.
+        """List the channels linked to an org-level IDP group (user group).
 
         https://docs.slack.dev/reference/methods/admin.usergroups.listChannels
         """
@@ -2090,7 +2090,7 @@ class WebClient(BaseClient):
         channel_ids: Union[str, Sequence[str]],
         **kwargs,
     ) -> SlackResponse:
-        """Add one or more default channels to an IDP group.
+        """Remove one or more default channels from an org-level IDP group (user group).
 
         https://docs.slack.dev/reference/methods/admin.usergroups.removeChannels
         """
@@ -2227,7 +2227,7 @@ class WebClient(BaseClient):
         user_id: str,
         **kwargs,
     ) -> SlackResponse:
-        """Set an existing guest, regular user, or owner to be an admin user.
+        """Set an existing regular user or owner to be a workspace or org admin.
 
         https://docs.slack.dev/reference/methods/admin.users.setAdmin
         """
@@ -2256,7 +2256,7 @@ class WebClient(BaseClient):
         user_id: str,
         **kwargs,
     ) -> SlackResponse:
-        """Set an existing guest, regular user, or admin user to be a workspace owner.
+        """Set an existing regular user or admin to be a workspace or org owner.
 
         https://docs.slack.dev/reference/methods/admin.users.setOwner
         """

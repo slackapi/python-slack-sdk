@@ -365,7 +365,7 @@ class LegacyWebClient(LegacyBaseClient):
         team_id: Optional[str] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
-        """List app requests for a team/workspace.
+        """Cancel app request for team.
 
         https://docs.slack.dev/reference/methods/admin.apps.requests.cancel
         """
@@ -562,7 +562,7 @@ class LegacyWebClient(LegacyBaseClient):
         cursor: Optional[str] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
-        """List third-party app MCP servers approved for an organization, derived from the org's MCP server allowlist.
+        """List third-party app MCP servers approved for an organization.
 
         Entries reflect allowlist state, not install/scope liveness: servers of apps that are uninstalled (but not deleted)
         are still listed.
@@ -981,7 +981,7 @@ class LegacyWebClient(LegacyBaseClient):
         channel_id: str,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
-        """Convert a privte channel to a public channel.
+        """Convert a private channel to a public channel.
 
         https://docs.slack.dev/reference/methods/admin.conversations.convertToPublic
         """
@@ -1177,7 +1177,7 @@ class LegacyWebClient(LegacyBaseClient):
         team_id: Optional[str] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
-        """Set the workspaces in an Enterprise grid org that connect to a public or private channel.
+        """Set the workspaces in an Enterprise org that connect to a public or private channel.
 
         https://docs.slack.dev/reference/methods/admin.conversations.setTeams
         """
@@ -1202,7 +1202,7 @@ class LegacyWebClient(LegacyBaseClient):
         limit: Optional[int] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
-        """Set the workspaces in an Enterprise grid org that connect to a channel.
+        """Get all the workspaces a given public or private channel is connected to within this Enterprise org.
 
         https://docs.slack.dev/reference/methods/admin.conversations.getTeams
         """
@@ -1221,7 +1221,7 @@ class LegacyWebClient(LegacyBaseClient):
         channel_id: str,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
-        """Get a channel's retention policy.
+        """This API endpoint can be used by any admin to get a conversation's retention policy.
 
         https://docs.slack.dev/reference/methods/admin.conversations.getCustomRetention
         """
@@ -1234,7 +1234,7 @@ class LegacyWebClient(LegacyBaseClient):
         channel_id: str,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
-        """Remove a channel's retention policy.
+        """This API endpoint can be used by any admin to remove a conversation's retention policy.
 
         https://docs.slack.dev/reference/methods/admin.conversations.removeCustomRetention
         """
@@ -1248,7 +1248,7 @@ class LegacyWebClient(LegacyBaseClient):
         duration_days: int,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
-        """Set a channel's retention policy.
+        """This API endpoint can be used by any admin to set a conversation's retention policy.
 
         https://docs.slack.dev/reference/methods/admin.conversations.setCustomRetention
         """
@@ -1353,7 +1353,7 @@ class LegacyWebClient(LegacyBaseClient):
         limit: Optional[int] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
-        """List emoji for an Enterprise Grid organization.
+        """List emoji for an Enterprise organization.
 
         https://docs.slack.dev/reference/methods/admin.emoji.list
         """
@@ -1366,7 +1366,7 @@ class LegacyWebClient(LegacyBaseClient):
         name: str,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
-        """Remove an emoji across an Enterprise Grid organization.
+        """Remove an emoji across an Enterprise organization.
 
         https://docs.slack.dev/reference/methods/admin.emoji.remove
         """
@@ -1540,7 +1540,7 @@ class LegacyWebClient(LegacyBaseClient):
         sort_dir: Optional[str] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
-        """Lists metadata for skills owned by the organization, including invite-only skills.
+        """Lists metadata for Slackbot skills owned by an organization.
 
         https://docs.slack.dev/reference/methods/admin.slackbot.skills.list
 
@@ -1689,7 +1689,7 @@ class LegacyWebClient(LegacyBaseClient):
         team_id: str,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
-        """Invalidate a single session for a user by session_id.
+        """Revoke a single session for a user. The user will be forced to login to Slack.
 
         https://docs.slack.dev/reference/methods/admin.users.session.invalidate
         """
@@ -1705,7 +1705,7 @@ class LegacyWebClient(LegacyBaseClient):
         user_id: Optional[str] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
-        """Lists all active user sessions for an organization.
+        """List active user sessions for an organization.
 
         https://docs.slack.dev/reference/methods/admin.users.session.list
         """
@@ -1944,7 +1944,7 @@ class LegacyWebClient(LegacyBaseClient):
         limit: Optional[int] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
-        """List all teams on an Enterprise organization.
+        """List all teams in an Enterprise organization.
 
         https://docs.slack.dev/reference/methods/admin.teams.list
         """
@@ -1959,7 +1959,7 @@ class LegacyWebClient(LegacyBaseClient):
         limit: Optional[int] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
-        """List all of the admins on a given workspace.
+        """List all of the owners on a given workspace.
 
         https://docs.slack.dev/reference/methods/admin.teams.owners.list
         """
@@ -2000,7 +2000,7 @@ class LegacyWebClient(LegacyBaseClient):
         discoverability: str,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
-        """Sets the icon of a workspace.
+        """An API method that allows admins to set the discoverability of a given workspace.
 
         https://docs.slack.dev/reference/methods/admin.teams.settings.setDiscoverability
         """
@@ -2028,7 +2028,7 @@ class LegacyWebClient(LegacyBaseClient):
         name: str,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
-        """Sets the icon of a workspace.
+        """Set the name of a given workspace.
 
         https://docs.slack.dev/reference/methods/admin.teams.settings.setName
         """
@@ -2043,7 +2043,7 @@ class LegacyWebClient(LegacyBaseClient):
         team_id: Optional[str] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
-        """Add one or more default channels to an IDP group.
+        """Add up to one hundred default channels to an IDP group.
 
         https://docs.slack.dev/reference/methods/admin.usergroups.addChannels
         """
@@ -2081,7 +2081,7 @@ class LegacyWebClient(LegacyBaseClient):
         team_id: Optional[bool] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
-        """Add one or more default channels to an IDP group.
+        """List the channels linked to an org-level IDP group (user group).
 
         https://docs.slack.dev/reference/methods/admin.usergroups.listChannels
         """
@@ -2101,7 +2101,7 @@ class LegacyWebClient(LegacyBaseClient):
         channel_ids: Union[str, Sequence[str]],
         **kwargs,
     ) -> Union[Future, SlackResponse]:
-        """Add one or more default channels to an IDP group.
+        """Remove one or more default channels from an org-level IDP group (user group).
 
         https://docs.slack.dev/reference/methods/admin.usergroups.removeChannels
         """
@@ -2238,7 +2238,7 @@ class LegacyWebClient(LegacyBaseClient):
         user_id: str,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
-        """Set an existing guest, regular user, or owner to be an admin user.
+        """Set an existing regular user or owner to be a workspace or org admin.
 
         https://docs.slack.dev/reference/methods/admin.users.setAdmin
         """
@@ -2267,7 +2267,7 @@ class LegacyWebClient(LegacyBaseClient):
         user_id: str,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
-        """Set an existing guest, regular user, or admin user to be a workspace owner.
+        """Set an existing regular user or admin to be a workspace or org owner.
 
         https://docs.slack.dev/reference/methods/admin.users.setOwner
         """
