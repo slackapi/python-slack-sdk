@@ -2073,6 +2073,38 @@ class LegacyWebClient(LegacyBaseClient):
             kwargs.update({"team_ids": team_ids})
         return self.api_call("admin.usergroups.addTeams", params=kwargs)
 
+    def admin_usergroups_create(
+        self,
+        *,
+        name: str,
+        handle: Optional[str] = None,
+        purpose: Optional[str] = None,
+        is_visible: Optional[bool] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Create a new organizational usergroup.
+
+        This method is only available to Enterprise Grid organizations and to Enterprise+ workspaces with Admin API access.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.create
+
+        Args:
+            name: Unique name for the usergroup
+            handle: Optional handle used to mention the usergroup in channel, must be unique
+            purpose: Optional purpose that describes what the usergroup is about
+            is_visible: Configure whether or not this usergroup should be visible in the client. On an Enterprise+
+              workspace usergroups are always visible, so `false` is rejected with `restricted_action`.
+        """
+        kwargs.update(
+            {
+                "name": name,
+                "handle": handle,
+                "purpose": purpose,
+                "is_visible": is_visible,
+            }
+        )
+        return self.api_call("admin.usergroups.create", params=kwargs)
+
     def admin_usergroups_listChannels(
         self,
         *,
