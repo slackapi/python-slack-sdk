@@ -289,6 +289,9 @@ class LegacyWebClient(LegacyBaseClient):
         request_id: Optional[str] = None,
         enterprise_id: Optional[str] = None,
         team_id: Optional[str] = None,
+        allow_child_auto_install: Optional[bool] = None,
+        bot_scopes: Optional[Union[str, Sequence[str]]] = None,
+        user_scopes: Optional[Union[str, Sequence[str]]] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """Approve an app for installation on a workspace.
@@ -309,8 +312,17 @@ class LegacyWebClient(LegacyBaseClient):
             {
                 "enterprise_id": enterprise_id,
                 "team_id": team_id,
+                "allow_child_auto_install": allow_child_auto_install,
             }
         )
+        if isinstance(bot_scopes, (list, tuple)):
+            kwargs.update({"bot_scopes": ",".join(bot_scopes)})
+        else:
+            kwargs.update({"bot_scopes": bot_scopes})
+        if isinstance(user_scopes, (list, tuple)):
+            kwargs.update({"user_scopes": ",".join(user_scopes)})
+        else:
+            kwargs.update({"user_scopes": user_scopes})
         return self.api_call("admin.apps.approve", params=kwargs)
 
     def admin_apps_approved_list(
@@ -320,6 +332,7 @@ class LegacyWebClient(LegacyBaseClient):
         limit: Optional[int] = None,
         enterprise_id: Optional[str] = None,
         team_id: Optional[str] = None,
+        certified: Optional[bool] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """List approved apps for an org or workspace.
@@ -332,6 +345,7 @@ class LegacyWebClient(LegacyBaseClient):
                 "limit": limit,
                 "enterprise_id": enterprise_id,
                 "team_id": team_id,
+                "certified": certified,
             }
         )
         return self.api_call("admin.apps.approved.list", http_verb="GET", params=kwargs)
@@ -384,6 +398,8 @@ class LegacyWebClient(LegacyBaseClient):
         cursor: Optional[str] = None,
         limit: Optional[int] = None,
         team_id: Optional[str] = None,
+        certified: Optional[bool] = None,
+        enterprise_id: Optional[str] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """List app requests for a team/workspace.
@@ -395,6 +411,8 @@ class LegacyWebClient(LegacyBaseClient):
                 "cursor": cursor,
                 "limit": limit,
                 "team_id": team_id,
+                "certified": certified,
+                "enterprise_id": enterprise_id,
             }
         )
         return self.api_call("admin.apps.requests.list", http_verb="GET", params=kwargs)
@@ -437,6 +455,7 @@ class LegacyWebClient(LegacyBaseClient):
         limit: Optional[int] = None,
         enterprise_id: Optional[str] = None,
         team_id: Optional[str] = None,
+        certified: Optional[bool] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """List restricted apps for an org or workspace.
@@ -449,6 +468,7 @@ class LegacyWebClient(LegacyBaseClient):
                 "limit": limit,
                 "enterprise_id": enterprise_id,
                 "team_id": team_id,
+                "certified": certified,
             }
         )
         return self.api_call("admin.apps.restricted.list", http_verb="GET", params=kwargs)
@@ -521,6 +541,7 @@ class LegacyWebClient(LegacyBaseClient):
         self,
         *,
         app_ids: Union[str, Sequence[str]],
+        rich_link_preview_types: Optional[Union[str, Sequence[str]]] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """Look up the app config for connectors by their IDs.
@@ -531,6 +552,10 @@ class LegacyWebClient(LegacyBaseClient):
             kwargs.update({"app_ids": ",".join(app_ids)})
         else:
             kwargs.update({"app_ids": app_ids})
+        if isinstance(rich_link_preview_types, (list, tuple)):
+            kwargs.update({"rich_link_preview_types": ",".join(rich_link_preview_types)})
+        else:
+            kwargs.update({"rich_link_preview_types": rich_link_preview_types})
         return self.api_call("admin.apps.config.lookup", params=kwargs)
 
     def admin_apps_config_set(
@@ -539,6 +564,7 @@ class LegacyWebClient(LegacyBaseClient):
         app_id: str,
         domain_restrictions: Optional[Dict[str, Any]] = None,
         workflow_auth_strategy: Optional[str] = None,
+        rich_link_preview_type: Optional[str] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """Set the app config for a connector.
@@ -549,6 +575,7 @@ class LegacyWebClient(LegacyBaseClient):
             {
                 "app_id": app_id,
                 "workflow_auth_strategy": workflow_auth_strategy,
+                "rich_link_preview_type": rich_link_preview_type,
             }
         )
         if domain_restrictions is not None:

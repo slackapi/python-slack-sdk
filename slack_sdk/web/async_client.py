@@ -288,6 +288,9 @@ class AsyncWebClient(AsyncBaseClient):
         request_id: Optional[str] = None,
         enterprise_id: Optional[str] = None,
         team_id: Optional[str] = None,
+        allow_child_auto_install: Optional[bool] = None,
+        bot_scopes: Optional[Union[str, Sequence[str]]] = None,
+        user_scopes: Optional[Union[str, Sequence[str]]] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Approve an app for installation on a workspace.
@@ -308,8 +311,17 @@ class AsyncWebClient(AsyncBaseClient):
             {
                 "enterprise_id": enterprise_id,
                 "team_id": team_id,
+                "allow_child_auto_install": allow_child_auto_install,
             }
         )
+        if isinstance(bot_scopes, (list, tuple)):
+            kwargs.update({"bot_scopes": ",".join(bot_scopes)})
+        else:
+            kwargs.update({"bot_scopes": bot_scopes})
+        if isinstance(user_scopes, (list, tuple)):
+            kwargs.update({"user_scopes": ",".join(user_scopes)})
+        else:
+            kwargs.update({"user_scopes": user_scopes})
         return await self.api_call("admin.apps.approve", params=kwargs)
 
     async def admin_apps_approved_list(
@@ -319,6 +331,7 @@ class AsyncWebClient(AsyncBaseClient):
         limit: Optional[int] = None,
         enterprise_id: Optional[str] = None,
         team_id: Optional[str] = None,
+        certified: Optional[bool] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """List approved apps for an org or workspace.
@@ -331,6 +344,7 @@ class AsyncWebClient(AsyncBaseClient):
                 "limit": limit,
                 "enterprise_id": enterprise_id,
                 "team_id": team_id,
+                "certified": certified,
             }
         )
         return await self.api_call("admin.apps.approved.list", http_verb="GET", params=kwargs)
@@ -383,6 +397,8 @@ class AsyncWebClient(AsyncBaseClient):
         cursor: Optional[str] = None,
         limit: Optional[int] = None,
         team_id: Optional[str] = None,
+        certified: Optional[bool] = None,
+        enterprise_id: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """List app requests for a team/workspace.
@@ -394,6 +410,8 @@ class AsyncWebClient(AsyncBaseClient):
                 "cursor": cursor,
                 "limit": limit,
                 "team_id": team_id,
+                "certified": certified,
+                "enterprise_id": enterprise_id,
             }
         )
         return await self.api_call("admin.apps.requests.list", http_verb="GET", params=kwargs)
@@ -436,6 +454,7 @@ class AsyncWebClient(AsyncBaseClient):
         limit: Optional[int] = None,
         enterprise_id: Optional[str] = None,
         team_id: Optional[str] = None,
+        certified: Optional[bool] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """List restricted apps for an org or workspace.
@@ -448,6 +467,7 @@ class AsyncWebClient(AsyncBaseClient):
                 "limit": limit,
                 "enterprise_id": enterprise_id,
                 "team_id": team_id,
+                "certified": certified,
             }
         )
         return await self.api_call("admin.apps.restricted.list", http_verb="GET", params=kwargs)
@@ -520,6 +540,7 @@ class AsyncWebClient(AsyncBaseClient):
         self,
         *,
         app_ids: Union[str, Sequence[str]],
+        rich_link_preview_types: Optional[Union[str, Sequence[str]]] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Look up the app config for connectors by their IDs.
@@ -530,6 +551,10 @@ class AsyncWebClient(AsyncBaseClient):
             kwargs.update({"app_ids": ",".join(app_ids)})
         else:
             kwargs.update({"app_ids": app_ids})
+        if isinstance(rich_link_preview_types, (list, tuple)):
+            kwargs.update({"rich_link_preview_types": ",".join(rich_link_preview_types)})
+        else:
+            kwargs.update({"rich_link_preview_types": rich_link_preview_types})
         return await self.api_call("admin.apps.config.lookup", params=kwargs)
 
     async def admin_apps_config_set(
@@ -538,6 +563,7 @@ class AsyncWebClient(AsyncBaseClient):
         app_id: str,
         domain_restrictions: Optional[Dict[str, Any]] = None,
         workflow_auth_strategy: Optional[str] = None,
+        rich_link_preview_type: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Set the app config for a connector.
@@ -548,6 +574,7 @@ class AsyncWebClient(AsyncBaseClient):
             {
                 "app_id": app_id,
                 "workflow_auth_strategy": workflow_auth_strategy,
+                "rich_link_preview_type": rich_link_preview_type,
             }
         )
         if domain_restrictions is not None:
