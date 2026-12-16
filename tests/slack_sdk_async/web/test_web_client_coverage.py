@@ -127,6 +127,7 @@ class TestWebClientCoverage(unittest.TestCase):
         "admin.workflows.collaborators.remove",
         "admin.workflows.permissions.lookup",
         "admin.workflows.search",
+        "admin.workflows.triggers.types.permissions.lookup",
         "admin.workflows.unpublish",
         "agents.conversations.archive",
         "agents.conversations.create",
@@ -419,7 +420,6 @@ class TestWebClientCoverage(unittest.TestCase):
                 "apps.datastore.bulkGet",
                 "apps.datastore.bulkPut",
                 "apps.datastore.count",
-                "admin.workflows.triggers.types.permissions.lookup",
                 "admin.workflows.triggers.types.permissions.set",
                 # TODO: admin.audit.anomaly.allow.* / The endpoints requires a "session" token
                 "admin.audit.anomaly.allow.getItem",
@@ -885,6 +885,11 @@ class TestWebClientCoverage(unittest.TestCase):
             elif method_name == "admin_workflows_collaborators_remove":
                 self.api_methods_to_call.remove(method(workflow_ids=["W"], collaborator_ids=["W111"])["method"])
                 await async_method(workflow_ids=["W"], collaborator_ids=["W111"])
+            elif method_name == "admin_workflows_triggers_types_permissions_lookup":
+                self.api_methods_to_call.remove(method(trigger_type_ids=["FTT01", "FTT02"])["method"])
+                method(trigger_type_ids="FTT01,FTT02")
+                await async_method(trigger_type_ids=["FTT01", "FTT02"])
+                await async_method(trigger_type_ids="FTT01,FTT02")
             elif method_name == "admin_workflows_unpublish":
                 self.api_methods_to_call.remove(method(workflow_ids=["W"])["method"])
                 await async_method(workflow_ids=["W"])
