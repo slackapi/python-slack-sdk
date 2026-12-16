@@ -179,6 +179,12 @@ class TestWebClient(unittest.TestCase):
             response = self.client.admin_workflows_search(step_function_ids=step_function_ids)
             self.assertEqual({"step_function_ids": "Fn123,Fn234"}, response.req_args["params"])
 
+    def test_admin_usergroups_addUsers(self):
+        self.client.token = "xoxb-coverage"
+        for users in [["U1111AAA111", "U222BBB222"], "U1111AAA111,U222BBB222"]:
+            response = self.client.admin_usergroups_addUsers(id="S0123ABC456", users=users)
+            self.assertEqual({"id": "S0123ABC456", "users": "U1111AAA111,U222BBB222"}, response.req_args["params"])
+
     def test_admin_usergroups_create(self):
         self.client.token = "xoxb-coverage"
         response = self.client.admin_usergroups_create(name="Marketing Team")

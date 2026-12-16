@@ -110,6 +110,7 @@ class TestWebClientCoverage(unittest.TestCase):
         "admin.teams.settings.setName",
         "admin.usergroups.addChannels",
         "admin.usergroups.addTeams",
+        "admin.usergroups.addUsers",
         "admin.usergroups.create",
         "admin.usergroups.fetch",
         "admin.usergroups.listChannels",
@@ -890,6 +891,11 @@ class TestWebClientCoverage(unittest.TestCase):
                     usergroup_id="S123",
                     team_ids="T111,T222",
                 )
+            elif method_name == "admin_usergroups_addUsers":
+                self.api_methods_to_call.remove(method(id="S0123ABC456", users=["U1111AAA111", "U222BBB222"])["method"])
+                method(id="S0123ABC456", users="U1111AAA111,U222BBB222")
+                await async_method(id="S0123ABC456", users=["U1111AAA111", "U222BBB222"])
+                await async_method(id="S0123ABC456", users="U1111AAA111,U222BBB222")
             elif method_name == "admin_usergroups_create":
                 self.api_methods_to_call.remove(method(name="Marketing Team")["method"])
                 await async_method(name="Marketing Team")

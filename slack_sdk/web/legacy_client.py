@@ -2310,6 +2310,30 @@ class LegacyWebClient(LegacyBaseClient):
             kwargs.update({"team_ids": team_ids})
         return self.api_call("admin.usergroups.addTeams", params=kwargs)
 
+    def admin_usergroups_addUsers(
+        self,
+        *,
+        id: str,
+        users: Union[str, Sequence[str]],
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Add members to an existing organizational usergroup.
+
+        This method is only available to Enterprise Grid organizations and to Enterprise+ workspaces with Admin API access.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.addUsers
+
+        Args:
+            id: ID of the usergroup to add users to
+            users: The encoded user IDs to add to the usergroup, provided as a JSON array or a comma-separated string.
+        """
+        kwargs.update({"id": id})
+        if isinstance(users, (list, tuple)):
+            kwargs.update({"users": ",".join(users)})
+        else:
+            kwargs.update({"users": users})
+        return self.api_call("admin.usergroups.addUsers", params=kwargs)
+
     def admin_usergroups_create(
         self,
         *,
