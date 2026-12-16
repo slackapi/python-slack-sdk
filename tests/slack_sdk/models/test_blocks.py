@@ -3008,6 +3008,17 @@ class CardBlockTests(unittest.TestCase):
         self.assertDictEqual(input, CardBlock(**input).to_dict())
         self.assertIsInstance(Block.parse(input).subtext, PlainTextObject)
 
+    def test_subtext_string_defaults_to_mrkdwn(self):
+        block = CardBlock(body="Please enjoy each card equally.", subtext="12 people accepted")
+        self.assertDictEqual(
+            {
+                "type": "card",
+                "body": {"type": "mrkdwn", "text": "Please enjoy each card equally."},
+                "subtext": {"type": "mrkdwn", "text": "12 people accepted"},
+            },
+            block.to_dict(),
+        )
+
     def test_subtext_length_validation(self):
         with self.assertRaisesRegex(SlackObjectFormationError, "subtext attribute cannot exceed 200 characters"):
             CardBlock(
