@@ -984,6 +984,7 @@ class CardBlock(Block):
     title_max_length = 150
     subtitle_max_length = 150
     body_max_length = 200
+    subtext_max_length = 200
 
     @property
     def attributes(self) -> Set[str]:  # type: ignore[override]
@@ -996,6 +997,7 @@ class CardBlock(Block):
                 "body",
                 "actions",
                 "slack_icon",
+                "subtext",
             }
         )
 
@@ -1010,6 +1012,7 @@ class CardBlock(Block):
         body: Optional[Union[str, dict, TextObject]] = None,
         actions: Optional[Sequence[Union[dict, BlockElement]]] = None,
         slack_icon: Optional[Union[Dict[str, Any], SlackIconObject]] = None,
+        subtext: Optional[Union[str, dict, TextObject]] = None,
         **others: dict,
     ):
         """Displays content in a card.
@@ -1029,6 +1032,8 @@ class CardBlock(Block):
             slack_icon: A Slack icon to be rendered next to the card's title and subtitle. Mutually exclusive
                 with icon, that is, only one of icon & slack_icon can be present as they render in the same
                 location on the card.
+            subtext: Text shown below the body of the card, as a text object using plain_text or mrkdwn
+                formatting. 200 characters max.
         """
         super().__init__(type=self.type, block_id=block_id)
         show_unknown_key_warning(self, others)
@@ -1040,6 +1045,7 @@ class CardBlock(Block):
         self.body = TextObject.parse(body, default_type=MarkdownTextObject.type)
         self.actions = BlockElement.parse_all(actions) if actions else None
         self.slack_icon = SlackIconObject(**slack_icon) if isinstance(slack_icon, dict) else slack_icon
+        self.subtext = TextObject.parse(subtext, default_type=MarkdownTextObject.type)
 
     @JsonValidator("At least one of hero_image, title, actions, or body is required")
     def _validate_content(self):
@@ -1060,6 +1066,10 @@ class CardBlock(Block):
     @JsonValidator(f"body attribute cannot exceed {body_max_length} characters")
     def _validate_body_length(self):
         return self.body is None or self.body.text is None or len(self.body.text) <= self.body_max_length
+
+    @JsonValidator(f"subtext attribute cannot exceed {subtext_max_length} characters")
+    def _validate_subtext_length(self):
+        return self.subtext is None or self.subtext.text is None or len(self.subtext.text) <= self.subtext_max_length
 
 
 class ContainerBlock(Block):
