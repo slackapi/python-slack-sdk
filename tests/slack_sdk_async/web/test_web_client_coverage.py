@@ -421,8 +421,6 @@ class TestWebClientCoverage(unittest.TestCase):
                 "apps.datastore.count",
                 "admin.workflows.triggers.types.permissions.lookup",
                 "admin.workflows.triggers.types.permissions.set",
-                # TODO: admin.audit.anomaly.allow.* / The endpoints requires a "session" token
-                "admin.audit.anomaly.allow.updateItem",
                 "conversations.requestSharedInvite.list",  # TODO: add this method in follow up PR
             ]:
                 continue
@@ -578,6 +576,13 @@ class TestWebClientCoverage(unittest.TestCase):
                     permission_type="named_entities",
                     user_ids=["U123", "U234"],
                 )
+            elif method_name == "admin_audit_anomaly_allow_updateItem":
+                self.api_methods_to_call.remove(
+                    method(trusted_cidr=["8.8.8.8/24", "8.8.4.4/22"], trusted_asns=[34245, 8530])["method"]
+                )
+                method(trusted_cidr='["8.8.8.8/24","8.8.4.4/22"]', trusted_asns="[34245,8530]")
+                await async_method(trusted_cidr=["8.8.8.8/24", "8.8.4.4/22"], trusted_asns=[34245, 8530])
+                await async_method(trusted_cidr='["8.8.8.8/24","8.8.4.4/22"]', trusted_asns="[34245,8530]")
             elif method_name == "admin_auth_policy_getEntities":
                 self.api_methods_to_call.remove(method(policy_name="policyname")["method"])
                 await async_method(policy_name="policyname")
