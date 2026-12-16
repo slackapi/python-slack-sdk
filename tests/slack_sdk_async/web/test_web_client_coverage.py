@@ -128,6 +128,7 @@ class TestWebClientCoverage(unittest.TestCase):
         "admin.workflows.permissions.lookup",
         "admin.workflows.search",
         "admin.workflows.triggers.types.permissions.lookup",
+        "admin.workflows.triggers.types.permissions.set",
         "admin.workflows.unpublish",
         "agents.conversations.archive",
         "agents.conversations.create",
@@ -420,7 +421,6 @@ class TestWebClientCoverage(unittest.TestCase):
                 "apps.datastore.bulkGet",
                 "apps.datastore.bulkPut",
                 "apps.datastore.count",
-                "admin.workflows.triggers.types.permissions.set",
                 # TODO: admin.audit.anomaly.allow.* / The endpoints requires a "session" token
                 "admin.audit.anomaly.allow.getItem",
                 "admin.audit.anomaly.allow.updateItem",
@@ -890,6 +890,15 @@ class TestWebClientCoverage(unittest.TestCase):
                 method(trigger_type_ids="FTT01,FTT02")
                 await async_method(trigger_type_ids=["FTT01", "FTT02"])
                 await async_method(trigger_type_ids="FTT01,FTT02")
+            elif method_name == "admin_workflows_triggers_types_permissions_set":
+                self.api_methods_to_call.remove(
+                    method(id="FTT01", visibility="named_entities", user_ids=["U00000001", "U00000002"])["method"]
+                )
+                method(id="FTT01", visibility="named_entities", user_ids="U00000001,U00000002")
+                method(id="FTT01", permissions=[{"type": "trigger_type", "visibility": "everyone"}])
+                await async_method(id="FTT01", visibility="named_entities", user_ids=["U00000001", "U00000002"])
+                await async_method(id="FTT01", visibility="named_entities", user_ids="U00000001,U00000002")
+                await async_method(id="FTT01", permissions=[{"type": "trigger_type", "visibility": "everyone"}])
             elif method_name == "admin_workflows_unpublish":
                 self.api_methods_to_call.remove(method(workflow_ids=["W"])["method"])
                 await async_method(workflow_ids=["W"])

@@ -2399,6 +2399,35 @@ class WebClient(BaseClient):
             kwargs.update({"trigger_type_ids": trigger_type_ids})
         return self.api_call("admin.workflows.triggers.types.permissions.lookup", params=kwargs)
 
+    def admin_workflows_triggers_types_permissions_set(
+        self,
+        *,
+        id: str,
+        visibility: Optional[str] = None,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        permissions: Optional[Union[str, Dict[str, Any], Sequence[Dict[str, Any]]]] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """Set the permissions for using a trigger type.
+
+        https://docs.slack.dev/reference/methods/admin.workflows.triggers.types.permissions.set
+
+        Args:
+            id: The trigger type ID for which to set the permissions
+            visibility: The function visibility
+            user_ids: List of user IDs to allow for named_entities visibility
+        """
+        kwargs.update({"id": id, "visibility": visibility})
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        if isinstance(permissions, (dict, list, tuple)):
+            kwargs.update({"permissions": json.dumps(permissions)})
+        else:
+            kwargs.update({"permissions": permissions})
+        return self.api_call("admin.workflows.triggers.types.permissions.set", params=kwargs)
+
     def admin_workflows_unpublish(
         self,
         *,
