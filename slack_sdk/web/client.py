@@ -760,6 +760,31 @@ class WebClient(BaseClient):
         """
         return self.api_call("admin.audit.anomaly.allow.getItem", params=kwargs)
 
+    def admin_audit_anomaly_allow_updateItem(
+        self,
+        *,
+        trusted_cidr: Optional[Union[str, Sequence[str]]] = None,
+        trusted_asns: Optional[Union[str, Sequence[int]]] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """API to allow Enterprise org admins to write/overwrite the allow list of IP blocks and ASNs from the enterprise configuration.
+
+        https://docs.slack.dev/reference/methods/admin.audit.anomaly.allow.updateItem
+
+        Args:
+            trusted_cidr: allow list of IPv4 addresses using cidr notation in the Enterprise organization configuration
+            trusted_asns: allow list of Autonomous System Numbers (ASN) in the Enterprise organization configuration
+        """  # noqa: E501
+        if isinstance(trusted_cidr, (list, tuple)):
+            kwargs.update({"trusted_cidr": json.dumps(trusted_cidr)})
+        else:
+            kwargs.update({"trusted_cidr": trusted_cidr})
+        if isinstance(trusted_asns, (list, tuple)):
+            kwargs.update({"trusted_asns": json.dumps(trusted_asns)})
+        else:
+            kwargs.update({"trusted_asns": trusted_asns})
+        return self.api_call("admin.audit.anomaly.allow.updateItem", params=kwargs)
+
     def admin_auth_policy_getEntities(
         self,
         *,
@@ -6459,6 +6484,7 @@ class WebClient(BaseClient):
         grant_type: Optional[str] = None,
         # This field is required for token rotation
         refresh_token: Optional[str] = None,
+        assertion: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
         """Exchanges a temporary OAuth verifier code for an access token.
@@ -6473,6 +6499,7 @@ class WebClient(BaseClient):
             redirect_uri: This must match the originally submitted URI (if one was sent).
             grant_type: The `grant_type` param as described in the OAuth spec.
             refresh_token: The `refresh_token` param as described in the OAuth spec.
+            assertion: Identity assertion JWT authorization grant
         """
         if redirect_uri is not None:
             kwargs.update({"redirect_uri": redirect_uri})
@@ -6484,6 +6511,8 @@ class WebClient(BaseClient):
             kwargs.update({"grant_type": grant_type})
         if refresh_token is not None:
             kwargs.update({"refresh_token": refresh_token})
+        if assertion is not None:
+            kwargs.update({"assertion": assertion})
         if client_secret is None:
             kwargs.update({"client_id": client_id})
             return self.api_call("oauth.v2.access", data=kwargs)
@@ -6631,6 +6660,7 @@ class WebClient(BaseClient):
         redirect_uri: Optional[str] = None,
         grant_type: Optional[str] = None,
         refresh_token: Optional[str] = None,
+        code_verifier: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
         """Exchanges a temporary OAuth verifier code for an access token for Sign in with Slack.
@@ -6645,6 +6675,8 @@ class WebClient(BaseClient):
             kwargs.update({"grant_type": grant_type})
         if refresh_token is not None:
             kwargs.update({"refresh_token": refresh_token})
+        if code_verifier is not None:
+            kwargs.update({"code_verifier": code_verifier})
         return self.api_call(
             "openid.connect.token",
             data=kwargs,
