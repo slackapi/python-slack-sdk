@@ -1,6 +1,0 @@
-# pip install -r requirements/uv.txt
-
-# uv
-# Note: scripts/install.sh installs the other requirements files with uv. uv has no Python 3.7
-# wheel, so 3.7 installs with pip until that version is dropped (#1634).
-uv==0.13.16

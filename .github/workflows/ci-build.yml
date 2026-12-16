@@ -27,6 +27,11 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ env.LATEST_SUPPORTED_PY }}
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          cache-dependency-glob: requirements/*.txt
+          cache-suffix: ${{ github.job }}
       - name: Run lint verification
         run: ./scripts/lint.sh
       - name: Verify generated web clients match codegen
@@ -52,6 +57,11 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ env.LATEST_SUPPORTED_PY }}
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          cache-dependency-glob: requirements/*.txt
+          cache-suffix: ${{ github.job }}
       - name: Run mypy verification
         run: ./scripts/run_mypy.sh
 
@@ -87,7 +97,11 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
-          cache: pip
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          cache-dependency-glob: requirements/*.txt
+          cache-suffix: ${{ github.job }}-${{ matrix.python-version }}
       - name: Install dependencies
         run: ./scripts/install.sh requirements/testing.txt requirements/optional.txt
       - name: Run tests
@@ -149,7 +163,11 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ env.LATEST_SUPPORTED_PY }}
-          cache: pip
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          cache-dependency-glob: requirements/*.txt
+          cache-suffix: ${{ github.job }}
       - name: Install dependencies
         run: ./scripts/install.sh requirements/testing.txt requirements/optional.txt requirements/databases.txt
       - name: Run sync tests (PostgreSQL)

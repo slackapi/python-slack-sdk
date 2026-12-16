@@ -1,6 +1,6 @@
 #!/bin/bash
 # ./scripts/install.sh
-# Installs project dependencies with uv (pip on Python 3.7)
+# Installs project dependencies
 # all (testing, optional, and tools): ./scripts/install.sh
 # specific files: ./scripts/install.sh requirements/testing.txt requirements/optional.txt
 
@@ -17,10 +17,9 @@ for file in "$@"; do
     requirements+=(-r "$file")
 done
 
-if python -c 'import sys; sys.exit(sys.version_info < (3, 8))'; then
-    pip install -U -r requirements/uv.txt
-    python -m uv pip install -U "${requirements[@]}"
+if command -v uv >/dev/null; then
+    uv pip install --python python -U "${requirements[@]}"
 else
-    pip install -U pip
-    pip install -U "${requirements[@]}"
+    python -m pip install -U pip
+    python -m pip install -U "${requirements[@]}"
 fi
