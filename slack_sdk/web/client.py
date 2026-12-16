@@ -3986,6 +3986,7 @@ class WebClient(BaseClient):
         username: Optional[str] = None,
         parse: Optional[str] = None,
         markdown_text: Optional[str] = None,
+        metadata: Optional[Union[Dict, EventAndEntityMetadata]] = None,
         **kwargs,
     ) -> SlackResponse:
         """Sends an ephemeral message to a user in a channel.
@@ -4007,6 +4008,7 @@ class WebClient(BaseClient):
                 "username": username,
                 "parse": parse,
                 "markdown_text": markdown_text,
+                "metadata": metadata,
             }
         )
         _parse_web_class_objects(kwargs)
@@ -4036,6 +4038,8 @@ class WebClient(BaseClient):
         parse: Optional[str] = None,  # none, full
         metadata: Optional[Union[Dict, Metadata, EventAndEntityMetadata]] = None,
         markdown_text: Optional[str] = None,
+        current_draft_last_updated_ts: Optional[str] = None,
+        unfurl_app_links: Optional[bool] = None,
         **kwargs,
     ) -> SlackResponse:
         """Sends a message to a channel.
@@ -4062,6 +4066,8 @@ class WebClient(BaseClient):
                 "parse": parse,
                 "metadata": metadata,
                 "markdown_text": markdown_text,
+                "current_draft_last_updated_ts": current_draft_last_updated_ts,
+                "unfurl_app_links": unfurl_app_links,
             }
         )
         _parse_web_class_objects(kwargs)
@@ -4341,6 +4347,7 @@ class WebClient(BaseClient):
         reply_broadcast: Optional[bool] = None,
         metadata: Optional[Union[Dict, Metadata]] = None,
         markdown_text: Optional[str] = None,
+        unfurled_attachments: Optional[Union[str, Sequence[Dict]]] = None,
         **kwargs,
     ) -> SlackResponse:
         """Updates a message in a channel.
@@ -4360,6 +4367,7 @@ class WebClient(BaseClient):
                 "reply_broadcast": reply_broadcast,
                 "metadata": metadata,
                 "markdown_text": markdown_text,
+                "unfurled_attachments": unfurled_attachments,
             }
         )
         if isinstance(file_ids, (list, tuple)):
