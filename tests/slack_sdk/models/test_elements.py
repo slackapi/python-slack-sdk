@@ -25,6 +25,7 @@ from slack_sdk.models.blocks import (
     PlainTextObject,
     RadioButtonsElement,
     RichTextBlock,
+    SelectElement,
     StaticMultiSelectElement,
     StaticSelectElement,
     TimePickerElement,
@@ -680,6 +681,14 @@ class StaticSelectElementTests(unittest.TestCase):
                 }
                 self.assertDictEqual(input, StaticSelectElement(**input).to_dict())
                 self.assertDictEqual(input, BlockElement.parse(input).to_dict())
+
+    def test_deprecated_select_element_show_search_input(self):
+        select = SelectElement(
+            action_id="office_select",
+            options=[Option(value="ams", label="Amsterdam")],
+            show_search_input=True,
+        ).to_dict()
+        self.assertTrue(select["show_search_input"])
 
     def test_show_search_input_none_is_omitted(self):
         select = StaticSelectElement(

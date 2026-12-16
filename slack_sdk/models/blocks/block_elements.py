@@ -769,8 +769,8 @@ class StaticSelectElement(InputInteractiveElement):
             focus_on_load: Indicates whether the element will be set to auto focus within the view object.
                 Only one element can be set to true. Defaults to false.
             show_search_input: Whether the menu shows a search input that filters the options as the user types.
-                Set to true for long lists of options. If omitted, the menu shows a search input until January 2027,
-                when Slack changes the default to a standard list of options without one.
+                Set to true for long lists of options. If omitted, the menu shows a search input until Slack changes
+                the default between January 13 and 20, 2027, after which it opens a standard list of options without one.
                 The Slack mobile apps don't use this field.
         """
         super().__init__(
@@ -891,7 +891,7 @@ class SelectElement(InputInteractiveElement):
 
     @property
     def attributes(self) -> Set[str]:  # type: ignore[override]
-        return super().attributes.union({"options", "option_groups", "initial_option"})
+        return super().attributes.union({"options", "option_groups", "initial_option", "show_search_input"})
 
     def __init__(
         self,
@@ -903,6 +903,7 @@ class SelectElement(InputInteractiveElement):
         initial_option: Optional[Option] = None,
         confirm: Optional[Union[dict, ConfirmObject]] = None,
         focus_on_load: Optional[bool] = None,
+        show_search_input: Optional[bool] = None,
         **others: dict,
     ):
         """This is the simplest form of select menu, with a static list of options passed in when defining the element.
@@ -928,6 +929,10 @@ class SelectElement(InputInteractiveElement):
                 that appears after a menu item is selected.
             focus_on_load: Indicates whether the element will be set to auto focus within the view object.
                 Only one element can be set to true. Defaults to false.
+            show_search_input: Whether the menu shows a search input that filters the options as the user types.
+                Set to true for long lists of options. If omitted, the menu shows a search input until Slack changes
+                the default between January 13 and 20, 2027, after which it opens a standard list of options without one.
+                The Slack mobile apps don't use this field.
         """
         super().__init__(
             type=self.type,
@@ -941,6 +946,7 @@ class SelectElement(InputInteractiveElement):
         self.options = options
         self.option_groups = option_groups
         self.initial_option = initial_option
+        self.show_search_input = show_search_input
 
     @JsonValidator(f"options attribute cannot exceed {options_max_length} elements")
     def _validate_options_length(self) -> bool:
