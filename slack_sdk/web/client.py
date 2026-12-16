@@ -239,6 +239,37 @@ class WebClient(BaseClient):
         )
         return self.api_call("admin.analytics.messages.activity", http_verb="GET", params=kwargs)
 
+    def admin_analytics_messages_metadata(
+        self,
+        *,
+        channel: str,
+        oldest_ts: Optional[str] = None,
+        latest_ts: Optional[str] = None,
+        cursor: Optional[str] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """Retrieves metadata for a list of messages from a given channel.
+
+        https://docs.slack.dev/reference/methods/admin.analytics.messages.metadata
+
+        Args:
+            channel: Channel ID for channel containing the messages to query.
+            oldest_ts: Oldest timestamp to include in the results
+            latest_ts: Most recent timestamp to include in the results. If not passed, defaults to current time.
+            cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor`
+              attribute returned by a previous request's `response_metadata`. Default value fetches the first "page"
+              of the collection. See [pagination](https://docs.slack.dev/apis/web-api/pagination) for more detail.
+        """
+        kwargs.update(
+            {
+                "channel": channel,
+                "oldest_ts": oldest_ts,
+                "latest_ts": latest_ts,
+                "cursor": cursor,
+            }
+        )
+        return self.api_call("admin.analytics.messages.metadata", http_verb="GET", params=kwargs)
+
     def admin_analytics_slackbot_skills(
         self,
         *,

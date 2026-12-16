@@ -147,6 +147,44 @@ class TestWebClient(unittest.TestCase):
             response.req_args["params"],
         )
 
+    def test_admin_analytics_messages_metadata(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.admin_analytics_messages_metadata(channel="C0123456789")
+        self.assertEqual({"channel": "C0123456789"}, response.req_args["params"])
+        response = self.client.admin_analytics_messages_metadata(
+            channel="C0123456789",
+            oldest_ts="1765000000.000000",
+            latest_ts="1765600000.000000",
+        )
+        self.assertEqual(
+            {
+                "channel": "C0123456789",
+                "oldest_ts": "1765000000.000000",
+                "latest_ts": "1765600000.000000",
+            },
+            response.req_args["params"],
+        )
+
+    def test_admin_analytics_messages_activity(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.admin_analytics_messages_activity(channel="C0123456789")
+        self.assertEqual({"channel": "C0123456789"}, response.req_args["params"])
+        response = self.client.admin_analytics_messages_activity(
+            channel="C0123456789",
+            oldest_ts="1765000000.000000",
+            latest_ts="1765600000.000000",
+            limit=100,
+        )
+        self.assertEqual(
+            {
+                "channel": "C0123456789",
+                "oldest_ts": "1765000000.000000",
+                "latest_ts": "1765600000.000000",
+                "limit": 100,
+            },
+            response.req_args["params"],
+        )
+
     def test_admin_apps_approve_scopes(self):
         self.client.token = "xoxb-coverage"
         response = self.client.admin_apps_approve(app_id="A123")
