@@ -7851,8 +7851,10 @@ class AsyncWebClient(AsyncBaseClient):
         self,
         *,
         name: str,
+        additional_channels: Optional[Union[str, Sequence[str]]] = None,
         channels: Optional[Union[str, Sequence[str]]] = None,
         description: Optional[str] = None,
+        enable_section: Optional[bool] = None,
         handle: Optional[str] = None,
         include_count: Optional[bool] = None,
         team_id: Optional[str] = None,
@@ -7866,11 +7868,16 @@ class AsyncWebClient(AsyncBaseClient):
             {
                 "name": name,
                 "description": description,
+                "enable_section": enable_section,
                 "handle": handle,
                 "include_count": include_count,
                 "team_id": team_id,
             }
         )
+        if isinstance(additional_channels, (list, tuple)):
+            kwargs.update({"additional_channels": ",".join(additional_channels)})
+        else:
+            kwargs.update({"additional_channels": additional_channels})
         if isinstance(channels, (list, tuple)):
             kwargs.update({"channels": ",".join(channels)})
         else:
@@ -7934,8 +7941,10 @@ class AsyncWebClient(AsyncBaseClient):
         self,
         *,
         usergroup: str,
+        additional_channels: Optional[Union[str, Sequence[str]]] = None,
         channels: Optional[Union[str, Sequence[str]]] = None,
         description: Optional[str] = None,
+        enable_section: Optional[bool] = None,
         handle: Optional[str] = None,
         include_count: Optional[bool] = None,
         name: Optional[str] = None,
@@ -7950,12 +7959,17 @@ class AsyncWebClient(AsyncBaseClient):
             {
                 "usergroup": usergroup,
                 "description": description,
+                "enable_section": enable_section,
                 "handle": handle,
                 "include_count": include_count,
                 "name": name,
                 "team_id": team_id,
             }
         )
+        if isinstance(additional_channels, (list, tuple)):
+            kwargs.update({"additional_channels": ",".join(additional_channels)})
+        else:
+            kwargs.update({"additional_channels": additional_channels})
         if isinstance(channels, (list, tuple)):
             kwargs.update({"channels": ",".join(channels)})
         else:
@@ -7988,7 +8002,9 @@ class AsyncWebClient(AsyncBaseClient):
         *,
         usergroup: str,
         users: Union[str, Sequence[str]],
+        additional_channels: Optional[Union[str, Sequence[str]]] = None,
         include_count: Optional[bool] = None,
+        is_shared: Optional[bool] = None,
         team_id: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
@@ -8000,9 +8016,14 @@ class AsyncWebClient(AsyncBaseClient):
             {
                 "usergroup": usergroup,
                 "include_count": include_count,
+                "is_shared": is_shared,
                 "team_id": team_id,
             }
         )
+        if isinstance(additional_channels, (list, tuple)):
+            kwargs.update({"additional_channels": ",".join(additional_channels)})
+        else:
+            kwargs.update({"additional_channels": additional_channels})
         if isinstance(users, (list, tuple)):
             kwargs.update({"users": ",".join(users)})
         else:

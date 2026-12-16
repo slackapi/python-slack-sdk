@@ -201,6 +201,23 @@ class TestWebClient(unittest.TestCase):
                 response.req_args["params"],
             )
 
+    def test_usergroups_additional_channels(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.usergroups_create(name="Marketing")
+        self.assertEqual({"name": "Marketing"}, response.req_args["params"])
+        for additional_channels in [["C123", "C234"], "C123,C234"]:
+            response = self.client.usergroups_create(name="Marketing", additional_channels=additional_channels)
+            self.assertEqual({"name": "Marketing", "additional_channels": "C123,C234"}, response.req_args["params"])
+            response = self.client.usergroups_update(usergroup="S123", additional_channels=additional_channels)
+            self.assertEqual({"usergroup": "S123", "additional_channels": "C123,C234"}, response.req_args["params"])
+            response = self.client.usergroups_users_update(
+                usergroup="S123", users="U123,U234", additional_channels=additional_channels
+            )
+            self.assertEqual(
+                {"usergroup": "S123", "users": "U123,U234", "additional_channels": "C123,C234"},
+                response.req_args["params"],
+            )
+
     def test_issue_690_oauth_v2_access(self):
         self.client.token = "xoxb-stale-example"
         resp = self.client.oauth_v2_access(client_id="111.222", client_secret="secret", code="codeeeeeeeeee")
