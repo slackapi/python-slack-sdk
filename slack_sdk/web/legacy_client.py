@@ -1300,6 +1300,28 @@ class LegacyWebClient(LegacyBaseClient):
         )
         return self.api_call("admin.conversations.bulkMove", params=kwargs)
 
+    def admin_conversations_bulkSetExcludeFromSlackAi(
+        self,
+        *,
+        channel_ids: Union[str, Sequence[str]],
+        exclude: bool,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Exclude channels from Slack AI in bulk.
+
+        https://docs.slack.dev/reference/methods/admin.conversations.bulkSetExcludeFromSlackAi
+
+        Args:
+            channel_ids: An array of channel IDs to exclude from Slack AI.
+            exclude: Whether the channels should be excluded from Slack AI.
+        """
+        kwargs.update({"exclude": exclude})
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        return self.api_call("admin.conversations.bulkSetExcludeFromSlackAi", http_verb="GET", params=kwargs)
+
     def admin_conversations_bulkSetProperties(
         self,
         *,

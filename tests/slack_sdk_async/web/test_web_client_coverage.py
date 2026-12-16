@@ -47,6 +47,7 @@ class TestWebClientCoverage(unittest.TestCase):
         "admin.conversations.bulkArchive",
         "admin.conversations.bulkDelete",
         "admin.conversations.bulkMove",
+        "admin.conversations.bulkSetExcludeFromSlackAi",
         "admin.conversations.bulkSetProperties",
         "admin.conversations.convertToPrivate",
         "admin.conversations.convertToPublic",
@@ -2003,6 +2004,11 @@ class TestWebClientCoverage(unittest.TestCase):
             elif method_name == WebClient.admin_conversations_bulkMove.__name__:
                 self.api_methods_to_call.remove(method(channel_ids=["C123", "C234"], target_team_id="T123")["method"])
                 await async_method(channel_ids=["C123", "C234"], target_team_id="T123")
+            elif method_name == "admin_conversations_bulkSetExcludeFromSlackAi":
+                self.api_methods_to_call.remove(method(channel_ids=["C123", "C234"], exclude=True)["method"])
+                method(channel_ids="C123,C234", exclude=False)
+                await async_method(channel_ids=["C123", "C234"], exclude=True)
+                await async_method(channel_ids="C123,C234", exclude=False)
             elif method_name == WebClient.admin_conversations_bulkSetProperties.__name__:
                 self.api_methods_to_call.remove(
                     method(channel_ids=["C123", "C234"], property={"restrict_guests": True})["method"]

@@ -127,6 +127,12 @@ class TestWebClient(unittest.TestCase):
         response = self.client.admin_analytics_channels_metadata(team_id="T123", privacy="all", query="launch", limit=100)
         self.assertEqual({"team_id": "T123", "privacy": "all", "query": "launch", "limit": 100}, response.req_args["params"])
 
+    def test_admin_conversations_bulkSetExcludeFromSlackAi(self):
+        self.client.token = "xoxb-coverage"
+        for channel_ids in [["C123", "C234"], "C123,C234"]:
+            response = self.client.admin_conversations_bulkSetExcludeFromSlackAi(channel_ids=channel_ids, exclude=True)
+            self.assertEqual({"exclude": "1", "channel_ids": "C123,C234"}, response.req_args["params"])
+
     def test_apps_auth_external_delete(self):
         self.client.token = "xoxb-coverage"
         response = self.client.apps_auth_external_delete(
