@@ -406,7 +406,7 @@ class TestWebClient(unittest.TestCase):
                 self.client, "files_completeUploadExternal"
             ) as complete:
                 self.client.files_upload_v2(content="hi", channels=channels)
-            self.assertEqual(channels, complete.call_args.kwargs["channels"])
+            self.assertEqual(channels, complete.call_args[1]["channels"])
 
     def test_team_info_slackbot_availability(self):
         self.client.token = "xoxb-coverage"
