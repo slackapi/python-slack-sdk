@@ -18,7 +18,7 @@ for file in "$@"; do
 done
 
 if command -v uv >/dev/null; then
-    uv pip install --python python -U "${requirements[@]}"
+    uv pip install --python "$(python -c 'import sys; print(sys.executable)')" -U "${requirements[@]}"
 else
     python -m pip install -U pip
     python -m pip install -U "${requirements[@]}"
