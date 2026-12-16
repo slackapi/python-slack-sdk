@@ -1541,7 +1541,11 @@ class TestWebClientCoverage(unittest.TestCase):
                 await async_method(filename="foo.png", length=123)
             elif method_name == "files_completeUploadExternal":
                 self.api_methods_to_call.remove(method(files=[{"id": "F111"}])["method"])
+                method(files=[{"id": "F111"}], channels=["C123", "G123"])
+                method(files=[{"id": "F111"}], channels="C123,G123")
                 await async_method(files=[{"id": "F111"}])
+                await async_method(files=[{"id": "F111"}], channels=["C123", "G123"])
+                await async_method(files=[{"id": "F111"}], channels="C123,G123")
             elif method_name == "functions_completeSuccess":
                 self.api_methods_to_call.remove(method(function_execution_id="Fn111", outputs={"num": 123})["method"])
                 await async_method(function_execution_id="Fn111", outputs={"num": 123})
