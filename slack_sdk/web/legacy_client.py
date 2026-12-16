@@ -884,6 +884,28 @@ class LegacyWebClient(LegacyBaseClient):
         # NOTE: the endpoint is unable to handle Content-Type: application/json as of Sep 3, 2020.
         return self.api_call("admin.conversations.invite", params=kwargs)
 
+    def admin_conversations_kick(
+        self,
+        *,
+        channel_id: str,
+        user_ids: Union[str, Sequence[str]],
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Remove multiple users from a conversation. Admin version of conversations.kick with support for bulk user removal.
+
+        https://docs.slack.dev/reference/methods/admin.conversations.kick
+
+        Args:
+            channel_id: ID of conversation to remove users from.
+            user_ids: The users to remove from the channel.
+        """
+        kwargs.update({"channel_id": channel_id})
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        return self.api_call("admin.conversations.kick", params=kwargs)
+
     def admin_conversations_archive(
         self,
         *,
