@@ -669,6 +669,41 @@ class WebClient(BaseClient):
         kwargs.update({"app_id": app_id})
         return self.api_call("admin.apps.permissions.list", params=kwargs)
 
+    def admin_apps_permissions_remove(
+        self,
+        *,
+        app_id: str,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        usergroup_ids: Optional[Union[str, Sequence[str]]] = None,
+        channel_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """Revoke an entity's access to an app that has its permission type set to named_entities.
+
+        https://docs.slack.dev/reference/methods/admin.apps.permissions.remove
+
+        Args:
+            app_id: Encoded ID of the app
+            user_ids: List of user IDs whose named_entities access will be revoked
+            usergroup_ids: List of encoded usergroup IDs
+            channel_ids: List of encoded channel IDs to remove from the channel restriction list. Interpretation depends on
+              the app's `channel_restriction_mode`, which is configured via the `admin.apps.permissions.set` method.
+        """
+        kwargs.update({"app_id": app_id})
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        if isinstance(usergroup_ids, (list, tuple)):
+            kwargs.update({"usergroup_ids": ",".join(usergroup_ids)})
+        else:
+            kwargs.update({"usergroup_ids": usergroup_ids})
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        return self.api_call("admin.apps.permissions.remove", params=kwargs)
+
     def admin_auth_policy_getEntities(
         self,
         *,
