@@ -6420,6 +6420,7 @@ class AsyncWebClient(AsyncBaseClient):
         grant_type: Optional[str] = None,
         # This field is required for token rotation
         refresh_token: Optional[str] = None,
+        assertion: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Exchanges a temporary OAuth verifier code for an access token.
@@ -6434,6 +6435,7 @@ class AsyncWebClient(AsyncBaseClient):
             redirect_uri: This must match the originally submitted URI (if one was sent).
             grant_type: The `grant_type` param as described in the OAuth spec.
             refresh_token: The `refresh_token` param as described in the OAuth spec.
+            assertion: Identity assertion JWT authorization grant
         """
         if redirect_uri is not None:
             kwargs.update({"redirect_uri": redirect_uri})
@@ -6445,6 +6447,8 @@ class AsyncWebClient(AsyncBaseClient):
             kwargs.update({"grant_type": grant_type})
         if refresh_token is not None:
             kwargs.update({"refresh_token": refresh_token})
+        if assertion is not None:
+            kwargs.update({"assertion": assertion})
         if client_secret is None:
             kwargs.update({"client_id": client_id})
             return await self.api_call("oauth.v2.access", data=kwargs)
@@ -6592,6 +6596,7 @@ class AsyncWebClient(AsyncBaseClient):
         redirect_uri: Optional[str] = None,
         grant_type: Optional[str] = None,
         refresh_token: Optional[str] = None,
+        code_verifier: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Exchanges a temporary OAuth verifier code for an access token for Sign in with Slack.
@@ -6606,6 +6611,8 @@ class AsyncWebClient(AsyncBaseClient):
             kwargs.update({"grant_type": grant_type})
         if refresh_token is not None:
             kwargs.update({"refresh_token": refresh_token})
+        if code_verifier is not None:
+            kwargs.update({"code_verifier": code_verifier})
         return await self.api_call(
             "openid.connect.token",
             data=kwargs,

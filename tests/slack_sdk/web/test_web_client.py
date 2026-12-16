@@ -281,6 +281,20 @@ class TestWebClient(unittest.TestCase):
         )
         self.assertNotIn("Authorization", resp.req_args["headers"])
 
+    def test_oauth_v2_access_assertion(self):
+        self.client.token = "xoxb-stale-example"
+        resp = self.client.oauth_v2_access(
+            client_id="111.222",
+            client_secret="secret",
+            grant_type="urn:ietf:params:oauth:grant-type:jwt-bearer",
+            assertion="eyJhbGciOiJSUzI1NiIsInR",
+        )
+        self.assertIsNone(resp["error"])
+        self.assertEqual(
+            {"grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer", "assertion": "eyJhbGciOiJSUzI1NiIsInR"},
+            resp.req_args["params"],
+        )
+
     def test_oauth_v2_user_access(self):
         self.client.token = "xoxb-stale-example"
         resp = self.client.oauth_v2_user_access(
@@ -331,6 +345,19 @@ class TestWebClient(unittest.TestCase):
         self.assertIsNone(resp["error"])
         with self.assertRaises(err.SlackApiError):
             self.client.oauth_access(client_id="999.999", client_secret="secret", code="codeeeeeeeeee")
+
+    def test_openid_connect_token_code_verifier(self):
+        self.client.token = "xoxb-stale-example"
+        resp = self.client.openid_connect_token(
+            client_id="111.222",
+            client_secret="secret",
+            code="codeeeeeeeeee",
+            code_verifier="dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+        )
+        self.assertEqual(
+            {"code": "codeeeeeeeeee", "code_verifier": "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"},
+            resp.req_args["params"],
+        )
 
     def test_issue_705_no_param_request_pagination(self):
         self.client.token = "xoxb-users_list_pagination"
