@@ -2264,6 +2264,28 @@ class AsyncWebClient(AsyncBaseClient):
         )
         return await self.api_call("admin.usergroups.update", params=kwargs)
 
+    async def admin_usergroups_uploadUsers(
+        self,
+        *,
+        id: str,
+        file: Optional[Union[str, bytes, IOBase]] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Add members to an existing organizational usergroup in bulk via CSV upload.
+
+        This method is only available to Enterprise Grid organizations and to Enterprise+ workspaces with Admin API access.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.uploadUsers
+
+        Args:
+            id: ID of the usergroup to upload users to
+            file: Csv of users to upload in format member id, email
+        """
+        kwargs.update({"id": id})
+        if file is not None:
+            return await self.api_call("admin.usergroups.uploadUsers", files={"file": file}, data=kwargs)
+        return await self.api_call("admin.usergroups.uploadUsers", params=kwargs)
+
     async def admin_users_assign(
         self,
         *,
