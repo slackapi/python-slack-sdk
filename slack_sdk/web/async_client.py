@@ -4760,6 +4760,7 @@ class AsyncWebClient(AsyncBaseClient):
         channel: str,
         emails: Optional[Union[str, Sequence[str]]] = None,
         user_ids: Optional[Union[str, Sequence[str]]] = None,
+        external_limited: Optional[bool] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Sends an invitation to a Slack Connect channel.
@@ -4768,7 +4769,7 @@ class AsyncWebClient(AsyncBaseClient):
         """
         if emails is None and user_ids is None:
             raise e.SlackRequestError("Either emails or user ids must be provided.")
-        kwargs.update({"channel": channel})
+        kwargs.update({"channel": channel, "external_limited": external_limited})
         if isinstance(emails, (list, tuple)):
             kwargs.update({"emails": ",".join(emails)})
         else:
@@ -4897,6 +4898,7 @@ class AsyncWebClient(AsyncBaseClient):
         channel: Optional[str] = None,
         return_im: Optional[bool] = None,
         users: Optional[Union[str, Sequence[str]]] = None,
+        prevent_creation: Optional[bool] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Opens or resumes a direct message or multi-person direct message.
@@ -4905,7 +4907,7 @@ class AsyncWebClient(AsyncBaseClient):
         """
         if channel is None and users is None:
             raise e.SlackRequestError("Either channel or users must be provided.")
-        kwargs.update({"channel": channel, "return_im": return_im})
+        kwargs.update({"channel": channel, "return_im": return_im, "prevent_creation": prevent_creation})
         if isinstance(users, (list, tuple)):
             kwargs.update({"users": ",".join(users)})
         else:
@@ -5074,6 +5076,7 @@ class AsyncWebClient(AsyncBaseClient):
         *,
         channel_id: str,
         document_content: Dict[str, str],
+        title: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Create a Channel Canvas for a channel.
@@ -5081,6 +5084,8 @@ class AsyncWebClient(AsyncBaseClient):
         https://docs.slack.dev/reference/methods/conversations.canvases.create
         """
         kwargs.update({"channel_id": channel_id, "document_content": document_content})
+        if title is not None:
+            kwargs.update({"title": title})
         return await self.api_call("conversations.canvases.create", json=kwargs)
 
     async def dialog_open(
