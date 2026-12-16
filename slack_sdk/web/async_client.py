@@ -628,6 +628,138 @@ class AsyncWebClient(AsyncBaseClient):
             kwargs.update({"usergroup_ids": usergroup_ids})
         return await self.api_call("admin.apps.mcp.servers.permissions.set", params=kwargs)
 
+    async def admin_apps_permissions_add(
+        self,
+        *,
+        app_id: str,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        usergroup_ids: Optional[Union[str, Sequence[str]]] = None,
+        channel_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Grant permission for entities to access an app that has its permission type set to named_entities.
+
+        https://docs.slack.dev/reference/methods/admin.apps.permissions.add
+
+        Args:
+            app_id: Encoded ID of the app
+            user_ids: List of user IDs to allow for named_entities visibility
+            usergroup_ids: List of encoded usergroup IDs
+            channel_ids: List of encoded channel IDs to add to the channel restriction list. Interpretation depends on the
+              app's `channel_restriction_mode`, which is configured via the `admin.apps.permissions.set` method.
+        """
+        kwargs.update({"app_id": app_id})
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        if isinstance(usergroup_ids, (list, tuple)):
+            kwargs.update({"usergroup_ids": ",".join(usergroup_ids)})
+        else:
+            kwargs.update({"usergroup_ids": usergroup_ids})
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        return await self.api_call("admin.apps.permissions.add", params=kwargs)
+
+    async def admin_apps_permissions_list(
+        self,
+        *,
+        app_id: str,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Returns the permission type of an app and if applicable, includes the entities that have been granted access.
+
+        https://docs.slack.dev/reference/methods/admin.apps.permissions.list
+
+        Args:
+            app_id: Encoded ID of the app
+        """
+        kwargs.update({"app_id": app_id})
+        return await self.api_call("admin.apps.permissions.list", params=kwargs)
+
+    async def admin_apps_permissions_remove(
+        self,
+        *,
+        app_id: str,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        usergroup_ids: Optional[Union[str, Sequence[str]]] = None,
+        channel_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Revoke an entity's access to an app that has its permission type set to named_entities.
+
+        https://docs.slack.dev/reference/methods/admin.apps.permissions.remove
+
+        Args:
+            app_id: Encoded ID of the app
+            user_ids: List of user IDs whose named_entities access will be revoked
+            usergroup_ids: List of encoded usergroup IDs
+            channel_ids: List of encoded channel IDs to remove from the channel restriction list. Interpretation depends on
+              the app's `channel_restriction_mode`, which is configured via the `admin.apps.permissions.set` method.
+        """
+        kwargs.update({"app_id": app_id})
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        if isinstance(usergroup_ids, (list, tuple)):
+            kwargs.update({"usergroup_ids": ",".join(usergroup_ids)})
+        else:
+            kwargs.update({"usergroup_ids": usergroup_ids})
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        return await self.api_call("admin.apps.permissions.remove", params=kwargs)
+
+    async def admin_apps_permissions_set(
+        self,
+        *,
+        app_id: str,
+        permission_type: str,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        usergroup_ids: Optional[Union[str, Sequence[str]]] = None,
+        channel_restriction_mode: Optional[str] = None,
+        channel_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Set the permission type for who can access an app.
+
+        https://docs.slack.dev/reference/methods/admin.apps.permissions.set
+
+        Args:
+            app_id: Encoded ID of the app
+            permission_type: The type of permission that defines who can access the app
+            user_ids: List of user IDs to allow for named_entities visibility
+            usergroup_ids: List of encoded usergroup IDs the permission applies to. With named_entities the listed groups
+              may access the app; with named_entities_exclude they may not
+            channel_restriction_mode: The mode that defines where the app can be used in channels
+            channel_ids: List of encoded channel IDs for channel restrictions. Semantics depend on channel_restriction_mode:
+              allowlist for specific_channels, exclusion list for all_channels_except
+        """
+        kwargs.update(
+            {
+                "app_id": app_id,
+                "permission_type": permission_type,
+                "channel_restriction_mode": channel_restriction_mode,
+            }
+        )
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        if isinstance(usergroup_ids, (list, tuple)):
+            kwargs.update({"usergroup_ids": ",".join(usergroup_ids)})
+        else:
+            kwargs.update({"usergroup_ids": usergroup_ids})
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        return await self.api_call("admin.apps.permissions.set", params=kwargs)
+
     async def admin_auth_policy_getEntities(
         self,
         *,
