@@ -2331,6 +2331,22 @@ class WebClient(BaseClient):
         )
         return self.api_call("admin.usergroups.create", params=kwargs)
 
+    def admin_usergroups_fetch(
+        self,
+        *,
+        id: str,
+        **kwargs,
+    ) -> SlackResponse:
+        """Fetch an organizational usergroup.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.fetch
+
+        Args:
+            id: ID of the usergroup to fetch
+        """
+        kwargs.update({"id": id})
+        return self.api_call("admin.usergroups.fetch", params=kwargs)
+
     def admin_usergroups_listChannels(
         self,
         *,
