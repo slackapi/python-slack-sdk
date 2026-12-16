@@ -18,6 +18,7 @@ class TestWebClientCoverage(unittest.TestCase):
         "admin.analytics.channels.activity",
         "admin.analytics.channels.metadata",
         "admin.analytics.getFile",
+        "admin.analytics.messages.activity",
         "admin.analytics.slackbot.skills",
         "admin.analytics.slackbot.tools",
         "admin.apps.activities.list",
@@ -446,6 +447,9 @@ class TestWebClientCoverage(unittest.TestCase):
             elif method_name == "admin_analytics_getFile":
                 self.api_methods_to_call.remove(method(date="2020-09-01", type="member")["method"])
                 await async_method(date="2020-09-01", type="member")
+            elif method_name == "admin_analytics_messages_activity":
+                self.api_methods_to_call.remove(method(channel="C0123456789")["method"])
+                await async_method(channel="C0123456789")
             elif method_name == "admin_analytics_slackbot_skills":
                 self.api_methods_to_call.remove(method(date="2026-09-13", limit=100)["method"])
                 await async_method(date="2026-09-13", limit=100)
