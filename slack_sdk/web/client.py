@@ -2386,6 +2386,39 @@ class WebClient(BaseClient):
             kwargs.update({"channel_ids": channel_ids})
         return self.api_call("admin.usergroups.removeChannels", params=kwargs)
 
+    def admin_usergroups_update(
+        self,
+        *,
+        id: str,
+        name: Optional[str] = None,
+        handle: Optional[str] = None,
+        description: Optional[str] = None,
+        is_visible: Optional[bool] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """Update one or more properties of an existing organizational usergroup.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.update
+
+        Args:
+            id: ID of the usergroup to update
+            name: The name of the group.
+            handle: The handle used for mentioning the group in a channel, must be unique.
+            description: The usergroup's purpose or description.
+            is_visible: Configure whether or not this usergroup should be visible in the client. On an Enterprise+
+              workspace usergroups are always visible, so `false` is rejected with `restricted_action`.
+        """
+        kwargs.update(
+            {
+                "id": id,
+                "name": name,
+                "handle": handle,
+                "description": description,
+                "is_visible": is_visible,
+            }
+        )
+        return self.api_call("admin.usergroups.update", params=kwargs)
+
     def admin_users_assign(
         self,
         *,
