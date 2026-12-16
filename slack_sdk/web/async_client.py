@@ -5675,6 +5675,10 @@ class AsyncWebClient(AsyncBaseClient):
         channels: Optional[List[str]] = None,
         initial_comment: Optional[str] = None,
         thread_ts: Optional[str] = None,
+        blocks: Optional[Union[str, Sequence[Union[Dict, Block]]]] = None,
+        icon_emoji: Optional[str] = None,
+        icon_url: Optional[str] = None,
+        username: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Finishes an upload started with files.getUploadURLExternal.
@@ -5688,10 +5692,18 @@ class AsyncWebClient(AsyncBaseClient):
                 "channel_id": channel_id,
                 "initial_comment": initial_comment,
                 "thread_ts": thread_ts,
+                "icon_emoji": icon_emoji,
+                "icon_url": icon_url,
+                "username": username,
             }
         )
         if channels:
             kwargs["channels"] = ",".join(channels)
+        if blocks is not None:
+            if isinstance(blocks, str):
+                kwargs.update({"blocks": blocks})
+            else:
+                kwargs.update({"blocks": json.dumps([b.to_dict() if isinstance(b, Block) else b for b in blocks])})
         return await self.api_call("files.completeUploadExternal", params=kwargs)
 
     async def functions_completeSuccess(
