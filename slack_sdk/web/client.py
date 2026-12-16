@@ -777,6 +777,16 @@ class WebClient(BaseClient):
             kwargs.update({"channel_ids": channel_ids})
         return self.api_call("admin.apps.permissions.set", params=kwargs)
 
+    def admin_audit_anomaly_allow_getItem(
+        self,
+        **kwargs,
+    ) -> SlackResponse:
+        """API to allow Enterprise org admins to read the allow list of IP blocks and ASNs from the enterprise configuration.
+
+        https://docs.slack.dev/reference/methods/admin.audit.anomaly.allow.getItem
+        """
+        return self.api_call("admin.audit.anomaly.allow.getItem", params=kwargs)
+
     def admin_auth_policy_getEntities(
         self,
         *,
@@ -1031,6 +1041,28 @@ class WebClient(BaseClient):
             kwargs.update({"user_ids": user_ids})
         # NOTE: the endpoint is unable to handle Content-Type: application/json as of Sep 3, 2020.
         return self.api_call("admin.conversations.invite", params=kwargs)
+
+    def admin_conversations_kick(
+        self,
+        *,
+        channel_id: str,
+        user_ids: Union[str, Sequence[str]],
+        **kwargs,
+    ) -> SlackResponse:
+        """Remove multiple users from a conversation. Admin version of conversations.kick with support for bulk user removal.
+
+        https://docs.slack.dev/reference/methods/admin.conversations.kick
+
+        Args:
+            channel_id: ID of conversation to remove users from.
+            user_ids: The users to remove from the channel.
+        """
+        kwargs.update({"channel_id": channel_id})
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        return self.api_call("admin.conversations.kick", params=kwargs)
 
     def admin_conversations_archive(
         self,
@@ -1457,6 +1489,28 @@ class WebClient(BaseClient):
         )
         return self.api_call("admin.conversations.bulkMove", params=kwargs)
 
+    def admin_conversations_bulkSetExcludeFromSlackAi(
+        self,
+        *,
+        channel_ids: Union[str, Sequence[str]],
+        exclude: bool,
+        **kwargs,
+    ) -> SlackResponse:
+        """Exclude channels from Slack AI in bulk.
+
+        https://docs.slack.dev/reference/methods/admin.conversations.bulkSetExcludeFromSlackAi
+
+        Args:
+            channel_ids: An array of channel IDs to exclude from Slack AI.
+            exclude: Whether the channels should be excluded from Slack AI.
+        """
+        kwargs.update({"exclude": exclude})
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        return self.api_call("admin.conversations.bulkSetExcludeFromSlackAi", http_verb="GET", params=kwargs)
+
     def admin_conversations_bulkSetProperties(
         self,
         *,
@@ -1705,7 +1759,7 @@ class WebClient(BaseClient):
         https://docs.slack.dev/reference/methods/admin.slackbot.skills.list
 
         Args:
-            category: Only return skills in this category.
+            category: Only return skills in this built-in category. Cannot be combined with `custom_category_id`.
             cursor: Continuation from the previous page. Keep all filters and sorting unchanged. Pages can be empty while a
               continuation remains; continue until next_cursor is empty. Changes during traversal may move results;
               pagination is not a snapshot.
@@ -2246,6 +2300,38 @@ class WebClient(BaseClient):
         else:
             kwargs.update({"team_ids": team_ids})
         return self.api_call("admin.usergroups.addTeams", params=kwargs)
+
+    def admin_usergroups_create(
+        self,
+        *,
+        name: str,
+        handle: Optional[str] = None,
+        purpose: Optional[str] = None,
+        is_visible: Optional[bool] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """Create a new organizational usergroup.
+
+        This method is only available to Enterprise Grid organizations and to Enterprise+ workspaces with Admin API access.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.create
+
+        Args:
+            name: Unique name for the usergroup
+            handle: Optional handle used to mention the usergroup in channel, must be unique
+            purpose: Optional purpose that describes what the usergroup is about
+            is_visible: Configure whether or not this usergroup should be visible in the client. On an Enterprise+
+              workspace usergroups are always visible, so `false` is rejected with `restricted_action`.
+        """
+        kwargs.update(
+            {
+                "name": name,
+                "handle": handle,
+                "purpose": purpose,
+                "is_visible": is_visible,
+            }
+        )
+        return self.api_call("admin.usergroups.create", params=kwargs)
 
     def admin_usergroups_listChannels(
         self,
@@ -6351,6 +6437,7 @@ class WebClient(BaseClient):
         grant_type: Optional[str] = None,
         # This field is required for token rotation
         refresh_token: Optional[str] = None,
+        assertion: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
         """Exchanges a temporary OAuth verifier code for an access token.
@@ -6365,6 +6452,7 @@ class WebClient(BaseClient):
             redirect_uri: This must match the originally submitted URI (if one was sent).
             grant_type: The `grant_type` param as described in the OAuth spec.
             refresh_token: The `refresh_token` param as described in the OAuth spec.
+            assertion: Identity assertion JWT authorization grant
         """
         if redirect_uri is not None:
             kwargs.update({"redirect_uri": redirect_uri})
@@ -6376,6 +6464,8 @@ class WebClient(BaseClient):
             kwargs.update({"grant_type": grant_type})
         if refresh_token is not None:
             kwargs.update({"refresh_token": refresh_token})
+        if assertion is not None:
+            kwargs.update({"assertion": assertion})
         if client_secret is None:
             kwargs.update({"client_id": client_id})
             return self.api_call("oauth.v2.access", data=kwargs)
@@ -6523,6 +6613,7 @@ class WebClient(BaseClient):
         redirect_uri: Optional[str] = None,
         grant_type: Optional[str] = None,
         refresh_token: Optional[str] = None,
+        code_verifier: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
         """Exchanges a temporary OAuth verifier code for an access token for Sign in with Slack.
@@ -6537,6 +6628,8 @@ class WebClient(BaseClient):
             kwargs.update({"grant_type": grant_type})
         if refresh_token is not None:
             kwargs.update({"refresh_token": refresh_token})
+        if code_verifier is not None:
+            kwargs.update({"code_verifier": code_verifier})
         return self.api_call(
             "openid.connect.token",
             data=kwargs,
@@ -7066,7 +7159,7 @@ class WebClient(BaseClient):
         Args:
             filter: `library`: skills enabled for the caller, including auto-enabled skills and skills from skill sets.
               `owned`: skills the caller created. `catalog`: the organization's official skills.
-            category: Only return skills in this category.
+            category: Only return skills in this built-in category. Cannot be combined with `custom_category_id`.
             cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor` attribute
               returned by a previous request's `response_metadata`. Must be used with the same `filter` and `category`.
             limit: The maximum number of skills to return. Fewer may be returned even when more remain.
@@ -7199,7 +7292,7 @@ class WebClient(BaseClient):
 
         Args:
             skill_set_id: Skill set to add the skills to.
-            skill_ids: One to 20 canvas skill IDs. Each distinct ID is processed once, in the order it first appears.
+            skill_ids: 1 to 20 canvas skill IDs. Each distinct ID is processed once, in the order it first appears.
               Successful items are not rolled back if other items fail.
         """
         kwargs.update({"skill_set_id": skill_set_id})
@@ -7222,7 +7315,7 @@ class WebClient(BaseClient):
 
         Args:
             skill_set_id: Skill set to remove the skills from.
-            skill_ids: One to 20 skill IDs. Each distinct ID is processed once. Successful items are not rolled back if
+            skill_ids: 1 to 20 skill IDs. Each distinct ID is processed once. Successful items are not rolled back if
               other items fail.
         """
         kwargs.update({"skill_set_id": skill_set_id})
