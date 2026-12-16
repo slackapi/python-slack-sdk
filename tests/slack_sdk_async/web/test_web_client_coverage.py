@@ -63,6 +63,7 @@ class TestWebClientCoverage(unittest.TestCase):
         "admin.conversations.getCustomRetention",
         "admin.conversations.getTeams",
         "admin.conversations.invite",
+        "admin.conversations.kick",
         "admin.conversations.linkObjects",
         "admin.conversations.lookup",
         "admin.conversations.removeCustomRetention",
@@ -2041,6 +2042,11 @@ class TestWebClientCoverage(unittest.TestCase):
             elif method_name == "admin_conversations_invite":
                 self.api_methods_to_call.remove(method(channel_id="C123", user_ids=["U123", "U456"])["method"])
                 await async_method(channel_id="C123", user_ids=["U123", "U456"])
+            elif method_name == "admin_conversations_kick":
+                self.api_methods_to_call.remove(method(channel_id="C123", user_ids=["U123", "U456"])["method"])
+                method(channel_id="C123", user_ids="U123,U456")
+                await async_method(channel_id="C123", user_ids=["U123", "U456"])
+                await async_method(channel_id="C123", user_ids="U123,U456")
             elif method_name == "admin_conversations_archive":
                 self.api_methods_to_call.remove(method(channel_id="C123")["method"])
                 await async_method(channel_id="C123")
