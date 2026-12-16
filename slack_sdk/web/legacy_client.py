@@ -6848,6 +6848,7 @@ class LegacyWebClient(LegacyBaseClient):
         category: Optional[str] = None,
         example_prompt: Optional[str] = None,
         mcp_servers: Optional[Union[str, Sequence[Dict[str, Any]]]] = None,
+        custom_category_id: Optional[str] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """Creates a skill from markdown instructions, or turns an existing canvas the caller owns into a skill.
@@ -6863,6 +6864,8 @@ class LegacyWebClient(LegacyBaseClient):
             example_prompt: Max 200 characters. May contain `{skill}`, which becomes the skill mention.
             mcp_servers: Apps the skill needs, capped at the caller's MCP server limit. Declaring an app doesn't grant
               access to it.
+            custom_category_id: An existing custom category ID from the caller's organization. Requires custom
+              categories to be enabled for the caller. Cannot be combined with `category`.
         """
         kwargs.update(
             {
@@ -6872,6 +6875,7 @@ class LegacyWebClient(LegacyBaseClient):
                 "description": description,
                 "category": category,
                 "example_prompt": example_prompt,
+                "custom_category_id": custom_category_id,
             }
         )
         if isinstance(mcp_servers, (list, tuple)):
@@ -6916,6 +6920,7 @@ class LegacyWebClient(LegacyBaseClient):
         self,
         *,
         skill_id: str,
+        app_id: Optional[str] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """Turns a skill on in the caller's personal library.
@@ -6924,14 +6929,18 @@ class LegacyWebClient(LegacyBaseClient):
 
         Args:
             skill_id: Skill to turn on for the caller.
+            app_id: Encoded ID of an agent app. Turns the skill on for that agent only, leaving the caller's own library
+              unchanged. A token issued to an app can only pass that app's own ID. Seamless user tokens can't pass
+              `app_id`.
         """
-        kwargs.update({"skill_id": skill_id})
+        kwargs.update({"skill_id": skill_id, "app_id": app_id})
         return self.api_call("slackbot.skills.library.add", params=kwargs)
 
     def slackbot_skills_library_remove(
         self,
         *,
         skill_id: str,
+        app_id: Optional[str] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """Turns a skill off in the caller's personal library.
@@ -6940,8 +6949,11 @@ class LegacyWebClient(LegacyBaseClient):
 
         Args:
             skill_id: Skill to turn off for the caller.
+            app_id: Encoded ID of an agent app. Turns the skill off for that agent only, leaving the caller's own
+              library unchanged. A token issued to an app can only pass that app's own ID. Seamless user tokens can't
+              pass `app_id`.
         """
-        kwargs.update({"skill_id": skill_id})
+        kwargs.update({"skill_id": skill_id, "app_id": app_id})
         return self.api_call("slackbot.skills.library.remove", params=kwargs)
 
     def slackbot_skills_list(
@@ -6951,6 +6963,8 @@ class LegacyWebClient(LegacyBaseClient):
         category: Optional[str] = None,
         cursor: Optional[str] = None,
         limit: Optional[int] = None,
+        app_id: Optional[str] = None,
+        custom_category_id: Optional[str] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """Lists Slackbot skills from the caller's point of view. Instructions are not included.
@@ -6964,6 +6978,11 @@ class LegacyWebClient(LegacyBaseClient):
             cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor` attribute
               returned by a previous request's `response_metadata`. Must be used with the same `filter` and `category`.
             limit: The maximum number of skills to return. Fewer may be returned even when more remain.
+            app_id: Encoded ID of an agent app. Returns only the skills the caller turned on for that agent, instead of
+              the caller's own library. `filter` must be `library` (the default). A token issued to an app can only pass
+              that app's own ID. Seamless user tokens can't pass `app_id`.
+            custom_category_id: Only return skills in this custom category from the caller's organization. Requires
+              custom categories to be enabled for the caller. Cannot be combined with `category`.
         """
         kwargs.update(
             {
@@ -6971,6 +6990,8 @@ class LegacyWebClient(LegacyBaseClient):
                 "category": category,
                 "cursor": cursor,
                 "limit": limit,
+                "app_id": app_id,
+                "custom_category_id": custom_category_id,
             }
         )
         return self.api_call("slackbot.skills.list", params=kwargs)
@@ -6985,6 +7006,7 @@ class LegacyWebClient(LegacyBaseClient):
         category: Optional[str] = None,
         example_prompt: Optional[str] = None,
         mcp_servers: Optional[Union[str, Sequence[Dict[str, Any]]]] = None,
+        custom_category_id: Optional[str] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """Changes a Slackbot skill's instructions or metadata.
@@ -7001,6 +7023,9 @@ class LegacyWebClient(LegacyBaseClient):
             category: One of the skill categories. Send an empty string to clear.
             example_prompt: Max 200 characters. May contain `{skill}`. Send an empty string to clear.
             mcp_servers: Apps the skill needs. Replaces the whole list; send `[]` to clear.
+            custom_category_id: An existing custom category ID from the caller's organization. Replaces the current
+              category. Requires custom categories to be enabled for the caller. Cannot be combined with `category`;
+              omit both fields to leave the category unchanged.
         """
         kwargs.update(
             {
@@ -7010,6 +7035,7 @@ class LegacyWebClient(LegacyBaseClient):
                 "description": description,
                 "category": category,
                 "example_prompt": example_prompt,
+                "custom_category_id": custom_category_id,
             }
         )
         if isinstance(mcp_servers, (list, tuple)):
