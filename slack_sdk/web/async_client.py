@@ -2420,6 +2420,29 @@ class AsyncWebClient(AsyncBaseClient):
             kwargs.update({"channel_ids": channel_ids})
         return await self.api_call("admin.usergroups.removeChannels", params=kwargs)
 
+    async def admin_usergroups_removeTeams(
+        self,
+        *,
+        usergroup_id: str,
+        team_ids: Union[str, Sequence[str]],
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Remove one or more default workspaces from an organization-wide IDP Group or Admin Group.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.removeTeams
+
+        Args:
+            usergroup_id: An encoded usergroup (IDP Group) ID.
+            team_ids: A comma separated list of encoded team (workspace) IDs. Each workspace _MUST_ belong to the
+              organization associated with the token.
+        """
+        kwargs.update({"usergroup_id": usergroup_id})
+        if isinstance(team_ids, (list, tuple)):
+            kwargs.update({"team_ids": ",".join(team_ids)})
+        else:
+            kwargs.update({"team_ids": team_ids})
+        return await self.api_call("admin.usergroups.removeTeams", params=kwargs)
+
     async def admin_usergroups_update(
         self,
         *,
