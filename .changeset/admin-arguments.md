@@ -1,0 +1,5 @@
+---
+"python-slack-sdk": minor
+---
+
+Adds documented arguments to admin methods as typed keyword arguments: `connected_team_ids` and `total_count_only` to [`admin.conversations.search`](https://docs.slack.dev/reference/methods/admin.conversations.search), `name` to [`admin.conversations.convertToPrivate`](https://docs.slack.dev/reference/methods/admin.conversations.convertToPrivate), `include_non_distributed_functions` to [`admin.functions.list`](https://docs.slack.dev/reference/methods/admin.functions.list), `cursor`, `limit` and `team_id` to [`admin.inviteRequests.list`](https://docs.slack.dev/reference/methods/admin.inviteRequests.list), `custom_category_id` to [`admin.slackbot.skills.list`](https://docs.slack.dev/reference/methods/admin.slackbot.skills.list), `include_admins`, `include_owners` and `only_guests` to [`admin.users.list`](https://docs.slack.dev/reference/methods/admin.users.list), and `is_sales_elevate`, `publish_status`, `step_function_ids` and `trigger_type_id` to [`admin.workflows.search`](https://docs.slack.dev/reference/methods/admin.workflows.search)

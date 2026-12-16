@@ -1058,6 +1058,7 @@ class AsyncWebClient(AsyncBaseClient):
     async def admin_conversations_search(
         self,
         *,
+        connected_team_ids: Optional[Union[str, Sequence[str]]] = None,
         cursor: Optional[str] = None,
         limit: Optional[int] = None,
         query: Optional[str] = None,
@@ -1065,6 +1066,7 @@ class AsyncWebClient(AsyncBaseClient):
         sort: Optional[str] = None,
         sort_dir: Optional[str] = None,
         team_ids: Optional[Union[str, Sequence[str]]] = None,
+        total_count_only: Optional[bool] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Search for public or private channels in an Enterprise organization.
@@ -1078,8 +1080,14 @@ class AsyncWebClient(AsyncBaseClient):
                 "query": query,
                 "sort": sort,
                 "sort_dir": sort_dir,
+                "total_count_only": total_count_only,
             }
         )
+
+        if isinstance(connected_team_ids, (list, tuple)):
+            kwargs.update({"connected_team_ids": ",".join(connected_team_ids)})
+        else:
+            kwargs.update({"connected_team_ids": connected_team_ids})
 
         if isinstance(search_channel_types, (list, tuple)):
             kwargs.update({"search_channel_types": ",".join(search_channel_types)})
@@ -1097,13 +1105,14 @@ class AsyncWebClient(AsyncBaseClient):
         self,
         *,
         channel_id: str,
+        name: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Convert a public channel to a private channel.
 
         https://docs.slack.dev/reference/methods/admin.conversations.convertToPrivate
         """
-        kwargs.update({"channel_id": channel_id})
+        kwargs.update({"channel_id": channel_id, "name": name})
         return await self.api_call("admin.conversations.convertToPrivate", params=kwargs)
 
     async def admin_conversations_convertToPublic(
@@ -1525,6 +1534,7 @@ class AsyncWebClient(AsyncBaseClient):
         team_id: Optional[str] = None,
         cursor: Optional[str] = None,
         limit: Optional[int] = None,
+        include_non_distributed_functions: Optional[bool] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Look up functions by a set of apps.
@@ -1540,6 +1550,7 @@ class AsyncWebClient(AsyncBaseClient):
                 "team_id": team_id,
                 "cursor": cursor,
                 "limit": limit,
+                "include_non_distributed_functions": include_non_distributed_functions,
             }
         )
         return await self.api_call("admin.functions.list", params=kwargs)
@@ -1669,6 +1680,7 @@ class AsyncWebClient(AsyncBaseClient):
         auto_enabled_status: Optional[str] = None,
         sort: Optional[str] = None,
         sort_dir: Optional[str] = None,
+        custom_category_id: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Lists metadata for skills owned by the organization, including invite-only skills.
@@ -1687,6 +1699,8 @@ class AsyncWebClient(AsyncBaseClient):
             sort: Sort across the inventory. Name uses case-insensitive ordering. Unedited skills use their creation date
               for date_updated sorting.
             sort_dir: Sort direction; file ID breaks ties.
+            custom_category_id: Only return skills in this custom category from the caller's organization. Requires custom
+              categories to be enabled for the caller. Cannot be combined with `category`.
         """
         kwargs.update(
             {
@@ -1697,6 +1711,7 @@ class AsyncWebClient(AsyncBaseClient):
                 "auto_enabled_status": auto_enabled_status,
                 "sort": sort,
                 "sort_dir": sort_dir,
+                "custom_category_id": custom_category_id,
             }
         )
         if isinstance(creator_ids, (list, tuple)):
@@ -2019,9 +2034,20 @@ class AsyncWebClient(AsyncBaseClient):
 
     async def admin_inviteRequests_list(
         self,
+        *,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        team_id: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """List all pending workspace invite requests."""
+        kwargs.update(
+            {
+                "cursor": cursor,
+                "limit": limit,
+                "team_id": team_id,
+            }
+        )
         return await self.api_call("admin.inviteRequests.list", params=kwargs)
 
     async def admin_teams_admins_list(
@@ -2331,6 +2357,9 @@ class AsyncWebClient(AsyncBaseClient):
         is_active: Optional[bool] = None,
         cursor: Optional[str] = None,
         limit: Optional[int] = None,
+        include_admins: Optional[bool] = None,
+        include_owners: Optional[bool] = None,
+        only_guests: Optional[bool] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """List users on a workspace.
@@ -2344,6 +2373,9 @@ class AsyncWebClient(AsyncBaseClient):
                 "is_active": is_active,
                 "cursor": cursor,
                 "limit": limit,
+                "include_admins": include_admins,
+                "include_owners": include_owners,
+                "only_guests": only_guests,
             }
         )
         return await self.api_call("admin.users.list", params=kwargs)
@@ -2425,13 +2457,17 @@ class AsyncWebClient(AsyncBaseClient):
         app_id: Optional[str] = None,
         collaborator_ids: Optional[Union[str, Sequence[str]]] = None,
         cursor: Optional[str] = None,
+        is_sales_elevate: Optional[bool] = None,
         limit: Optional[int] = None,
         no_collaborators: Optional[bool] = None,
         num_trigger_ids: Optional[int] = None,
+        publish_status: Optional[str] = None,
         query: Optional[str] = None,
         sort: Optional[str] = None,
         sort_dir: Optional[str] = None,
         source: Optional[str] = None,
+        step_function_ids: Optional[Union[str, Sequence[str]]] = None,
+        trigger_type_id: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Search workflows within the team or enterprise.
@@ -2443,17 +2479,25 @@ class AsyncWebClient(AsyncBaseClient):
                 kwargs.update({"collaborator_ids": ",".join(collaborator_ids)})
             else:
                 kwargs.update({"collaborator_ids": collaborator_ids})
+        if step_function_ids is not None:
+            if isinstance(step_function_ids, (list, tuple)):
+                kwargs.update({"step_function_ids": ",".join(step_function_ids)})
+            else:
+                kwargs.update({"step_function_ids": step_function_ids})
         kwargs.update(
             {
                 "app_id": app_id,
                 "cursor": cursor,
+                "is_sales_elevate": is_sales_elevate,
                 "limit": limit,
                 "no_collaborators": no_collaborators,
                 "num_trigger_ids": num_trigger_ids,
+                "publish_status": publish_status,
                 "query": query,
                 "sort": sort,
                 "sort_dir": sort_dir,
                 "source": source,
+                "trigger_type_id": trigger_type_id,
             }
         )
         return await self.api_call("admin.workflows.search", params=kwargs)
