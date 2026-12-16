@@ -147,6 +147,11 @@ class TestWebClient(unittest.TestCase):
             response.req_args["params"],
         )
 
+    def test_admin_usergroups_fetch(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.admin_usergroups_fetch(id="S0604QSJC")
+        self.assertEqual({"id": "S0604QSJC"}, response.req_args["params"])
+
     def test_apps_auth_external_delete(self):
         self.client.token = "xoxb-coverage"
         response = self.client.apps_auth_external_delete(
