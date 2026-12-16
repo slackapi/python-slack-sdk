@@ -147,6 +147,24 @@ class TestWebClient(unittest.TestCase):
             response.req_args["params"],
         )
 
+    def test_admin_analytics_messages_metadata(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.admin_analytics_messages_metadata(channel="C0123456789")
+        self.assertEqual({"channel": "C0123456789"}, response.req_args["params"])
+        response = self.client.admin_analytics_messages_metadata(
+            channel="C0123456789",
+            oldest_ts="1765000000.000000",
+            latest_ts="1765600000.000000",
+        )
+        self.assertEqual(
+            {
+                "channel": "C0123456789",
+                "oldest_ts": "1765000000.000000",
+                "latest_ts": "1765600000.000000",
+            },
+            response.req_args["params"],
+        )
+
     def test_apps_auth_external_delete(self):
         self.client.token = "xoxb-coverage"
         response = self.client.apps_auth_external_delete(
