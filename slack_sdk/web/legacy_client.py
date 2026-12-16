@@ -798,6 +798,31 @@ class LegacyWebClient(LegacyBaseClient):
         """
         return self.api_call("admin.audit.anomaly.allow.getItem", params=kwargs)
 
+    def admin_audit_anomaly_allow_updateItem(
+        self,
+        *,
+        trusted_cidr: Optional[Union[str, Sequence[str]]] = None,
+        trusted_asns: Optional[Union[str, Sequence[int]]] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """API to allow Enterprise org admins to write/overwrite the allow list of IP blocks and ASNs from the enterprise configuration.
+
+        https://docs.slack.dev/reference/methods/admin.audit.anomaly.allow.updateItem
+
+        Args:
+            trusted_cidr: allow list of IPv4 addresses using cidr notation in the Enterprise organization configuration
+            trusted_asns: allow list of Autonomous System Numbers (ASN) in the Enterprise organization configuration
+        """  # noqa: E501
+        if isinstance(trusted_cidr, (list, tuple)):
+            kwargs.update({"trusted_cidr": json.dumps(trusted_cidr)})
+        else:
+            kwargs.update({"trusted_cidr": trusted_cidr})
+        if isinstance(trusted_asns, (list, tuple)):
+            kwargs.update({"trusted_asns": json.dumps(trusted_asns)})
+        else:
+            kwargs.update({"trusted_asns": trusted_asns})
+        return self.api_call("admin.audit.anomaly.allow.updateItem", params=kwargs)
+
     def admin_auth_policy_getEntities(
         self,
         *,
@@ -2312,6 +2337,30 @@ class LegacyWebClient(LegacyBaseClient):
             kwargs.update({"team_ids": team_ids})
         return self.api_call("admin.usergroups.addTeams", params=kwargs)
 
+    def admin_usergroups_addUsers(
+        self,
+        *,
+        id: str,
+        users: Union[str, Sequence[str]],
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Add members to an existing organizational usergroup.
+
+        This method is only available to Enterprise Grid organizations and to Enterprise+ workspaces with Admin API access.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.addUsers
+
+        Args:
+            id: ID of the usergroup to add users to
+            users: The encoded user IDs to add to the usergroup, provided as a JSON array or a comma-separated string.
+        """
+        kwargs.update({"id": id})
+        if isinstance(users, (list, tuple)):
+            kwargs.update({"users": ",".join(users)})
+        else:
+            kwargs.update({"users": users})
+        return self.api_call("admin.usergroups.addUsers", params=kwargs)
+
     def admin_usergroups_create(
         self,
         *,
@@ -2343,6 +2392,22 @@ class LegacyWebClient(LegacyBaseClient):
             }
         )
         return self.api_call("admin.usergroups.create", params=kwargs)
+
+    def admin_usergroups_fetch(
+        self,
+        *,
+        id: str,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Fetch an organizational usergroup.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.fetch
+
+        Args:
+            id: ID of the usergroup to fetch
+        """
+        kwargs.update({"id": id})
+        return self.api_call("admin.usergroups.fetch", params=kwargs)
 
     def admin_usergroups_listChannels(
         self,
@@ -2382,6 +2447,109 @@ class LegacyWebClient(LegacyBaseClient):
         else:
             kwargs.update({"channel_ids": channel_ids})
         return self.api_call("admin.usergroups.removeChannels", params=kwargs)
+
+    def admin_usergroups_removeTeams(
+        self,
+        *,
+        usergroup_id: str,
+        team_ids: Union[str, Sequence[str]],
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Remove one or more default workspaces from an organization-wide IDP Group or Admin Group.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.removeTeams
+
+        Args:
+            usergroup_id: An encoded usergroup (IDP Group) ID.
+            team_ids: A comma separated list of encoded team (workspace) IDs. Each workspace _MUST_ belong to the
+              organization associated with the token.
+        """
+        kwargs.update({"usergroup_id": usergroup_id})
+        if isinstance(team_ids, (list, tuple)):
+            kwargs.update({"team_ids": ",".join(team_ids)})
+        else:
+            kwargs.update({"team_ids": team_ids})
+        return self.api_call("admin.usergroups.removeTeams", params=kwargs)
+
+    def admin_usergroups_removeUsers(
+        self,
+        *,
+        id: str,
+        users: Union[str, Sequence[str]],
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Remove members from an existing organizational usergroup.
+
+        This method is only available to Enterprise Grid organizations and to Enterprise+ workspaces with Admin API access.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.removeUsers
+
+        Args:
+            id: ID of the usergroup to remove users from
+            users: The encoded user IDs to remove from the usergroup, provided as a JSON array or a comma-separated
+              string.
+        """
+        kwargs.update({"id": id})
+        if isinstance(users, (list, tuple)):
+            kwargs.update({"users": ",".join(users)})
+        else:
+            kwargs.update({"users": users})
+        return self.api_call("admin.usergroups.removeUsers", params=kwargs)
+
+    def admin_usergroups_update(
+        self,
+        *,
+        id: str,
+        name: Optional[str] = None,
+        handle: Optional[str] = None,
+        description: Optional[str] = None,
+        is_visible: Optional[bool] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Update one or more properties of an existing organizational usergroup.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.update
+
+        Args:
+            id: ID of the usergroup to update
+            name: The name of the group.
+            handle: The handle used for mentioning the group in a channel, must be unique.
+            description: The usergroup's purpose or description.
+            is_visible: Configure whether or not this usergroup should be visible in the client. On an Enterprise+
+              workspace usergroups are always visible, so `false` is rejected with `restricted_action`.
+        """
+        kwargs.update(
+            {
+                "id": id,
+                "name": name,
+                "handle": handle,
+                "description": description,
+                "is_visible": is_visible,
+            }
+        )
+        return self.api_call("admin.usergroups.update", params=kwargs)
+
+    def admin_usergroups_uploadUsers(
+        self,
+        *,
+        id: str,
+        file: Optional[Union[str, bytes, IOBase]] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Add members to an existing organizational usergroup in bulk via CSV upload.
+
+        This method is only available to Enterprise Grid organizations and to Enterprise+ workspaces with Admin API access.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.uploadUsers
+
+        Args:
+            id: ID of the usergroup to upload users to
+            file: Csv of users to upload in format member id, email
+        """
+        kwargs.update({"id": id})
+        if file is not None:
+            return self.api_call("admin.usergroups.uploadUsers", files={"file": file}, data=kwargs)
+        return self.api_call("admin.usergroups.uploadUsers", params=kwargs)
 
     def admin_users_assign(
         self,

@@ -110,9 +110,15 @@ class TestWebClientCoverage(unittest.TestCase):
         "admin.teams.settings.setName",
         "admin.usergroups.addChannels",
         "admin.usergroups.addTeams",
+        "admin.usergroups.addUsers",
         "admin.usergroups.create",
+        "admin.usergroups.fetch",
         "admin.usergroups.listChannels",
         "admin.usergroups.removeChannels",
+        "admin.usergroups.removeTeams",
+        "admin.usergroups.removeUsers",
+        "admin.usergroups.update",
+        "admin.usergroups.uploadUsers",
         "admin.users.assign",
         "admin.users.getExpiration",
         "admin.users.invite",
@@ -428,8 +434,6 @@ class TestWebClientCoverage(unittest.TestCase):
                 "apps.datastore.count",
                 "admin.workflows.triggers.types.permissions.lookup",
                 "admin.workflows.triggers.types.permissions.set",
-                # TODO: admin.audit.anomaly.allow.* / The endpoints requires a "session" token
-                "admin.audit.anomaly.allow.updateItem",
                 "conversations.requestSharedInvite.list",  # TODO: add this method in follow up PR
             ]:
                 continue
@@ -677,6 +681,14 @@ class TestWebClientCoverage(unittest.TestCase):
                     channel_restriction_mode="specific_channels",
                     channel_ids="C00000001,C00000002",
                 )
+
+            elif method_name == "admin_audit_anomaly_allow_updateItem":
+                self.api_methods_to_call.remove(
+                    method(trusted_cidr=["8.8.8.8/24", "8.8.4.4/22"], trusted_asns=[34245, 8530])["method"]
+                )
+                method(trusted_cidr='["8.8.8.8/24","8.8.4.4/22"]', trusted_asns="[34245,8530]")
+                await async_method(trusted_cidr=["8.8.8.8/24", "8.8.4.4/22"], trusted_asns=[34245, 8530])
+                await async_method(trusted_cidr='["8.8.8.8/24","8.8.4.4/22"]', trusted_asns="[34245,8530]")
             elif method_name == "admin_auth_policy_getEntities":
                 self.api_methods_to_call.remove(method(policy_name="policyname")["method"])
                 await async_method(policy_name="policyname")
@@ -882,9 +894,17 @@ class TestWebClientCoverage(unittest.TestCase):
                     usergroup_id="S123",
                     team_ids="T111,T222",
                 )
+            elif method_name == "admin_usergroups_addUsers":
+                self.api_methods_to_call.remove(method(id="S0123ABC456", users=["U1111AAA111", "U222BBB222"])["method"])
+                method(id="S0123ABC456", users="U1111AAA111,U222BBB222")
+                await async_method(id="S0123ABC456", users=["U1111AAA111", "U222BBB222"])
+                await async_method(id="S0123ABC456", users="U1111AAA111,U222BBB222")
             elif method_name == "admin_usergroups_create":
                 self.api_methods_to_call.remove(method(name="Marketing Team")["method"])
                 await async_method(name="Marketing Team")
+            elif method_name == "admin_usergroups_fetch":
+                self.api_methods_to_call.remove(method(id="S0604QSJC")["method"])
+                await async_method(id="S0604QSJC")
             elif method_name == "admin_usergroups_listChannels":
                 self.api_methods_to_call.remove(method(usergroup_id="S123")["method"])
                 method(usergroup_id="S123", include_num_members=True, team_id="T123")
@@ -912,6 +932,26 @@ class TestWebClientCoverage(unittest.TestCase):
                     usergroup_id="S123",
                     channel_ids="C1A2B3C4D,C26Z25Y24",
                 )
+            elif method_name == "admin_usergroups_removeTeams":
+                self.api_methods_to_call.remove(
+                    method(usergroup_id="S12345678", team_ids=["T12345678", "T98765432"])["method"]
+                )
+                method(usergroup_id="S12345678", team_ids="T12345678,T98765432")
+                await async_method(usergroup_id="S12345678", team_ids=["T12345678", "T98765432"])
+                await async_method(usergroup_id="S12345678", team_ids="T12345678,T98765432")
+            elif method_name == "admin_usergroups_removeUsers":
+                self.api_methods_to_call.remove(method(id="S0604QSJC", users=["U060R4BJ4", "U060RNRCZ"])["method"])
+                method(id="S0604QSJC", users="U060R4BJ4,U060RNRCZ")
+                await async_method(id="S0604QSJC", users=["U060R4BJ4", "U060RNRCZ"])
+                await async_method(id="S0604QSJC", users="U060R4BJ4,U060RNRCZ")
+            elif method_name == "admin_usergroups_update":
+                self.api_methods_to_call.remove(method(id="S0604QSJC")["method"])
+                await async_method(id="S0604QSJC")
+            elif method_name == "admin_usergroups_uploadUsers":
+                self.api_methods_to_call.remove(method(id="S0604QSJC", file=b"U060R4BJ4,user@example.com\n")["method"])
+                method(id="S0604QSJC")
+                await async_method(id="S0604QSJC", file=b"U060R4BJ4,user@example.com\n")
+                await async_method(id="S0604QSJC")
             elif method_name == "admin_users_assign":
                 self.api_methods_to_call.remove(method(team_id="T123", user_id="W123")["method"])
                 await async_method(team_id="T123", user_id="W123")

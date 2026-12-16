@@ -150,6 +150,18 @@ class TestWebClient(unittest.TestCase):
                 response.req_args["params"],
             )
 
+    def test_admin_audit_anomaly_allow_updateItem(self):
+        self.client.token = "xoxb-coverage"
+        for trusted_cidr, trusted_asns in [
+            (["8.8.8.8/24", "8.8.4.4/22"], [34245, 8530]),
+            ('["8.8.8.8/24", "8.8.4.4/22"]', "[34245, 8530]"),
+        ]:
+            response = self.client.admin_audit_anomaly_allow_updateItem(trusted_cidr=trusted_cidr, trusted_asns=trusted_asns)
+            self.assertEqual(
+                {"trusted_cidr": '["8.8.8.8/24", "8.8.4.4/22"]', "trusted_asns": "[34245, 8530]"},
+                response.req_args["params"],
+            )
+
     def test_admin_conversations_bulkSetExcludeFromSlackAi(self):
         self.client.token = "xoxb-coverage"
         for channel_ids in [["C123", "C234"], "C123,C234"]:
@@ -189,6 +201,82 @@ class TestWebClient(unittest.TestCase):
         for step_function_ids in [["Fn123", "Fn234"], "Fn123,Fn234"]:
             response = self.client.admin_workflows_search(step_function_ids=step_function_ids)
             self.assertEqual({"step_function_ids": "Fn123,Fn234"}, response.req_args["params"])
+
+    def test_admin_usergroups_addUsers(self):
+        self.client.token = "xoxb-coverage"
+        for users in [["U1111AAA111", "U222BBB222"], "U1111AAA111,U222BBB222"]:
+            response = self.client.admin_usergroups_addUsers(id="S0123ABC456", users=users)
+            self.assertEqual({"id": "S0123ABC456", "users": "U1111AAA111,U222BBB222"}, response.req_args["params"])
+
+    def test_admin_usergroups_create(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.admin_usergroups_create(name="Marketing Team")
+        self.assertEqual({"name": "Marketing Team"}, response.req_args["params"])
+        response = self.client.admin_usergroups_create(
+            name="Marketing Team",
+            handle="marketing-team",
+            purpose="Marketing gurus, PR experts and product advocates.",
+            is_visible=True,
+        )
+        self.assertEqual(
+            {
+                "name": "Marketing Team",
+                "handle": "marketing-team",
+                "purpose": "Marketing gurus, PR experts and product advocates.",
+                "is_visible": "1",
+            },
+            response.req_args["params"],
+        )
+
+    def test_admin_usergroups_fetch(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.admin_usergroups_fetch(id="S0604QSJC")
+        self.assertEqual({"id": "S0604QSJC"}, response.req_args["params"])
+
+    def test_admin_usergroups_removeTeams(self):
+        self.client.token = "xoxb-coverage"
+        for team_ids in [["T12345678", "T98765432"], "T12345678,T98765432"]:
+            response = self.client.admin_usergroups_removeTeams(usergroup_id="S12345678", team_ids=team_ids)
+            self.assertEqual(
+                {"usergroup_id": "S12345678", "team_ids": "T12345678,T98765432"},
+                response.req_args["params"],
+            )
+
+    def test_admin_usergroups_removeUsers(self):
+        self.client.token = "xoxb-coverage"
+        for users in [["U060R4BJ4", "U060RNRCZ"], "U060R4BJ4,U060RNRCZ"]:
+            response = self.client.admin_usergroups_removeUsers(id="S0604QSJC", users=users)
+            self.assertEqual({"id": "S0604QSJC", "users": "U060R4BJ4,U060RNRCZ"}, response.req_args["params"])
+
+    def test_admin_usergroups_update(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.admin_usergroups_update(id="S0604QSJC")
+        self.assertEqual({"id": "S0604QSJC"}, response.req_args["params"])
+        response = self.client.admin_usergroups_update(
+            id="S0604QSJC",
+            name="Marketing Team",
+            handle="marketing-team",
+            description="Marketing gurus, PR experts and product advocates.",
+            is_visible=False,
+        )
+        self.assertEqual(
+            {
+                "id": "S0604QSJC",
+                "name": "Marketing Team",
+                "handle": "marketing-team",
+                "description": "Marketing gurus, PR experts and product advocates.",
+                "is_visible": "0",
+            },
+            response.req_args["params"],
+        )
+
+    def test_admin_usergroups_uploadUsers(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.admin_usergroups_uploadUsers(id="S0604QSJC", file=b"U060R4BJ4,user@example.com\n")
+        self.assertEqual({"file": b"U060R4BJ4,user@example.com\n"}, response.req_args["files"])
+        self.assertEqual("S0604QSJC", response.req_args["data"]["id"])
+        response = self.client.admin_usergroups_uploadUsers(id="S0604QSJC")
+        self.assertEqual({"id": "S0604QSJC"}, response.req_args["params"])
 
     def test_apps_auth_external_delete(self):
         self.client.token = "xoxb-coverage"
