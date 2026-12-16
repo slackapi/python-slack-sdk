@@ -2354,6 +2354,22 @@ class WebClient(BaseClient):
             kwargs.update({"channel_ids": channel_ids})
         return self.api_call("admin.users.assign", params=kwargs)
 
+    def admin_users_deactivate(
+        self,
+        *,
+        user_id: str,
+        **kwargs,
+    ) -> SlackResponse:
+        """Deactivate a user from an enterprise organization and all its workspaces.
+
+        https://docs.slack.dev/reference/methods/admin.users.deactivate
+
+        Args:
+            user_id: The ID of the user to deactivate.
+        """
+        kwargs.update({"user_id": user_id})
+        return self.api_call("admin.users.deactivate", params=kwargs)
+
     def admin_users_invite(
         self,
         *,
