@@ -7087,6 +7087,10 @@ class LegacyWebClient(LegacyBaseClient):
         *,
         list_id: str,
         job_id: str,
+        format: Optional[str] = None,
+        include_archived: Optional[bool] = None,
+        include_attachments: Optional[bool] = None,
+        include_threads: Optional[bool] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """Retrieve List download URL from an export job to download List contents.
@@ -7097,6 +7101,10 @@ class LegacyWebClient(LegacyBaseClient):
             {
                 "list_id": list_id,
                 "job_id": job_id,
+                "format": format,
+                "include_archived": include_archived,
+                "include_attachments": include_attachments,
+                "include_threads": include_threads,
             }
         )
         kwargs = _remove_none_values(kwargs)
@@ -7107,6 +7115,9 @@ class LegacyWebClient(LegacyBaseClient):
         *,
         list_id: str,
         include_archived: Optional[bool] = None,
+        format: Optional[str] = None,
+        include_attachments: Optional[bool] = None,
+        include_threads: Optional[bool] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """Initiate a job to export List contents.
@@ -7117,6 +7128,9 @@ class LegacyWebClient(LegacyBaseClient):
             {
                 "list_id": list_id,
                 "include_archived": include_archived,
+                "format": format,
+                "include_attachments": include_attachments,
+                "include_threads": include_threads,
             }
         )
         kwargs = _remove_none_values(kwargs)
@@ -7215,6 +7229,8 @@ class LegacyWebClient(LegacyBaseClient):
         limit: Optional[int] = None,
         cursor: Optional[str] = None,
         archived: Optional[bool] = None,
+        include_list: Optional[bool] = None,
+        view_id: Optional[str] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """Get records from a List.
@@ -7227,6 +7243,8 @@ class LegacyWebClient(LegacyBaseClient):
                 "limit": limit,
                 "cursor": cursor,
                 "archived": archived,
+                "include_list": include_list,
+                "view_id": view_id,
             }
         )
         kwargs = _remove_none_values(kwargs)
