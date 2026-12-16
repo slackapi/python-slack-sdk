@@ -629,6 +629,138 @@ class LegacyWebClient(LegacyBaseClient):
             kwargs.update({"usergroup_ids": usergroup_ids})
         return self.api_call("admin.apps.mcp.servers.permissions.set", params=kwargs)
 
+    def admin_apps_permissions_add(
+        self,
+        *,
+        app_id: str,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        usergroup_ids: Optional[Union[str, Sequence[str]]] = None,
+        channel_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Grant permission for entities to access an app that has its permission type set to named_entities.
+
+        https://docs.slack.dev/reference/methods/admin.apps.permissions.add
+
+        Args:
+            app_id: Encoded ID of the app
+            user_ids: List of user IDs to allow for named_entities visibility
+            usergroup_ids: List of encoded usergroup IDs
+            channel_ids: List of encoded channel IDs to add to the channel restriction list. Interpretation depends on the
+              app's `channel_restriction_mode`, which is configured via the `admin.apps.permissions.set` method.
+        """
+        kwargs.update({"app_id": app_id})
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        if isinstance(usergroup_ids, (list, tuple)):
+            kwargs.update({"usergroup_ids": ",".join(usergroup_ids)})
+        else:
+            kwargs.update({"usergroup_ids": usergroup_ids})
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        return self.api_call("admin.apps.permissions.add", params=kwargs)
+
+    def admin_apps_permissions_list(
+        self,
+        *,
+        app_id: str,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Returns the permission type of an app and if applicable, includes the entities that have been granted access.
+
+        https://docs.slack.dev/reference/methods/admin.apps.permissions.list
+
+        Args:
+            app_id: Encoded ID of the app
+        """
+        kwargs.update({"app_id": app_id})
+        return self.api_call("admin.apps.permissions.list", params=kwargs)
+
+    def admin_apps_permissions_remove(
+        self,
+        *,
+        app_id: str,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        usergroup_ids: Optional[Union[str, Sequence[str]]] = None,
+        channel_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Revoke an entity's access to an app that has its permission type set to named_entities.
+
+        https://docs.slack.dev/reference/methods/admin.apps.permissions.remove
+
+        Args:
+            app_id: Encoded ID of the app
+            user_ids: List of user IDs whose named_entities access will be revoked
+            usergroup_ids: List of encoded usergroup IDs
+            channel_ids: List of encoded channel IDs to remove from the channel restriction list. Interpretation depends on
+              the app's `channel_restriction_mode`, which is configured via the `admin.apps.permissions.set` method.
+        """
+        kwargs.update({"app_id": app_id})
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        if isinstance(usergroup_ids, (list, tuple)):
+            kwargs.update({"usergroup_ids": ",".join(usergroup_ids)})
+        else:
+            kwargs.update({"usergroup_ids": usergroup_ids})
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        return self.api_call("admin.apps.permissions.remove", params=kwargs)
+
+    def admin_apps_permissions_set(
+        self,
+        *,
+        app_id: str,
+        permission_type: str,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        usergroup_ids: Optional[Union[str, Sequence[str]]] = None,
+        channel_restriction_mode: Optional[str] = None,
+        channel_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Set the permission type for who can access an app.
+
+        https://docs.slack.dev/reference/methods/admin.apps.permissions.set
+
+        Args:
+            app_id: Encoded ID of the app
+            permission_type: The type of permission that defines who can access the app
+            user_ids: List of user IDs to allow for named_entities visibility
+            usergroup_ids: List of encoded usergroup IDs the permission applies to. With named_entities the listed groups
+              may access the app; with named_entities_exclude they may not
+            channel_restriction_mode: The mode that defines where the app can be used in channels
+            channel_ids: List of encoded channel IDs for channel restrictions. Semantics depend on channel_restriction_mode:
+              allowlist for specific_channels, exclusion list for all_channels_except
+        """
+        kwargs.update(
+            {
+                "app_id": app_id,
+                "permission_type": permission_type,
+                "channel_restriction_mode": channel_restriction_mode,
+            }
+        )
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        if isinstance(usergroup_ids, (list, tuple)):
+            kwargs.update({"usergroup_ids": ",".join(usergroup_ids)})
+        else:
+            kwargs.update({"usergroup_ids": usergroup_ids})
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        return self.api_call("admin.apps.permissions.set", params=kwargs)
+
     def admin_auth_policy_getEntities(
         self,
         *,
@@ -3997,6 +4129,7 @@ class LegacyWebClient(LegacyBaseClient):
         username: Optional[str] = None,
         parse: Optional[str] = None,
         markdown_text: Optional[str] = None,
+        metadata: Optional[Union[Dict, Metadata, EventAndEntityMetadata]] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """Sends an ephemeral message to a user in a channel.
@@ -4018,6 +4151,7 @@ class LegacyWebClient(LegacyBaseClient):
                 "username": username,
                 "parse": parse,
                 "markdown_text": markdown_text,
+                "metadata": metadata,
             }
         )
         _parse_web_class_objects(kwargs)
@@ -4047,6 +4181,8 @@ class LegacyWebClient(LegacyBaseClient):
         parse: Optional[str] = None,  # none, full
         metadata: Optional[Union[Dict, Metadata, EventAndEntityMetadata]] = None,
         markdown_text: Optional[str] = None,
+        current_draft_last_updated_ts: Optional[str] = None,
+        unfurl_app_links: Optional[bool] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """Sends a message to a channel.
@@ -4073,6 +4209,8 @@ class LegacyWebClient(LegacyBaseClient):
                 "parse": parse,
                 "metadata": metadata,
                 "markdown_text": markdown_text,
+                "current_draft_last_updated_ts": current_draft_last_updated_ts,
+                "unfurl_app_links": unfurl_app_links,
             }
         )
         _parse_web_class_objects(kwargs)
@@ -4276,6 +4414,7 @@ class LegacyWebClient(LegacyBaseClient):
         reply_broadcast: Optional[bool] = None,
         metadata: Optional[Union[Dict, Metadata]] = None,
         markdown_text: Optional[str] = None,
+        unfurled_attachments: Optional[Union[str, Sequence[Dict]]] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """Updates a message in a channel.
@@ -4295,6 +4434,7 @@ class LegacyWebClient(LegacyBaseClient):
                 "reply_broadcast": reply_broadcast,
                 "metadata": metadata,
                 "markdown_text": markdown_text,
+                "unfurled_attachments": unfurled_attachments,
             }
         )
         if isinstance(file_ids, (list, tuple)):
