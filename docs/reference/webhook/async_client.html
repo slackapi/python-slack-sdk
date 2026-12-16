@@ -182,6 +182,7 @@ el.replaceWith(d);
     async def _perform_http_request(self, *, body: Dict[str, Any], headers: Dict[str, str]) -&gt; WebhookResponse:
         str_body: str = json.dumps(body)
         headers[&#34;Content-Type&#34;] = &#34;application/json;charset=utf-8&#34;
+        url_for_logging = _redact_url_for_logging(self.url)
 
         session: Optional[ClientSession] = None
         use_running_session = self.session and not self.session.closed
@@ -220,7 +221,12 @@ el.replaceWith(d);
                 response_body = &#34;&#34;
 
                 if self.logger.isEnabledFor(logging.DEBUG):
-                    self.logger.debug(f&#34;Sending a request - url: {self.url}, body: {str_body}, headers: {headers}&#34;)
+                    headers_for_logging = {
+                        k: &#34;(redacted)&#34; if k.lower() == &#34;authorization&#34; else v for k, v in headers.items()
+                    }
+                    self.logger.debug(
+                        f&#34;Sending a request - url: {url_for_logging}, body: {str_body}, headers: {headers_for_logging}&#34;
+                    )
 
                 try:
                     async with session.request(&#34;POST&#34;, self.url, **request_kwargs) as res:  # type: ignore[arg-type, union-attr] # noqa: E501
@@ -232,7 +238,7 @@ el.replaceWith(d);
                                 data=response_body.encode(&#34;utf-8&#34;) if response_body is not None else None,
                             )
                         except aiohttp.ContentTypeError:
-                            self.logger.debug(f&#34;No response data returned from the following API call: {self.url}&#34;)
+                            self.logger.debug(f&#34;No response data returned from the following API call: {url_for_logging}&#34;)
                             retry_response = RetryHttpResponse(
                                 status_code=res.status,
                                 headers=res.headers,  # type: ignore[arg-type]
@@ -251,7 +257,7 @@ el.replaceWith(d);
                                     if self.logger.isEnabledFor(logging.DEBUG):
                                         self.logger.debug(
                                             f&#34;A retry handler found: {type(handler).__name__} &#34;
-                                            f&#34;for POST {self.url} - status: {res.status}&#34;
+                                            f&#34;for POST {url_for_logging} - status: {res.status}&#34;
                                         )
                                     await handler.prepare_for_next_attempt_async(
                                         state=retry_state,
@@ -259,7 +265,7 @@ el.replaceWith(d);
                                         response=retry_response,
                                         error=e,
                                     )
-                                    self.logger.info(f&#34;Going to retry the same request: POST {self.url}&#34;)
+                                    self.logger.info(f&#34;Going to retry the same request: POST {url_for_logging}&#34;)
                                     break
 
                         resp = WebhookResponse(
@@ -274,6 +280,7 @@ el.replaceWith(d);
 
                 except Exception as e:
                     last_error = e
+                    error_for_logging = _redact_url_in_text(str(e), self.url)
                     for handler in self.retry_handlers:
                         if await handler.can_retry_async(
                             state=retry_state,
@@ -283,7 +290,8 @@ el.replaceWith(d);
                         ):
                             if self.logger.isEnabledFor(logging.DEBUG):
                                 self.logger.debug(
-                                    f&#34;A retry handler found: {type(handler).__name__} for POST {self.url} - {e}&#34;
+                                    f&#34;A retry handler found: {type(handler).__name__} &#34;
+                                    f&#34;for POST {url_for_logging} - {error_for_logging}&#34;
                                 )
                             await handler.prepare_for_next_attempt_async(
                                 state=retry_state,
@@ -291,7 +299,7 @@ el.replaceWith(d);
                                 response=retry_response,
                                 error=e,
                             )
-                            self.logger.info(f&#34;Going to retry the same request: POST {self.url}&#34;)
+                            self.logger.info(f&#34;Going to retry the same request: POST {url_for_logging}&#34;)
                             break
 
                     if retry_state.next_attempt_requested is False:
