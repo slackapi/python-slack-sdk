@@ -618,6 +618,16 @@ class WebClient(BaseClient):
             kwargs.update({"usergroup_ids": usergroup_ids})
         return self.api_call("admin.apps.mcp.servers.permissions.set", params=kwargs)
 
+    def admin_audit_anomaly_allow_getItem(
+        self,
+        **kwargs,
+    ) -> SlackResponse:
+        """API to allow Enterprise org admins to read the allow list of IP blocks and ASNs from the enterprise configuration.
+
+        https://docs.slack.dev/reference/methods/admin.audit.anomaly.allow.getItem
+        """
+        return self.api_call("admin.audit.anomaly.allow.getItem", params=kwargs)
+
     def admin_auth_policy_getEntities(
         self,
         *,

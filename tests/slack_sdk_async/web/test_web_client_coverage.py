@@ -422,7 +422,6 @@ class TestWebClientCoverage(unittest.TestCase):
                 "admin.workflows.triggers.types.permissions.lookup",
                 "admin.workflows.triggers.types.permissions.set",
                 # TODO: admin.audit.anomaly.allow.* / The endpoints requires a "session" token
-                "admin.audit.anomaly.allow.getItem",
                 "admin.audit.anomaly.allow.updateItem",
                 "conversations.requestSharedInvite.list",  # TODO: add this method in follow up PR
             ]:
