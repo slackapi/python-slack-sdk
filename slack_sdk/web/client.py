@@ -117,10 +117,12 @@ class WebClient(BaseClient):
             privacy: Which channels to include: `public` (the default), `private`, or `all`. `private` and `all` need
               permission to view private channel analytics.
             channel_ids: Comma-separated list of channel IDs to return, up to 500. Use
-              `admin.analytics.channels.metadata`, which supports searching by name, to find them. Every ID must be a
-              channel in the token's organization or workspace: a channel of another organization returns
-              `invalid_auth`, and an ID that is not a channel returns `invalid_arguments`. Channels outside `team_id`
-              or `privacy` are left out of the results. Omit to return every channel.
+              `admin.analytics.channels.metadata`, which supports searching by name, to find them. Slack Connect
+              channels count as channels of each organization connected to them. IDs that are not channels of the
+              token's organization or workspace, such as a channel of another organization, a group direct message, or
+              an ID that is not a channel, are left out of the results, as are channels outside `team_id` or `privacy`.
+              If none of the IDs is a channel of the token's organization or workspace, the method returns
+              `invalid_arguments`. Omit to return every channel.
             cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor`
               attribute returned by a previous request's `response_metadata`. Default value fetches the first "page"
               of the collection.
