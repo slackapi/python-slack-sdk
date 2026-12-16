@@ -31,6 +31,10 @@ class TestWebClientCoverage(unittest.TestCase):
         "admin.apps.mcp.servers.list",
         "admin.apps.mcp.servers.permissions.list",
         "admin.apps.mcp.servers.permissions.set",
+        "admin.apps.permissions.add",
+        "admin.apps.permissions.list",
+        "admin.apps.permissions.remove",
+        "admin.apps.permissions.set",
         "admin.apps.requests.cancel",
         "admin.apps.requests.list",
         "admin.apps.restricted.list",
@@ -580,6 +584,98 @@ class TestWebClientCoverage(unittest.TestCase):
                     server_id="Amcp111",
                     permission_type="named_entities",
                     user_ids=["U123", "U234"],
+                )
+            elif method_name == "admin_apps_permissions_add":
+                self.api_methods_to_call.remove(
+                    method(
+                        app_id="A0000000001",
+                        user_ids=["U00000001", "U00000002"],
+                        usergroup_ids=["S00000001", "S00000002"],
+                        channel_ids=["C00000001", "C00000002"],
+                    )["method"]
+                )
+                method(
+                    app_id="A0000000001",
+                    user_ids="U00000001,U00000002",
+                    usergroup_ids="S00000001,S00000002",
+                    channel_ids="C00000001,C00000002",
+                )
+                await async_method(
+                    app_id="A0000000001",
+                    user_ids=["U00000001", "U00000002"],
+                    usergroup_ids=["S00000001", "S00000002"],
+                    channel_ids=["C00000001", "C00000002"],
+                )
+                await async_method(
+                    app_id="A0000000001",
+                    user_ids="U00000001,U00000002",
+                    usergroup_ids="S00000001,S00000002",
+                    channel_ids="C00000001,C00000002",
+                )
+            elif method_name == "admin_apps_permissions_list":
+                self.api_methods_to_call.remove(method(app_id="A0000000001")["method"])
+                await async_method(app_id="A0000000001")
+            elif method_name == "admin_apps_permissions_remove":
+                self.api_methods_to_call.remove(
+                    method(
+                        app_id="A0000000001",
+                        user_ids=["U00000001", "U00000002"],
+                        usergroup_ids=["S00000001", "S00000002"],
+                        channel_ids=["C00000001", "C00000002"],
+                    )["method"]
+                )
+                method(
+                    app_id="A0000000001",
+                    user_ids="U00000001,U00000002",
+                    usergroup_ids="S00000001,S00000002",
+                    channel_ids="C00000001,C00000002",
+                )
+                await async_method(
+                    app_id="A0000000001",
+                    user_ids=["U00000001", "U00000002"],
+                    usergroup_ids=["S00000001", "S00000002"],
+                    channel_ids=["C00000001", "C00000002"],
+                )
+                await async_method(
+                    app_id="A0000000001",
+                    user_ids="U00000001,U00000002",
+                    usergroup_ids="S00000001,S00000002",
+                    channel_ids="C00000001,C00000002",
+                )
+            elif method_name == "admin_apps_permissions_set":
+                self.api_methods_to_call.remove(
+                    method(
+                        app_id="A0000000001",
+                        permission_type="named_entities",
+                        user_ids=["U00000001", "U00000002"],
+                        usergroup_ids=["S00000001", "S00000002"],
+                        channel_restriction_mode="specific_channels",
+                        channel_ids=["C00000001", "C00000002"],
+                    )["method"]
+                )
+                method(
+                    app_id="A0000000001",
+                    permission_type="named_entities",
+                    user_ids="U00000001,U00000002",
+                    usergroup_ids="S00000001,S00000002",
+                    channel_restriction_mode="specific_channels",
+                    channel_ids="C00000001,C00000002",
+                )
+                await async_method(
+                    app_id="A0000000001",
+                    permission_type="named_entities",
+                    user_ids=["U00000001", "U00000002"],
+                    usergroup_ids=["S00000001", "S00000002"],
+                    channel_restriction_mode="specific_channels",
+                    channel_ids=["C00000001", "C00000002"],
+                )
+                await async_method(
+                    app_id="A0000000001",
+                    permission_type="named_entities",
+                    user_ids="U00000001,U00000002",
+                    usergroup_ids="S00000001,S00000002",
+                    channel_restriction_mode="specific_channels",
+                    channel_ids="C00000001,C00000002",
                 )
             elif method_name == "admin_auth_policy_getEntities":
                 self.api_methods_to_call.remove(method(policy_name="policyname")["method"])
