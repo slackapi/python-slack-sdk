@@ -4566,6 +4566,7 @@ class WebClient(BaseClient):
         channel: str,
         emails: Optional[Union[str, Sequence[str]]] = None,
         user_ids: Optional[Union[str, Sequence[str]]] = None,
+        external_limited: Optional[bool] = None,
         **kwargs,
     ) -> SlackResponse:
         """Sends an invitation to a Slack Connect channel.
@@ -4574,7 +4575,7 @@ class WebClient(BaseClient):
         """
         if emails is None and user_ids is None:
             raise e.SlackRequestError("Either emails or user ids must be provided.")
-        kwargs.update({"channel": channel})
+        kwargs.update({"channel": channel, "external_limited": external_limited})
         if isinstance(emails, (list, tuple)):
             kwargs.update({"emails": ",".join(emails)})
         else:
@@ -4703,6 +4704,7 @@ class WebClient(BaseClient):
         channel: Optional[str] = None,
         return_im: Optional[bool] = None,
         users: Optional[Union[str, Sequence[str]]] = None,
+        prevent_creation: Optional[bool] = None,
         **kwargs,
     ) -> SlackResponse:
         """Opens or resumes a direct message or multi-person direct message.
@@ -4711,7 +4713,7 @@ class WebClient(BaseClient):
         """
         if channel is None and users is None:
             raise e.SlackRequestError("Either channel or users must be provided.")
-        kwargs.update({"channel": channel, "return_im": return_im})
+        kwargs.update({"channel": channel, "return_im": return_im, "prevent_creation": prevent_creation})
         if isinstance(users, (list, tuple)):
             kwargs.update({"users": ",".join(users)})
         else:
@@ -4880,6 +4882,7 @@ class WebClient(BaseClient):
         *,
         channel_id: str,
         document_content: Dict[str, str],
+        title: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
         """Create a Channel Canvas for a channel.
@@ -4887,6 +4890,8 @@ class WebClient(BaseClient):
         https://docs.slack.dev/reference/methods/conversations.canvases.create
         """
         kwargs.update({"channel_id": channel_id, "document_content": document_content})
+        if title is not None:
+            kwargs.update({"title": title})
         return self.api_call("conversations.canvases.create", json=kwargs)
 
     def dialog_open(
