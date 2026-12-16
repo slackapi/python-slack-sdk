@@ -109,6 +109,7 @@ class TestWebClientCoverage(unittest.TestCase):
         "admin.usergroups.fetch",
         "admin.usergroups.listChannels",
         "admin.usergroups.removeChannels",
+        "admin.usergroups.removeTeams",
         "admin.usergroups.update",
         "admin.users.assign",
         "admin.users.getExpiration",
@@ -826,6 +827,13 @@ class TestWebClientCoverage(unittest.TestCase):
                     usergroup_id="S123",
                     channel_ids="C1A2B3C4D,C26Z25Y24",
                 )
+            elif method_name == "admin_usergroups_removeTeams":
+                self.api_methods_to_call.remove(
+                    method(usergroup_id="S12345678", team_ids=["T12345678", "T98765432"])["method"]
+                )
+                method(usergroup_id="S12345678", team_ids="T12345678,T98765432")
+                await async_method(usergroup_id="S12345678", team_ids=["T12345678", "T98765432"])
+                await async_method(usergroup_id="S12345678", team_ids="T12345678,T98765432")
             elif method_name == "admin_usergroups_update":
                 self.api_methods_to_call.remove(method(id="S0604QSJC")["method"])
                 await async_method(id="S0604QSJC")

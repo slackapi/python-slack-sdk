@@ -158,6 +158,15 @@ class TestWebClient(unittest.TestCase):
         response = self.client.admin_usergroups_fetch(id="S0604QSJC")
         self.assertEqual({"id": "S0604QSJC"}, response.req_args["params"])
 
+    def test_admin_usergroups_removeTeams(self):
+        self.client.token = "xoxb-coverage"
+        for team_ids in [["T12345678", "T98765432"], "T12345678,T98765432"]:
+            response = self.client.admin_usergroups_removeTeams(usergroup_id="S12345678", team_ids=team_ids)
+            self.assertEqual(
+                {"usergroup_id": "S12345678", "team_ids": "T12345678,T98765432"},
+                response.req_args["params"],
+            )
+
     def test_admin_usergroups_update(self):
         self.client.token = "xoxb-coverage"
         response = self.client.admin_usergroups_update(id="S0604QSJC")
