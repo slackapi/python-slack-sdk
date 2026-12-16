@@ -683,12 +683,20 @@ class StaticSelectElementTests(unittest.TestCase):
                 self.assertDictEqual(input, BlockElement.parse(input).to_dict())
 
     def test_deprecated_select_element_show_search_input(self):
-        select = SelectElement(
-            action_id="office_select",
-            options=[Option(value="ams", label="Amsterdam")],
-            show_search_input=True,
-        ).to_dict()
-        self.assertTrue(select["show_search_input"])
+        for show_search_input in (True, False):
+            with self.subTest(show_search_input=show_search_input):
+                expected = {
+                    "action_id": "office_select",
+                    "type": "static_select",
+                    "show_search_input": show_search_input,
+                    "options": [{"text": {"type": "plain_text", "text": "Amsterdam", "emoji": True}, "value": "ams"}],
+                }
+                select = SelectElement(
+                    action_id="office_select",
+                    options=[Option(value="ams", label="Amsterdam")],
+                    show_search_input=show_search_input,
+                )
+                self.assertDictEqual(expected, select.to_dict())
 
     def test_show_search_input_none_is_omitted(self):
         select = StaticSelectElement(
