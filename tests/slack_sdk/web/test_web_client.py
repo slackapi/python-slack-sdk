@@ -247,6 +247,14 @@ class TestWebClient(unittest.TestCase):
             response.req_args["params"],
         )
 
+    def test_admin_usergroups_uploadUsers(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.admin_usergroups_uploadUsers(id="S0604QSJC", file=b"U060R4BJ4,user@example.com\n")
+        self.assertEqual({"file": b"U060R4BJ4,user@example.com\n"}, response.req_args["files"])
+        self.assertEqual("S0604QSJC", response.req_args["data"]["id"])
+        response = self.client.admin_usergroups_uploadUsers(id="S0604QSJC")
+        self.assertEqual({"id": "S0604QSJC"}, response.req_args["params"])
+
     def test_apps_auth_external_delete(self):
         self.client.token = "xoxb-coverage"
         response = self.client.apps_auth_external_delete(
