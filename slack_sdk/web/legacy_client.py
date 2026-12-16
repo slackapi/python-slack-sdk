@@ -664,6 +664,22 @@ class LegacyWebClient(LegacyBaseClient):
             kwargs.update({"channel_ids": channel_ids})
         return self.api_call("admin.apps.permissions.add", params=kwargs)
 
+    def admin_apps_permissions_list(
+        self,
+        *,
+        app_id: str,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Returns the permission type of an app and if applicable, includes the entities that have been granted access.
+
+        https://docs.slack.dev/reference/methods/admin.apps.permissions.list
+
+        Args:
+            app_id: Encoded ID of the app
+        """
+        kwargs.update({"app_id": app_id})
+        return self.api_call("admin.apps.permissions.list", params=kwargs)
+
     def admin_auth_policy_getEntities(
         self,
         *,
