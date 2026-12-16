@@ -152,6 +152,28 @@ class TestWebClient(unittest.TestCase):
         response = self.client.admin_usergroups_fetch(id="S0604QSJC")
         self.assertEqual({"id": "S0604QSJC"}, response.req_args["params"])
 
+    def test_admin_usergroups_update(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.admin_usergroups_update(id="S0604QSJC")
+        self.assertEqual({"id": "S0604QSJC"}, response.req_args["params"])
+        response = self.client.admin_usergroups_update(
+            id="S0604QSJC",
+            name="Marketing Team",
+            handle="marketing-team",
+            description="Marketing gurus, PR experts and product advocates.",
+            is_visible=False,
+        )
+        self.assertEqual(
+            {
+                "id": "S0604QSJC",
+                "name": "Marketing Team",
+                "handle": "marketing-team",
+                "description": "Marketing gurus, PR experts and product advocates.",
+                "is_visible": "0",
+            },
+            response.req_args["params"],
+        )
+
     def test_apps_auth_external_delete(self):
         self.client.token = "xoxb-coverage"
         response = self.client.apps_auth_external_delete(
