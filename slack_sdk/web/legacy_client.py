@@ -2416,6 +2416,8 @@ class LegacyWebClient(LegacyBaseClient):
         id: str,
         visibility: Optional[str] = None,
         user_ids: Optional[Union[str, Sequence[str]]] = None,
+        team_ids: Optional[Union[str, Sequence[str]]] = None,
+        org_ids: Optional[Union[str, Sequence[str]]] = None,
         permissions: Optional[Union[str, Dict[str, Any], Sequence[Dict[str, Any]]]] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
@@ -2427,12 +2429,23 @@ class LegacyWebClient(LegacyBaseClient):
             id: The trigger type ID for which to set the permissions
             visibility: The function visibility
             user_ids: List of user IDs to allow for named_entities visibility
+            team_ids: List of workspace IDs to allow access (max 50 items)
+            org_ids: List of enterprise IDs to allow access
+            permissions: Set multiple permission types using the `permissions` array
         """
         kwargs.update({"id": id, "visibility": visibility})
         if isinstance(user_ids, (list, tuple)):
             kwargs.update({"user_ids": ",".join(user_ids)})
         else:
             kwargs.update({"user_ids": user_ids})
+        if isinstance(team_ids, (list, tuple)):
+            kwargs.update({"team_ids": ",".join(team_ids)})
+        else:
+            kwargs.update({"team_ids": team_ids})
+        if isinstance(org_ids, (list, tuple)):
+            kwargs.update({"org_ids": ",".join(org_ids)})
+        else:
+            kwargs.update({"org_ids": org_ids})
         if isinstance(permissions, (dict, list, tuple)):
             kwargs.update({"permissions": json.dumps(permissions)})
         else:

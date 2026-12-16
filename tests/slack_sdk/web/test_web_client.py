@@ -127,6 +127,33 @@ class TestWebClient(unittest.TestCase):
         response = self.client.admin_analytics_channels_metadata(team_id="T123", privacy="all", query="launch", limit=100)
         self.assertEqual({"team_id": "T123", "privacy": "all", "query": "launch", "limit": 100}, response.req_args["params"])
 
+    def test_admin_workflows_triggers_types_permissions_set(self):
+        self.client.token = "xoxb-coverage"
+        for ids in [
+            (["U00000001", "U00000002"], ["T00000001"], ["E00000001"]),
+            ("U00000001,U00000002", "T00000001", "E00000001"),
+        ]:
+            response = self.client.admin_workflows_triggers_types_permissions_set(
+                id="FTT01", visibility="named_entities", user_ids=ids[0], team_ids=ids[1], org_ids=ids[2]
+            )
+            self.assertEqual(
+                {
+                    "id": "FTT01",
+                    "visibility": "named_entities",
+                    "user_ids": "U00000001,U00000002",
+                    "team_ids": "T00000001",
+                    "org_ids": "E00000001",
+                },
+                response.req_args["params"],
+            )
+        response = self.client.admin_workflows_triggers_types_permissions_set(
+            id="FTT01", permissions=[{"type": "trigger_type", "visibility": "everyone"}]
+        )
+        self.assertEqual(
+            {"id": "FTT01", "permissions": '[{"type": "trigger_type", "visibility": "everyone"}]'},
+            response.req_args["params"],
+        )
+
     def test_apps_auth_external_delete(self):
         self.client.token = "xoxb-coverage"
         response = self.client.apps_auth_external_delete(
