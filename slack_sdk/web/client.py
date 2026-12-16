@@ -8092,6 +8092,7 @@ class WebClient(BaseClient):
         *,
         cursor: Optional[str] = None,
         exclude_archived: Optional[bool] = None,
+        exclude_muted: Optional[bool] = None,
         limit: Optional[int] = None,
         team_id: Optional[str] = None,
         types: Optional[Union[str, Sequence[str]]] = None,
@@ -8106,6 +8107,7 @@ class WebClient(BaseClient):
             {
                 "cursor": cursor,
                 "exclude_archived": exclude_archived,
+                "exclude_muted": exclude_muted,
                 "limit": limit,
                 "team_id": team_id,
                 "user": user,
