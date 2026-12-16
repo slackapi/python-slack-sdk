@@ -1711,7 +1711,7 @@ class LegacyWebClient(LegacyBaseClient):
         https://docs.slack.dev/reference/methods/admin.slackbot.skills.list
 
         Args:
-            category: Only return skills in this category.
+            category: Only return skills in this built-in category. Cannot be combined with `custom_category_id`.
             cursor: Continuation from the previous page. Keep all filters and sorting unchanged. Pages can be empty while a
               continuation remains; continue until next_cursor is empty. Changes during traversal may move results;
               pagination is not a snapshot.
@@ -6996,7 +6996,7 @@ class LegacyWebClient(LegacyBaseClient):
         Args:
             filter: `library`: skills enabled for the caller, including auto-enabled skills and skills from skill sets.
               `owned`: skills the caller created. `catalog`: the organization's official skills.
-            category: Only return skills in this category.
+            category: Only return skills in this built-in category. Cannot be combined with `custom_category_id`.
             cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor` attribute
               returned by a previous request's `response_metadata`. Must be used with the same `filter` and `category`.
             limit: The maximum number of skills to return. Fewer may be returned even when more remain.
@@ -7129,7 +7129,7 @@ class LegacyWebClient(LegacyBaseClient):
 
         Args:
             skill_set_id: Skill set to add the skills to.
-            skill_ids: One to 20 canvas skill IDs. Each distinct ID is processed once, in the order it first appears.
+            skill_ids: 1 to 20 canvas skill IDs. Each distinct ID is processed once, in the order it first appears.
               Successful items are not rolled back if other items fail.
         """
         kwargs.update({"skill_set_id": skill_set_id})
@@ -7152,7 +7152,7 @@ class LegacyWebClient(LegacyBaseClient):
 
         Args:
             skill_set_id: Skill set to remove the skills from.
-            skill_ids: One to 20 skill IDs. Each distinct ID is processed once. Successful items are not rolled back if
+            skill_ids: 1 to 20 skill IDs. Each distinct ID is processed once. Successful items are not rolled back if
               other items fail.
         """
         kwargs.update({"skill_set_id": skill_set_id})
