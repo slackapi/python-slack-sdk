@@ -213,6 +213,42 @@ class AsyncWebClient(AsyncBaseClient):
             kwargs.update({"metadata_only": metadata_only})
         return await self.api_call("admin.analytics.getFile", params=kwargs)
 
+    async def admin_analytics_messages_activity(
+        self,
+        *,
+        channel: str,
+        oldest_ts: Optional[str] = None,
+        latest_ts: Optional[str] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Retrieves activity metrics for messages from a given channel, created between oldest_ts and latest_ts.
+
+        https://docs.slack.dev/reference/methods/admin.analytics.messages.activity
+
+        Args:
+            channel: Channel ID for channel of the message activity to query.
+            oldest_ts: Oldest timestamp to include in the results. Defaults to 7 days before current time. If not passed
+              while still passing the `latest_ts` parameter, defaults to 7 days before `latest_ts`.
+            latest_ts: Most recent timestamp to include in results. Defaults to current time. If not passed while still
+              passing the `oldest_ts` parameter, defaults to 7 days after `oldest_ts`.
+            cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor`
+              attribute returned by a previous request's `response_metadata`. Default value fetches the first "page"
+              of the collection.
+            limit: Maximum number of entries to return. Defaults to 50 if not passed. Max allowed is 100.
+        """
+        kwargs.update(
+            {
+                "channel": channel,
+                "oldest_ts": oldest_ts,
+                "latest_ts": latest_ts,
+                "cursor": cursor,
+                "limit": limit,
+            }
+        )
+        return await self.api_call("admin.analytics.messages.activity", http_verb="GET", params=kwargs)
+
     async def admin_analytics_slackbot_skills(
         self,
         *,
