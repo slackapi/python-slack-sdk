@@ -5941,7 +5941,7 @@ class WebClient(BaseClient):
         # To upload multiple files at a time
         file_uploads: Optional[List[Dict[str, Any]]] = None,
         channel: Optional[str] = None,
-        channels: Optional[List[str]] = None,
+        channels: Optional[Union[str, Sequence[str]]] = None,
         initial_comment: Optional[str] = None,
         thread_ts: Optional[str] = None,
         request_file_info: bool = True,  # since v3.23, this flag is no longer necessary
@@ -6059,7 +6059,7 @@ class WebClient(BaseClient):
         *,
         files: List[Dict[str, Optional[str]]],
         channel_id: Optional[str] = None,
-        channels: Optional[List[str]] = None,
+        channels: Optional[Union[str, Sequence[str]]] = None,
         initial_comment: Optional[str] = None,
         thread_ts: Optional[str] = None,
         blocks: Optional[Union[str, Sequence[Union[Dict, Block]]]] = None,
@@ -6085,7 +6085,7 @@ class WebClient(BaseClient):
             }
         )
         if channels:
-            kwargs["channels"] = ",".join(channels)
+            kwargs["channels"] = channels if isinstance(channels, str) else ",".join(channels)
         if blocks is not None:
             if isinstance(blocks, str):
                 kwargs.update({"blocks": blocks})
