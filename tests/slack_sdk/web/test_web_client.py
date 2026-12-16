@@ -3,7 +3,7 @@ import re
 import socket
 import unittest
 import time
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import slack_sdk.errors as err
 from slack_sdk import WebClient
@@ -398,6 +398,15 @@ class TestWebClient(unittest.TestCase):
         for value in [blocks, [RichTextBlock(**blocks[0])], json.dumps(blocks)]:
             response = self.client.files_completeUploadExternal(files=files, channel_id="C123", blocks=value)
             self.assertEqual(blocks, json.loads(response.req_args["params"]["blocks"]))
+
+    def test_files_upload_v2_channels(self):
+        self.client.token = "xoxb-coverage"
+        for channels in [["C123", "C456"], "C123,C456"]:
+            with patch.object(self.client, "_upload_file", return_value=MagicMock(status=200)), patch.object(
+                self.client, "files_completeUploadExternal"
+            ) as complete:
+                self.client.files_upload_v2(content="hi", channels=channels)
+            self.assertEqual(channels, complete.call_args.kwargs["channels"])
 
     def test_team_info_slackbot_availability(self):
         self.client.token = "xoxb-coverage"
