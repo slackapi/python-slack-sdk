@@ -1,5 +1,5 @@
 # pip install -r requirements/uv.txt
 
 # uv
-# Note: uv requires Python >=3.8; scripts/install.sh uses pip on 3.7 (#1634).
+# Note: scripts/install.sh uses pip on 3.7 (#1634).
 uv==0.13.17; python_version >= "3.8"
