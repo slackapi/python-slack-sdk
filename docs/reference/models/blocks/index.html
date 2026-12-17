@@ -8068,11 +8068,16 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.CanvasMessageUnfurl" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.CanvasMessageUnfurl">RichTextElementParts.CanvasMessageUnfurl</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.CanvasUserMention" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.CanvasUserMention">RichTextElementParts.CanvasUserMention</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Channel" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.Channel">RichTextElementParts.Channel</a></li>
+<li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Citation" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.Citation">RichTextElementParts.Citation</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Color" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.Color">RichTextElementParts.Color</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Date" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.Date">RichTextElementParts.Date</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Emoji" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.Emoji">RichTextElementParts.Emoji</a></li>
+<li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.File" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.File">RichTextElementParts.File</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Link" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.Link">RichTextElementParts.Link</a></li>
+<li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.ListRecord" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.ListRecord">RichTextElementParts.ListRecord</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.MessageMention" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.MessageMention">RichTextElementParts.MessageMention</a></li>
+<li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.SalesforceDataField" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.SalesforceDataField">RichTextElementParts.SalesforceDataField</a></li>
+<li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Tag" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.Tag">RichTextElementParts.Tag</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Team" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.Team">RichTextElementParts.Team</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.Text" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.Text">RichTextElementParts.Text</a></li>
 <li><a title="slack_sdk.models.blocks.block_elements.RichTextElementParts.User" href="block_elements.html#slack_sdk.models.blocks.block_elements.RichTextElementParts.User">RichTextElementParts.User</a></li>
@@ -8115,12 +8120,18 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
             strike: Optional[bool] = None,
             code: Optional[bool] = None,
             underline: Optional[bool] = None,
+            client_highlight: Optional[bool] = None,
+            highlight: Optional[bool] = None,
+            unlink: Optional[bool] = None,
         ):
             self.bold = bold
             self.italic = italic
             self.strike = strike
             self.code = code
             self.underline = underline
+            self.client_highlight = client_highlight
+            self.highlight = highlight
+            self.unlink = unlink
 
         def to_dict(self, *args) -&gt; dict:
             result = {
@@ -8129,6 +8140,9 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
                 &#34;strike&#34;: self.strike,
                 &#34;code&#34;: self.code,
                 &#34;underline&#34;: self.underline,
+                &#34;client_highlight&#34;: self.client_highlight,
+                &#34;highlight&#34;: self.highlight,
+                &#34;unlink&#34;: self.unlink,
             }
             return {k: v for k, v in result.items() if v is not None}
 
@@ -8418,6 +8432,181 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
             self.channel_id = channel_id
             self.style = style
 
+    class Citation(RichTextElement):
+        type = &#34;citation&#34;
+
+        @property
+        def attributes(self) -&gt; Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    &#34;url&#34;,
+                    &#34;text&#34;,
+                    &#34;index&#34;,
+                    &#34;details&#34;,
+                    &#34;from_llm&#34;,
+                    &#34;is_slack_url&#34;,
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            url: str,
+            text: str,
+            index: Optional[int] = None,
+            details: Union[
+                dict,
+                &#34;RichTextElementParts.CitationExternalDetails&#34;,
+                &#34;RichTextElementParts.CitationFileDetails&#34;,
+                &#34;RichTextElementParts.CitationMemoryDetails&#34;,
+                &#34;RichTextElementParts.CitationMessageDetails&#34;,
+                &#34;RichTextElementParts.CitationWebDetails&#34;,
+            ],
+            from_llm: Optional[bool] = None,
+            is_slack_url: Optional[bool] = None,
+            **others: dict,
+        ):
+            &#34;&#34;&#34;Renders as an AI citation (file, external, web, message, or memory).
+
+            https://docs.slack.dev/reference/block-kit/block-elements/citation-element
+
+            Args:
+                url (required): The URL of the cited source.
+                text (required): The display text for the citation.
+                index: The index of the citation.
+                details (required): Details about the cited source. This can be a `file`, `external`, `web`, `message`,
+                    or `memory` object.
+                from_llm: Indicates whether the citation was generated by the LLM itself.
+                is_slack_url: Indicates whether the citation is a Slack URL.
+            &#34;&#34;&#34;
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.url = url
+            self.text = text
+            self.index = index
+            self.details = details
+            self.from_llm = from_llm
+            self.is_slack_url = is_slack_url
+
+        @JsonValidator(&#34;url attribute must be specified&#34;)
+        def _validate_url(self):
+            return bool(self.url)
+
+        @JsonValidator(&#34;text attribute must be specified&#34;)
+        def _validate_text(self):
+            return bool(self.text)
+
+        @JsonValidator(&#34;details attribute must be specified&#34;)
+        def _validate_details(self):
+            return bool(self.details)
+
+    class CitationExternalDetails:
+        &#34;&#34;&#34;The `external` object for the details of a citation element.&#34;&#34;&#34;
+
+        citation_type = &#34;external&#34;
+
+        def __init__(
+            self,
+            *,
+            app_name: str,
+            app_icon_url: str,
+        ):
+            self.app_name = app_name
+            self.app_icon_url = app_icon_url
+
+        def to_dict(self, *args) -&gt; dict:
+            return {
+                &#34;citation_type&#34;: self.citation_type,
+                &#34;app_name&#34;: self.app_name,
+                &#34;app_icon_url&#34;: self.app_icon_url,
+            }
+
+    class CitationFileDetails:
+        &#34;&#34;&#34;The `file` object for the details of a citation element.&#34;&#34;&#34;
+
+        citation_type = &#34;file&#34;
+
+        def __init__(
+            self,
+            *,
+            file_id: str,
+            descriptor: Optional[str] = None,
+        ):
+            self.file_id = file_id
+            self.descriptor = descriptor
+
+        def to_dict(self, *args) -&gt; dict:
+            result = {
+                &#34;citation_type&#34;: self.citation_type,
+                &#34;descriptor&#34;: self.descriptor,
+                &#34;file_id&#34;: self.file_id,
+            }
+            return {k: v for k, v in result.items() if v is not None}
+
+    class CitationMemoryDetails:
+        &#34;&#34;&#34;The `memory` object for the details of a citation element.&#34;&#34;&#34;
+
+        citation_type = &#34;memory&#34;
+
+        def __init__(
+            self,
+            *,
+            memory_id: str,
+        ):
+            self.memory_id = memory_id
+
+        def to_dict(self, *args) -&gt; dict:
+            return {
+                &#34;citation_type&#34;: self.citation_type,
+                &#34;memory_id&#34;: self.memory_id,
+            }
+
+    class CitationMessageDetails:
+        &#34;&#34;&#34;The `message` object for the details of a citation element.&#34;&#34;&#34;
+
+        citation_type = &#34;message&#34;
+
+        def __init__(
+            self,
+            *,
+            channel: str,
+            message_ts: str,
+        ):
+            self.channel = channel
+            self.message_ts = message_ts
+
+        def to_dict(self, *args) -&gt; dict:
+            return {
+                &#34;citation_type&#34;: self.citation_type,
+                &#34;channel&#34;: self.channel,
+                &#34;message_ts&#34;: self.message_ts,
+            }
+
+    class CitationWebDetails:
+        &#34;&#34;&#34;The `web` object for the details of a citation element.&#34;&#34;&#34;
+
+        citation_type = &#34;web&#34;
+
+        def __init__(
+            self,
+            *,
+            display_name: str,
+            title: Optional[str] = None,
+            snippet: Optional[str] = None,
+        ):
+            self.display_name = display_name
+            self.title = title
+            self.snippet = snippet
+
+        def to_dict(self, *args) -&gt; dict:
+            result = {
+                &#34;citation_type&#34;: self.citation_type,
+                &#34;display_name&#34;: self.display_name,
+                &#34;title&#34;: self.title,
+                &#34;snippet&#34;: self.snippet,
+            }
+            return {k: v for k, v in result.items() if v is not None}
+
     class User(RichTextElement):
         type = &#34;user&#34;
 
@@ -8460,6 +8649,60 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
             self.unicode = unicode
             self.style = style
 
+    class File(RichTextElement):
+        type = &#34;file&#34;
+
+        @property
+        def attributes(self) -&gt; Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    &#34;file_id&#34;,
+                    &#34;style&#34;,
+                    &#34;text&#34;,
+                    &#34;url&#34;,
+                    &#34;is_skill_invocation&#34;,
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            file_id: str,
+            style: Optional[Union[dict, &#34;RichTextElementParts.TextStyle&#34;]] = None,
+            text: Optional[str] = None,
+            url: Optional[str] = None,
+            is_skill_invocation: Optional[bool] = None,
+            **others: dict,
+        ):
+            &#34;&#34;&#34;Renders as a link to a Slack file.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/file-element
+
+            Args:
+                file_id (required): The ID of the file to link to.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, underline, and unlink.
+                text: Title of the file.
+                url: URL of the file.
+                is_skill_invocation: Indicates whether this file element was inserted as a skill invocation.
+            &#34;&#34;&#34;
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.file_id = file_id
+            self.style = style
+            self.text = text
+            self.url = url
+            self.is_skill_invocation = is_skill_invocation
+
+        @JsonValidator(&#34;file_id attribute must be specified&#34;)
+        def _validate_file_id(self):
+            return bool(self.file_id)
+
+        @JsonValidator(&#34;style attribute cannot set code on a file element&#34;)
+        def _validate_style_code(self):
+            code = self.style.get(&#34;code&#34;) if isinstance(self.style, dict) else getattr(self.style, &#34;code&#34;, None)
+            return not code
+
     class Link(RichTextElement):
         type = &#34;link&#34;
 
@@ -8480,6 +8723,64 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
             self.url = url
             self.text = text
             self.style = style
+
+    class ListRecord(RichTextElement):
+        type = &#34;list_record&#34;
+
+        @property
+        def attributes(self) -&gt; Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    &#34;file_id&#34;,
+                    &#34;record_id&#34;,
+                    &#34;view_id&#34;,
+                    &#34;style&#34;,
+                    &#34;text&#34;,
+                    &#34;url&#34;,
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            file_id: str,
+            record_id: Optional[str] = None,
+            view_id: Optional[str] = None,
+            style: Optional[Union[dict, &#34;RichTextElementParts.TextStyle&#34;]] = None,
+            text: Optional[str] = None,
+            url: Optional[str] = None,
+            **others: dict,
+        ):
+            &#34;&#34;&#34;Renders as a link to a Slack list record.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/list-record-element
+
+            Args:
+                file_id (required): The ID of the Slack list record to link to.
+                record_id: The record ID.
+                view_id: View ID of the list record.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, underline, and unlink.
+                text: Title of the list record.
+                url: URL of the list record.
+            &#34;&#34;&#34;
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.file_id = file_id
+            self.record_id = record_id
+            self.view_id = view_id
+            self.style = style
+            self.text = text
+            self.url = url
+
+        @JsonValidator(&#34;file_id attribute must be specified&#34;)
+        def _validate_file_id(self):
+            return bool(self.file_id)
+
+        @JsonValidator(&#34;style attribute cannot set code on a list_record element&#34;)
+        def _validate_style_code(self):
+            code = self.style.get(&#34;code&#34;) if isinstance(self.style, dict) else getattr(self.style, &#34;code&#34;, None)
+            return not code
 
     class MessageMention(RichTextElement):
         type = &#34;message_mention&#34;
@@ -8543,6 +8844,107 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
             return bool(self.message_ts)
 
         @JsonValidator(&#34;style attribute cannot set code on a message_mention element&#34;)
+        def _validate_style_code(self):
+            code = self.style.get(&#34;code&#34;) if isinstance(self.style, dict) else getattr(self.style, &#34;code&#34;, None)
+            return not code
+
+    class SalesforceDataField(RichTextElement):
+        type = &#34;salesforce_data_field&#34;
+
+        @property
+        def attributes(self) -&gt; Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    &#34;salesforce_record_id&#34;,
+                    &#34;salesforce_field_label&#34;,
+                    &#34;salesforce_field_api_name&#34;,
+                    &#34;salesforce_include_field_label&#34;,
+                    &#34;style&#34;,
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            salesforce_record_id: str,
+            salesforce_field_label: Optional[str] = None,
+            salesforce_field_api_name: Optional[str] = None,
+            salesforce_include_field_label: Optional[bool] = None,
+            style: Optional[Union[dict, &#34;RichTextElementParts.TextStyle&#34;]] = None,
+            **others: dict,
+        ):
+            &#34;&#34;&#34;Renders as a Salesforce data field reference.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/salesforce-data-field-element
+
+            Args:
+                salesforce_record_id (required): The ID of the Salesforce record to reference.
+                salesforce_field_label: The Salesforce field label.
+                salesforce_field_api_name: The Salesforce field API name.
+                salesforce_include_field_label: When true, display the field label before the field value.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, underline, and unlink.
+            &#34;&#34;&#34;
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.salesforce_record_id = salesforce_record_id
+            self.salesforce_field_label = salesforce_field_label
+            self.salesforce_field_api_name = salesforce_field_api_name
+            self.salesforce_include_field_label = salesforce_include_field_label
+            self.style = style
+
+        @JsonValidator(&#34;salesforce_record_id attribute must be specified&#34;)
+        def _validate_salesforce_record_id(self):
+            return bool(self.salesforce_record_id)
+
+        @JsonValidator(&#34;style attribute cannot set code on a salesforce_data_field element&#34;)
+        def _validate_style_code(self):
+            code = self.style.get(&#34;code&#34;) if isinstance(self.style, dict) else getattr(self.style, &#34;code&#34;, None)
+            return not code
+
+    class Tag(RichTextElement):
+        type = &#34;tag&#34;
+
+        @property
+        def attributes(self) -&gt; Set[str]:  # type: ignore[override]
+            return super().attributes.union(
+                {
+                    &#34;text&#34;,
+                    &#34;color&#34;,
+                    &#34;style&#34;,
+                }
+            )
+
+        def __init__(
+            self,
+            *,
+            text: str,
+            color: Optional[str] = None,
+            style: Optional[Union[dict, &#34;RichTextElementParts.TextStyle&#34;]] = None,
+            **others: dict,
+        ):
+            &#34;&#34;&#34;Renders as a colored tag or pill.
+
+            https://docs.slack.dev/reference/block-kit/block-elements/tag-element
+
+            Args:
+                text (required): The text displayed in the tag.
+                color: The color of the tag. The options for this value are: &#34;gray&#34;, &#34;brown&#34;, &#34;purple&#34;, &#34;indigo&#34;,
+                    &#34;blue&#34;, &#34;green&#34;, &#34;yellow&#34;, &#34;orange&#34;, &#34;red&#34;.
+                style: An object of optional boolean properties that dictate style: bold, italic, strike, highlight,
+                    client_highlight, underline, and unlink.
+            &#34;&#34;&#34;
+            super().__init__(type=self.type)
+            show_unknown_key_warning(self, others)
+            self.text = text
+            self.color = color
+            self.style = style
+
+        @JsonValidator(&#34;text attribute must be specified&#34;)
+        def _validate_text(self):
+            return bool(self.text)
+
+        @JsonValidator(&#34;style attribute cannot set code on a tag element&#34;)
         def _validate_style_code(self):
             code = self.style.get(&#34;code&#34;) if isinstance(self.style, dict) else getattr(self.style, &#34;code&#34;, None)
             return not code
@@ -8830,6 +9232,31 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 <div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
 <p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
 </dd>
+<dt id="slack_sdk.models.blocks.RichTextElementParts.Citation"><code class="name">var <span class="ident">Citation</span></code></dt>
+<dd>
+<div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.RichTextElementParts.CitationExternalDetails"><code class="name">var <span class="ident">CitationExternalDetails</span></code></dt>
+<dd>
+<div class="desc"><p>The <code>external</code> object for the details of a citation element.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.RichTextElementParts.CitationFileDetails"><code class="name">var <span class="ident">CitationFileDetails</span></code></dt>
+<dd>
+<div class="desc"><p>The <code>file</code> object for the details of a citation element.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.RichTextElementParts.CitationMemoryDetails"><code class="name">var <span class="ident">CitationMemoryDetails</span></code></dt>
+<dd>
+<div class="desc"><p>The <code>memory</code> object for the details of a citation element.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.RichTextElementParts.CitationMessageDetails"><code class="name">var <span class="ident">CitationMessageDetails</span></code></dt>
+<dd>
+<div class="desc"><p>The <code>message</code> object for the details of a citation element.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.RichTextElementParts.CitationWebDetails"><code class="name">var <span class="ident">CitationWebDetails</span></code></dt>
+<dd>
+<div class="desc"><p>The <code>web</code> object for the details of a citation element.</p></div>
+</dd>
 <dt id="slack_sdk.models.blocks.RichTextElementParts.Color"><code class="name">var <span class="ident">Color</span></code></dt>
 <dd>
 <div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
@@ -8845,12 +9272,32 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 <div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
 <p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
 </dd>
+<dt id="slack_sdk.models.blocks.RichTextElementParts.File"><code class="name">var <span class="ident">File</span></code></dt>
+<dd>
+<div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
+</dd>
 <dt id="slack_sdk.models.blocks.RichTextElementParts.Link"><code class="name">var <span class="ident">Link</span></code></dt>
 <dd>
 <div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
 <p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
 </dd>
+<dt id="slack_sdk.models.blocks.RichTextElementParts.ListRecord"><code class="name">var <span class="ident">ListRecord</span></code></dt>
+<dd>
+<div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
+</dd>
 <dt id="slack_sdk.models.blocks.RichTextElementParts.MessageMention"><code class="name">var <span class="ident">MessageMention</span></code></dt>
+<dd>
+<div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.RichTextElementParts.SalesforceDataField"><code class="name">var <span class="ident">SalesforceDataField</span></code></dt>
+<dd>
+<div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.RichTextElementParts.Tag"><code class="name">var <span class="ident">Tag</span></code></dt>
 <dd>
 <div class="desc"><p>Block Elements are things that exists inside of your Blocks.</p>
 <p><a href="https://docs.slack.dev/reference/block-kit/block-elements/">https://docs.slack.dev/reference/block-kit/block-elements/</a></p></div>
@@ -11890,18 +12337,28 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 </li>
 <li>
 <h4><code><a title="slack_sdk.models.blocks.RichTextElementParts" href="#slack_sdk.models.blocks.RichTextElementParts">RichTextElementParts</a></code></h4>
-<ul class="two-column">
+<ul class="">
 <li><code><a title="slack_sdk.models.blocks.RichTextElementParts.AttachmentMention" href="#slack_sdk.models.blocks.RichTextElementParts.AttachmentMention">AttachmentMention</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.RichTextElementParts.Broadcast" href="#slack_sdk.models.blocks.RichTextElementParts.Broadcast">Broadcast</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.RichTextElementParts.Canvas" href="#slack_sdk.models.blocks.RichTextElementParts.Canvas">Canvas</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.RichTextElementParts.CanvasMessageUnfurl" href="#slack_sdk.models.blocks.RichTextElementParts.CanvasMessageUnfurl">CanvasMessageUnfurl</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.RichTextElementParts.CanvasUserMention" href="#slack_sdk.models.blocks.RichTextElementParts.CanvasUserMention">CanvasUserMention</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.RichTextElementParts.Channel" href="#slack_sdk.models.blocks.RichTextElementParts.Channel">Channel</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.RichTextElementParts.Citation" href="#slack_sdk.models.blocks.RichTextElementParts.Citation">Citation</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.RichTextElementParts.CitationExternalDetails" href="#slack_sdk.models.blocks.RichTextElementParts.CitationExternalDetails">CitationExternalDetails</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.RichTextElementParts.CitationFileDetails" href="#slack_sdk.models.blocks.RichTextElementParts.CitationFileDetails">CitationFileDetails</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.RichTextElementParts.CitationMemoryDetails" href="#slack_sdk.models.blocks.RichTextElementParts.CitationMemoryDetails">CitationMemoryDetails</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.RichTextElementParts.CitationMessageDetails" href="#slack_sdk.models.blocks.RichTextElementParts.CitationMessageDetails">CitationMessageDetails</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.RichTextElementParts.CitationWebDetails" href="#slack_sdk.models.blocks.RichTextElementParts.CitationWebDetails">CitationWebDetails</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.RichTextElementParts.Color" href="#slack_sdk.models.blocks.RichTextElementParts.Color">Color</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.RichTextElementParts.Date" href="#slack_sdk.models.blocks.RichTextElementParts.Date">Date</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.RichTextElementParts.Emoji" href="#slack_sdk.models.blocks.RichTextElementParts.Emoji">Emoji</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.RichTextElementParts.File" href="#slack_sdk.models.blocks.RichTextElementParts.File">File</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.RichTextElementParts.Link" href="#slack_sdk.models.blocks.RichTextElementParts.Link">Link</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.RichTextElementParts.ListRecord" href="#slack_sdk.models.blocks.RichTextElementParts.ListRecord">ListRecord</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.RichTextElementParts.MessageMention" href="#slack_sdk.models.blocks.RichTextElementParts.MessageMention">MessageMention</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.RichTextElementParts.SalesforceDataField" href="#slack_sdk.models.blocks.RichTextElementParts.SalesforceDataField">SalesforceDataField</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.RichTextElementParts.Tag" href="#slack_sdk.models.blocks.RichTextElementParts.Tag">Tag</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.RichTextElementParts.Team" href="#slack_sdk.models.blocks.RichTextElementParts.Team">Team</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.RichTextElementParts.Text" href="#slack_sdk.models.blocks.RichTextElementParts.Text">Text</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.RichTextElementParts.TextStyle" href="#slack_sdk.models.blocks.RichTextElementParts.TextStyle">TextStyle</a></code></li>

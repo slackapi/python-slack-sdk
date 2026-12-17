@@ -226,7 +226,7 @@ class MockHandler(SimpleHTTPRequestHandler):
                         if request_body:
                             for k, v in request_body.items():
                                 if k in ids or k.endswith("_ids"):
-                                    if not re.fullmatch(r"[^,\[\]\"']+(?:,[^,\[\]\"']+)*", v):
+                                    if not re.fullmatch(r"[^,\s\[\]\"']+(?:,[^,\s\[\]\"']+)*", v):
                                         raise Exception(f"The parameter {k} is not a comma-separated string value: {v}")
                     body = {"ok": True, "method": parsed_path.path.replace("/", "")}
                 else:

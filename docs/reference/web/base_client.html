@@ -272,19 +272,14 @@ el.replaceWith(d);
             body_params = convert_bool_to_0_or_1(body_params)  # type: ignore[assignment]
 
             if self._logger.isEnabledFor(logging.DEBUG):
-
-                def convert_params(values: dict) -&gt; dict:
-                    if not values or not isinstance(values, dict):
-                        return {}
-                    return {k: (&#34;(bytes)&#34; if isinstance(v, bytes) else v) for k, v in values.items()}
-
                 headers = {k: &#34;(redacted)&#34; if k.lower() == &#34;authorization&#34; else v for k, v in additional_headers.items()}
+                logged_json_body = _convert_params_for_logging(json_body) if isinstance(json_body, dict) else json_body
                 self._logger.debug(
                     f&#34;Sending a request - url: {url}, &#34;
-                    f&#34;query_params: {convert_params(query_params)}, &#34;
-                    f&#34;body_params: {convert_params(body_params)}, &#34;
-                    f&#34;files: {convert_params(files)}, &#34;
-                    f&#34;json_body: {json_body}, &#34;
+                    f&#34;query_params: {_convert_params_for_logging(query_params)}, &#34;
+                    f&#34;body_params: {_convert_params_for_logging(body_params)}, &#34;
+                    f&#34;files: {_convert_params_for_logging(files)}, &#34;
+                    f&#34;json_body: {logged_json_body}, &#34;
                     f&#34;headers: {headers}&#34;
                 )
 
@@ -575,7 +570,7 @@ el.replaceWith(d);
                         &#34;Received the following response - &#34;
                         f&#34;status: {resp.code}, &#34;
                         f&#34;headers: {dict(resp.headers)}, &#34;
-                        f&#34;body: {decoded_body}&#34;
+                        f&#34;body: {_convert_response_body_for_logging(url, decoded_body)}&#34;
                     )
                 return {&#34;status&#34;: resp.code, &#34;headers&#34;: resp.headers, &#34;body&#34;: decoded_body}
         raise SlackRequestError(f&#34;Invalid URL detected: {url}&#34;)
