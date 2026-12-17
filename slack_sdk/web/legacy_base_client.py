@@ -13,9 +13,10 @@ import mimetypes
 import urllib
 import uuid
 import warnings
+from contextlib import ExitStack
 from http.client import HTTPResponse
 from ssl import SSLContext
-from typing import BinaryIO, Dict, List, Any
+from typing import Dict, Any
 from typing import Optional, Union
 from urllib.error import HTTPError
 from urllib.parse import urlencode
@@ -35,6 +36,7 @@ from .internal_utils import (
     _get_url,
     _build_req_args,
     _build_unexpected_body_error_message,
+    _convert_params_for_logging,
     _upload_file_via_v2_url,
 )
 from .legacy_slack_response import LegacySlackResponse as SlackResponse
@@ -155,6 +157,7 @@ class LegacyBaseClient:
                 headers["Authorization"] = auth.encode()
 
         req_args = _build_req_args(
+            api_method=api_method,
             token=self.token,
             http_verb=http_verb,
             files=files,
@@ -208,16 +211,12 @@ class LegacyBaseClient:
         Returns:
             The response parsed into a SlackResponse object.
         """
-        open_files = _files_to_data(req_args)
-        try:
+        with _files_to_data(req_args):
             if "params" in req_args:
                 # True/False -> "1"/"0"
                 req_args["params"] = convert_bool_to_0_or_1(req_args["params"])
 
             res = await self._request(http_verb=http_verb, api_url=api_url, req_args=req_args)
-        finally:
-            for f in open_files:
-                f.close()
 
         data = {
             "client": self,
@@ -319,26 +318,20 @@ class LegacyBaseClient:
         Returns:
             API response
         """
-        files_to_close: List[BinaryIO] = []
-        try:
+        with ExitStack() as stack:
             # True/False -> "1"/"0"
             query_params = convert_bool_to_0_or_1(query_params)
             body_params = convert_bool_to_0_or_1(body_params)
 
-            if self._logger.level <= logging.DEBUG:
-
-                def convert_params(values: dict) -> dict:
-                    if not values or not isinstance(values, dict):
-                        return {}
-                    return {k: ("(bytes)" if isinstance(v, bytes) else v) for k, v in values.items()}
-
+            if self._logger.isEnabledFor(logging.DEBUG):
                 headers = {k: "(redacted)" if k.lower() == "authorization" else v for k, v in additional_headers.items()}
+                logged_json_body = _convert_params_for_logging(json_body) if isinstance(json_body, dict) else json_body
                 self._logger.debug(
                     f"Sending a request - url: {url}, "
-                    f"query_params: {convert_params(query_params)}, "
-                    f"body_params: {convert_params(body_params)}, "
-                    f"files: {convert_params(files)}, "
-                    f"json_body: {json_body}, "
+                    f"query_params: {_convert_params_for_logging(query_params)}, "
+                    f"body_params: {_convert_params_for_logging(body_params)}, "
+                    f"files: {_convert_params_for_logging(files)}, "
+                    f"json_body: {logged_json_body}, "
                     f"headers: {headers}"
                 )
 
@@ -350,8 +343,7 @@ class LegacyBaseClient:
 
                 for k, v in files.items():
                     if isinstance(v, str):
-                        f: BinaryIO = open(v.encode("utf-8", "ignore"), "rb")
-                        files_to_close.append(f)
+                        f = stack.enter_context(open(v.encode("utf-8", "ignore"), "rb"))
                         request_data.update({k: f})
                     elif isinstance(v, (bytearray, bytes)):
                         request_data.update({k: io.BytesIO(v)})
@@ -359,7 +351,7 @@ class LegacyBaseClient:
                         request_data.update({k: v})
 
             request_headers = self._build_urllib_request_headers(
-                token=token or self.token,
+                token=token,
                 has_json=json_body is not None,
                 has_files=files is not None,
                 additional_headers=additional_headers,
@@ -400,10 +392,6 @@ class LegacyBaseClient:
                 status_code=response["status"],
                 use_sync_aiohttp=False,
             ).validate()
-        finally:
-            for f in files_to_close:
-                if not f.closed:
-                    f.close()
 
     def _perform_urllib_http_request(self, *, url: str, args: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
         """Performs an HTTP request and parses the response.
@@ -490,14 +478,15 @@ class LegacyBaseClient:
                     resp = opener.open(req, timeout=self.timeout)
                 else:
                     resp = urlopen(req, context=self.ssl, timeout=self.timeout)
-                if resp.headers.get_content_type() == "application/gzip":
-                    # admin.analytics.getFile
-                    body: bytes = resp.read()
-                    return {"status": resp.code, "headers": resp.headers, "body": body}
+                with resp:
+                    if resp.headers.get_content_type() == "application/gzip":
+                        # admin.analytics.getFile
+                        body: bytes = resp.read()
+                        return {"status": resp.code, "headers": resp.headers, "body": body}
 
-                charset = resp.headers.get_content_charset() or "utf-8"
-                body: str = resp.read().decode(charset)  # read the response body here
-                return {"status": resp.code, "headers": resp.headers, "body": body}
+                    charset = resp.headers.get_content_charset() or "utf-8"
+                    body: str = resp.read().decode(charset)  # read the response body here
+                    return {"status": resp.code, "headers": resp.headers, "body": body}
             raise SlackRequestError(f"Invalid URL detected: {url}")
         except HTTPError as e:
             # As adding new values to HTTPError#headers can be ignored, building a new dict object here
@@ -521,7 +510,7 @@ class LegacyBaseClient:
             raise err
 
     def _build_urllib_request_headers(
-        self, token: str, has_json: bool, has_files: bool, additional_headers: dict
+        self, token: Optional[str], has_json: bool, has_files: bool, additional_headers: dict
     ) -> Dict[str, str]:
         headers = {"Content-Type": "application/x-www-form-urlencoded"}
         headers.update(self.headers)

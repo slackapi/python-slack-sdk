@@ -8,10 +8,13 @@ from unittest.mock import patch
 from slack_sdk.errors import SlackRequestError
 
 from slack_sdk.models.attachments import Attachment
-from slack_sdk.models.blocks import Block, DividerBlock
+from slack_sdk.models.blocks import Block, DividerBlock, PlainTextObject
 from slack_sdk.models.messages.chunk import MarkdownTextChunk, PlanUpdateChunk, TaskUpdateChunk
+from slack_sdk.models.metadata import EntityMetadata, EventAndEntityMetadata, Metadata
 from slack_sdk.web.internal_utils import (
+    _build_req_args,
     _build_unexpected_body_error_message,
+    _convert_params_for_logging,
     _get_url,
     _next_cursor_is_present,
     _parse_web_class_objects,
@@ -27,6 +30,40 @@ class TestInternalUtils(unittest.TestCase):
         pass
 
     error_html_response_body = '<!DOCTYPE html>\n<html lang="en">\n<head>\n\t<meta charset="utf-8">\n\t<title>Server Error | Slack</title>\n\t<meta name="author" content="Slack">\n\t<style></style>\n</head>\n<body>\n\t<nav class="top persistent">\n\t\t<a href="https://status.slack.com/" class="logo" data-qa="logo"></a>\n\t</nav>\n\t<div id="page">\n\t\t<div id="page_contents">\n\t\t\t<h1>\n\t\t\t\t<svg width="30px" height="27px" viewBox="0 0 60 54" class="warning_icon"><path d="" fill="#D94827"/></svg>\n\t\t\t\tServer Error\n\t\t\t</h1>\n\t\t\t<div class="card">\n\t\t\t\t<p>It seems like there’s a problem connecting to our servers, and we’re investigating the issue.</p>\n\t\t\t\t<p>Please <a href="https://status.slack.com/">check our Status page for updates</a>.</p>\n\t\t\t</div>\n\t\t</div>\n\t</div>\n\t<script type="text/javascript">\n\t\tif (window.desktop) {\n\t\t\tdocument.documentElement.className = \'desktop\';\n\t\t}\n\n\t\tvar FIVE_MINS = 5 * 60 * 1000;\n\t\tvar TEN_MINS = 10 * 60 * 1000;\n\n\t\tfunction randomBetween(min, max) {\n\t\t\treturn Math.floor(Math.random() * (max - (min + 1))) + min;\n\t\t}\n\n\t\twindow.setTimeout(function () {\n\t\t\twindow.location.reload(true);\n\t\t}, randomBetween(FIVE_MINS, TEN_MINS));\n\t</script>\n</body>\n</html>'
+
+    def test_build_req_args_keeps_explicit_token_for_oauth_access(self):
+        req_args = _build_req_args(
+            api_method="oauth.v2.access",
+            token="xoxb-client",
+            http_verb="POST",
+            files=None,
+            data=None,
+            default_params={},
+            params={"token": "xoxb-explicit"},
+            json=None,
+            headers={},
+            auth=None,
+            ssl=None,
+            proxy=None,
+        )
+        self.assertEqual("Bearer xoxb-explicit", req_args["headers"]["Authorization"])
+
+    def test_build_req_args_omits_client_token_for_slash_prefixed_oauth_access(self):
+        req_args = _build_req_args(
+            api_method="/oauth.v2.access",
+            token="xoxb-client",
+            http_verb="POST",
+            files=None,
+            data={"client_id": "111.222", "code": "codeeeeeeeeee"},
+            default_params={},
+            params=None,
+            json=None,
+            headers={},
+            auth=None,
+            ssl=None,
+            proxy=None,
+        )
+        self.assertNotIn("Authorization", req_args["headers"])
 
     def test_build_unexpected_body_error_message(self):
         message = _build_unexpected_body_error_message(self.error_html_response_body)
@@ -115,6 +152,48 @@ class TestInternalUtils(unittest.TestCase):
         _parse_web_class_objects(kwargs)
         assert isinstance(kwargs["user_auth_blocks"][0], dict)
 
+    def entity_metadata(self) -> EntityMetadata:
+        return EntityMetadata(
+            entity_type="slack#/entities/task",
+            entity_payload={"attributes": {"title": {"text": "Task"}}},
+            external_ref={"id": "123"},
+            url="https://example.com/123",
+        )
+
+    def test_can_parse_metadata(self):
+        for metadata in [
+            Metadata(event_type="task_created", event_payload={"id": "123"}),
+            self.entity_metadata(),
+            EventAndEntityMetadata(entities=[self.entity_metadata()]),
+        ]:
+            kwargs = {"metadata": metadata}
+            _parse_web_class_objects(kwargs)
+            assert kwargs["metadata"] == metadata.to_dict()
+
+    def test_keeps_dict_metadata(self):
+        metadata = {"event_type": "task_created", "event_payload": {"id": "123"}}
+        kwargs = {"metadata": metadata}
+        _parse_web_class_objects(kwargs)
+        assert kwargs["metadata"] is metadata
+
+    def test_keeps_non_metadata_objects_in_metadata(self):
+        block = DividerBlock()
+        kwargs = {"metadata": block}
+        _parse_web_class_objects(kwargs)
+        assert kwargs["metadata"] is block
+
+    def test_keeps_unsupported_objects_in_blocks(self):
+        text = PlainTextObject(text="foo")
+        kwargs = {"blocks": [text]}
+        _parse_web_class_objects(kwargs)
+        assert kwargs["blocks"][0] is text
+
+    def test_can_parse_any_supported_object_in_blocks(self):
+        chunk = MarkdownTextChunk(text="fiz")
+        kwargs = {"blocks": [chunk]}
+        _parse_web_class_objects(kwargs)
+        assert kwargs["blocks"] == [chunk.to_dict()]
+
     def test_files_upload_v2_issue_1356(self):
         content_item = _to_v2_file_upload_item({"content": "test"})
         assert content_item.get("filename") == "Uploaded file"
@@ -195,3 +274,24 @@ class TestInternalUtils(unittest.TestCase):
             "https://slack.com/api/chat.postMessage",
             "Should correctly handle api_method without a leading slash",
         )
+
+    def test_convert_params_for_logging_keeps_booleans(self):
+        rich_text_block = {
+            "type": "rich_text",
+            "elements": [
+                {
+                    "type": "rich_text_section",
+                    "elements": [{"type": "text", "text": "print()", "style": {"code": True}}],
+                }
+            ],
+        }
+        converted = _convert_params_for_logging(
+            {
+                "blocks": [rich_text_block],
+                "oauth_config": {"token_rotation_enabled": False},
+                "code": "secret-code",
+            }
+        )
+        self.assertEqual(converted["blocks"], [rich_text_block])
+        self.assertEqual(converted["oauth_config"], {"token_rotation_enabled": False})
+        self.assertEqual(converted["code"], "(redacted)")

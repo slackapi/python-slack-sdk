@@ -1,3 +1,4 @@
+import tempfile
 import unittest
 
 from slack_sdk.oauth.installation_store import Installation, FileInstallationStore
@@ -5,17 +6,16 @@ from slack_sdk.oauth.installation_store import Installation, FileInstallationSto
 
 class TestFile(unittest.TestCase):
     def setUp(self):
-        pass
-
-    def tearDown(self):
-        pass
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.base_dir = directory.name
 
     def test_instance(self):
-        store = FileInstallationStore(client_id="111.222")
+        store = FileInstallationStore(base_dir=self.base_dir, client_id="111.222")
         self.assertIsNotNone(store)
 
     def test_save_and_find(self):
-        store = FileInstallationStore(client_id="111.222")
+        store = FileInstallationStore(base_dir=self.base_dir, client_id="111.222")
         installation = Installation(
             app_id="A111",
             enterprise_id="E111",
@@ -79,7 +79,7 @@ class TestFile(unittest.TestCase):
         self.assertIsNone(bot)
 
     def test_org_installation(self):
-        store = FileInstallationStore(client_id="111.222")
+        store = FileInstallationStore(base_dir=self.base_dir, client_id="111.222")
         installation = Installation(
             app_id="AO111",
             enterprise_id="EO111",
@@ -150,7 +150,7 @@ class TestFile(unittest.TestCase):
         self.assertIsNone(bot)
 
     def test_issue_1441_mixing_user_and_bot_installations(self):
-        store = FileInstallationStore(client_id="111.222")
+        store = FileInstallationStore(base_dir=self.base_dir, client_id="111.222")
 
         bot_installation = Installation(
             app_id="A111",

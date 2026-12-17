@@ -17,7 +17,7 @@ class TestSCIMClient(unittest.TestCase):
     def test_retries(self):
         retry_handler = MyRetryHandler(max_retry_count=2)
         client = SCIMClient(
-            base_url="http://localhost:8888/",
+            base_url=f"{self.thread.server_url}/",
             token="xoxp-remote_disconnected",
             retry_handlers=[retry_handler],
         )
@@ -32,7 +32,7 @@ class TestSCIMClient(unittest.TestCase):
 
     def test_ratelimited(self):
         client = SCIMClient(
-            base_url="http://localhost:8888/",
+            base_url=f"{self.thread.server_url}/",
             token="xoxp-ratelimited",
         )
         client.retry_handlers.append(RateLimitErrorRetryHandler())

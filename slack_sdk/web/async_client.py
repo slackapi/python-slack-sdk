@@ -101,6 +101,99 @@ class AsyncWebClient(AsyncBaseClient):
     [1]: https://docs.python.org/3/library/ssl.html#ssl.SSLContext
     """
 
+    async def admin_analytics_channels_activity(
+        self,
+        *,
+        date: Optional[str] = None,
+        team_id: Optional[str] = None,
+        privacy: Optional[str] = None,
+        channel_ids: Optional[Union[str, Sequence[str]]] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Retrieves activity metrics for each channel of an organization or workspace for one day.
+
+        Returns the same metrics as the channel analytics dashboard, sorted by channel ID.
+
+        https://docs.slack.dev/reference/methods/admin.analytics.channels.activity
+
+        Args:
+            date: The day to report on, as `YYYY-MM-DD` in UTC. Each metric counts that day's activity. Defaults to the
+              most recent day with data. The response's `available_date_range` gives the earliest and latest days you
+              can request.
+            team_id: Workspace ID to scope the results to. With an organization-level token, omit it for
+              organization-wide results. A workspace-level token may only pass its own workspace.
+            privacy: Which channels to include: `public` (the default), `private`, or `all`. `private` and `all` need
+              permission to view private channel analytics.
+            channel_ids: Comma-separated list of channel IDs to return, up to 500. Use
+              `admin.analytics.channels.metadata`, which supports searching by name, to find them. Slack Connect
+              channels count as channels of each organization connected to them. IDs that are not channels of the
+              token's organization or workspace, such as a channel of another organization, a group direct message, or
+              an ID that is not a channel, are left out of the results, as are channels outside `team_id` or `privacy`.
+              If none of the IDs is a channel of the token's organization or workspace, the method returns
+              `invalid_arguments`. Omit to return every channel.
+            cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor`
+              attribute returned by a previous request's `response_metadata`. Default value fetches the first "page"
+              of the collection.
+            limit: Maximum number of channels to return. Max allowed is 500. A page can hold fewer, even none, before
+              the last one; keep paging while `response_metadata.next_cursor` is present.
+        """
+        kwargs.update(
+            {
+                "date": date,
+                "team_id": team_id,
+                "privacy": privacy,
+                "cursor": cursor,
+                "limit": limit,
+            }
+        )
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        return await self.api_call("admin.analytics.channels.activity", http_verb="GET", params=kwargs)
+
+    async def admin_analytics_channels_metadata(
+        self,
+        *,
+        team_id: Optional[str] = None,
+        privacy: Optional[str] = None,
+        query: Optional[str] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Retrieves name, sharing, and member count metadata for each channel of an organization or workspace.
+
+        Retrieves metadata for each channel of an organization or workspace: name, topic, purpose, sharing, and member
+        counts as of the latest day with analytics data. Sorted by channel ID, with optional search by name.
+
+        https://docs.slack.dev/reference/methods/admin.analytics.channels.metadata
+
+        Args:
+            team_id: Workspace ID to scope the results to. With an organization-level token, omit it for
+              organization-wide results. A workspace-level token may only pass its own workspace.
+            privacy: Which channels to include: `public` (the default), `private`, or `all`. `private` and `all` need
+              permission to view private channel analytics.
+            query: Space-delimited search terms matched against channel names. Only matching channels are returned.
+            cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor`
+              attribute returned by a previous request's `response_metadata`. Default value fetches the first "page"
+              of the collection.
+            limit: Maximum number of channels to return. Max allowed is 500. A page can hold fewer, even none, before
+              the last one; keep paging while `response_metadata.next_cursor` is present.
+        """
+        kwargs.update(
+            {
+                "team_id": team_id,
+                "privacy": privacy,
+                "query": query,
+                "cursor": cursor,
+                "limit": limit,
+            }
+        )
+        return await self.api_call("admin.analytics.channels.metadata", http_verb="GET", params=kwargs)
+
     async def admin_analytics_getFile(
         self,
         *,
@@ -161,6 +254,141 @@ class AsyncWebClient(AsyncBaseClient):
             kwargs.update({"user_ids": user_ids})
         return await self.api_call("admin.analytics.members.activity", params=kwargs)
 
+    async def admin_analytics_messages_activity(
+        self,
+        *,
+        channel: str,
+        oldest_ts: Optional[str] = None,
+        latest_ts: Optional[str] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Retrieves activity metrics for messages from a given channel, created between oldest_ts and latest_ts.
+
+        https://docs.slack.dev/reference/methods/admin.analytics.messages.activity
+
+        Args:
+            channel: Channel ID for channel of the message activity to query.
+            oldest_ts: Oldest timestamp to include in the results. Defaults to 7 days before current time. If not passed
+              while still passing the `latest_ts` parameter, defaults to 7 days before `latest_ts`.
+            latest_ts: Most recent timestamp to include in results. Defaults to current time. If not passed while still
+              passing the `oldest_ts` parameter, defaults to 7 days after `oldest_ts`.
+            cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor`
+              attribute returned by a previous request's `response_metadata`. Default value fetches the first "page"
+              of the collection.
+            limit: Maximum number of entries to return. Defaults to 50 if not passed. Max allowed is 100.
+        """
+        kwargs.update(
+            {
+                "channel": channel,
+                "oldest_ts": oldest_ts,
+                "latest_ts": latest_ts,
+                "cursor": cursor,
+                "limit": limit,
+            }
+        )
+        return await self.api_call("admin.analytics.messages.activity", http_verb="GET", params=kwargs)
+
+    async def admin_analytics_messages_metadata(
+        self,
+        *,
+        channel: str,
+        oldest_ts: Optional[str] = None,
+        latest_ts: Optional[str] = None,
+        cursor: Optional[str] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Retrieves metadata for a list of messages from a given channel.
+
+        https://docs.slack.dev/reference/methods/admin.analytics.messages.metadata
+
+        Args:
+            channel: Channel ID for channel containing the messages to query.
+            oldest_ts: Oldest timestamp to include in the results
+            latest_ts: Most recent timestamp to include in the results. If not passed, defaults to current time.
+            cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor`
+              attribute returned by a previous request's `response_metadata`. Default value fetches the first "page"
+              of the collection. See [pagination](https://docs.slack.dev/apis/web-api/pagination) for more detail.
+        """
+        kwargs.update(
+            {
+                "channel": channel,
+                "oldest_ts": oldest_ts,
+                "latest_ts": latest_ts,
+                "cursor": cursor,
+            }
+        )
+        return await self.api_call("admin.analytics.messages.metadata", http_verb="GET", params=kwargs)
+
+    async def admin_analytics_slackbot_skills(
+        self,
+        *,
+        date: Optional[str] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Retrieve per-user Slackbot skill usage for an Enterprise organization on a single date.
+
+        Retrieve per-user Slackbot skill usage for an Enterprise organization on a single date, returned as paginated
+        JSON.
+
+        https://docs.slack.dev/reference/methods/admin.analytics.slackbot.skills
+
+        Args:
+            date: The date to retrieve the analytics data for, expressed as `YYYY-MM-DD` in UTC. If not provided, defaults
+              to the latest date with available data. The response's `available_date_range` gives the earliest and latest
+              dates you can request.
+            cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor`
+              attribute returned by a previous request's `response_metadata`. Default value fetches the first "page"
+              of the collection.
+            limit: Maximum number of skill entries to return per page, counted across all rows. Defaults to 500. Max
+              allowed is 1000.
+        """
+        kwargs.update(
+            {
+                "date": date,
+                "cursor": cursor,
+                "limit": limit,
+            }
+        )
+        return await self.api_call("admin.analytics.slackbot.skills", http_verb="GET", params=kwargs)
+
+    async def admin_analytics_slackbot_tools(
+        self,
+        *,
+        date: Optional[str] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Retrieve per-user Slackbot tool usage for an Enterprise organization on a single date.
+
+        Retrieve per-user Slackbot tool usage for an Enterprise organization on a single date, returned as paginated
+        JSON.
+
+        https://docs.slack.dev/reference/methods/admin.analytics.slackbot.tools
+
+        Args:
+            date: The date to retrieve the analytics data for, expressed as `YYYY-MM-DD` in UTC. If not provided, defaults
+              to the latest date with available data. The response's `available_date_range` gives the earliest and latest
+              dates you can request.
+            cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor`
+              attribute returned by a previous request's `response_metadata`. Default value fetches the first "page"
+              of the collection.
+            limit: Maximum number of tool entries to return per page, counted across all rows. Defaults to 500. Max
+              allowed is 1000.
+        """
+        kwargs.update(
+            {
+                "date": date,
+                "cursor": cursor,
+                "limit": limit,
+            }
+        )
+        return await self.api_call("admin.analytics.slackbot.tools", http_verb="GET", params=kwargs)
+
     async def admin_apps_approve(
         self,
         *,
@@ -168,6 +396,9 @@ class AsyncWebClient(AsyncBaseClient):
         request_id: Optional[str] = None,
         enterprise_id: Optional[str] = None,
         team_id: Optional[str] = None,
+        allow_child_auto_install: Optional[bool] = None,
+        bot_scopes: Optional[Union[str, Sequence[str]]] = None,
+        user_scopes: Optional[Union[str, Sequence[str]]] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Approve an app for installation on a workspace.
@@ -188,8 +419,17 @@ class AsyncWebClient(AsyncBaseClient):
             {
                 "enterprise_id": enterprise_id,
                 "team_id": team_id,
+                "allow_child_auto_install": allow_child_auto_install,
             }
         )
+        if isinstance(bot_scopes, (list, tuple)):
+            kwargs.update({"bot_scopes": ",".join(bot_scopes)})
+        else:
+            kwargs.update({"bot_scopes": bot_scopes})
+        if isinstance(user_scopes, (list, tuple)):
+            kwargs.update({"user_scopes": ",".join(user_scopes)})
+        else:
+            kwargs.update({"user_scopes": user_scopes})
         return await self.api_call("admin.apps.approve", params=kwargs)
 
     async def admin_apps_approved_list(
@@ -199,6 +439,7 @@ class AsyncWebClient(AsyncBaseClient):
         limit: Optional[int] = None,
         enterprise_id: Optional[str] = None,
         team_id: Optional[str] = None,
+        certified: Optional[bool] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """List approved apps for an org or workspace.
@@ -211,6 +452,7 @@ class AsyncWebClient(AsyncBaseClient):
                 "limit": limit,
                 "enterprise_id": enterprise_id,
                 "team_id": team_id,
+                "certified": certified,
             }
         )
         return await self.api_call("admin.apps.approved.list", http_verb="GET", params=kwargs)
@@ -244,7 +486,7 @@ class AsyncWebClient(AsyncBaseClient):
         team_id: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
-        """List app requests for a team/workspace.
+        """Cancel app request for team.
 
         https://docs.slack.dev/reference/methods/admin.apps.requests.cancel
         """
@@ -263,6 +505,8 @@ class AsyncWebClient(AsyncBaseClient):
         cursor: Optional[str] = None,
         limit: Optional[int] = None,
         team_id: Optional[str] = None,
+        certified: Optional[bool] = None,
+        enterprise_id: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """List app requests for a team/workspace.
@@ -274,6 +518,8 @@ class AsyncWebClient(AsyncBaseClient):
                 "cursor": cursor,
                 "limit": limit,
                 "team_id": team_id,
+                "certified": certified,
+                "enterprise_id": enterprise_id,
             }
         )
         return await self.api_call("admin.apps.requests.list", http_verb="GET", params=kwargs)
@@ -316,6 +562,7 @@ class AsyncWebClient(AsyncBaseClient):
         limit: Optional[int] = None,
         enterprise_id: Optional[str] = None,
         team_id: Optional[str] = None,
+        certified: Optional[bool] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """List restricted apps for an org or workspace.
@@ -328,6 +575,7 @@ class AsyncWebClient(AsyncBaseClient):
                 "limit": limit,
                 "enterprise_id": enterprise_id,
                 "team_id": team_id,
+                "certified": certified,
             }
         )
         return await self.api_call("admin.apps.restricted.list", http_verb="GET", params=kwargs)
@@ -400,6 +648,7 @@ class AsyncWebClient(AsyncBaseClient):
         self,
         *,
         app_ids: Union[str, Sequence[str]],
+        rich_link_preview_types: Optional[Union[str, Sequence[str]]] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Look up the app config for connectors by their IDs.
@@ -410,6 +659,10 @@ class AsyncWebClient(AsyncBaseClient):
             kwargs.update({"app_ids": ",".join(app_ids)})
         else:
             kwargs.update({"app_ids": app_ids})
+        if isinstance(rich_link_preview_types, (list, tuple)):
+            kwargs.update({"rich_link_preview_types": ",".join(rich_link_preview_types)})
+        else:
+            kwargs.update({"rich_link_preview_types": rich_link_preview_types})
         return await self.api_call("admin.apps.config.lookup", params=kwargs)
 
     async def admin_apps_config_set(
@@ -418,6 +671,7 @@ class AsyncWebClient(AsyncBaseClient):
         app_id: str,
         domain_restrictions: Optional[Dict[str, Any]] = None,
         workflow_auth_strategy: Optional[str] = None,
+        rich_link_preview_type: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Set the app config for a connector.
@@ -428,6 +682,7 @@ class AsyncWebClient(AsyncBaseClient):
             {
                 "app_id": app_id,
                 "workflow_auth_strategy": workflow_auth_strategy,
+                "rich_link_preview_type": rich_link_preview_type,
             }
         )
         if domain_restrictions is not None:
@@ -441,7 +696,7 @@ class AsyncWebClient(AsyncBaseClient):
         cursor: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
-        """List third-party app MCP servers approved for an organization, derived from the org's MCP server allowlist.
+        """List third-party app MCP servers approved for an organization.
 
         Entries reflect allowlist state, not install/scope liveness: servers of apps that are uninstalled (but not deleted)
         are still listed.
@@ -507,6 +762,173 @@ class AsyncWebClient(AsyncBaseClient):
         else:
             kwargs.update({"usergroup_ids": usergroup_ids})
         return await self.api_call("admin.apps.mcp.servers.permissions.set", params=kwargs)
+
+    async def admin_apps_permissions_add(
+        self,
+        *,
+        app_id: str,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        usergroup_ids: Optional[Union[str, Sequence[str]]] = None,
+        channel_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Grant permission for entities to access an app that has its permission type set to named_entities.
+
+        https://docs.slack.dev/reference/methods/admin.apps.permissions.add
+
+        Args:
+            app_id: Encoded ID of the app
+            user_ids: List of user IDs to allow for named_entities visibility
+            usergroup_ids: List of encoded usergroup IDs
+            channel_ids: List of encoded channel IDs to add to the channel restriction list. Interpretation depends on the
+              app's `channel_restriction_mode`, which is configured via the `admin.apps.permissions.set` method.
+        """
+        kwargs.update({"app_id": app_id})
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        if isinstance(usergroup_ids, (list, tuple)):
+            kwargs.update({"usergroup_ids": ",".join(usergroup_ids)})
+        else:
+            kwargs.update({"usergroup_ids": usergroup_ids})
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        return await self.api_call("admin.apps.permissions.add", params=kwargs)
+
+    async def admin_apps_permissions_list(
+        self,
+        *,
+        app_id: str,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Returns the permission type of an app and if applicable, includes the entities that have been granted access.
+
+        https://docs.slack.dev/reference/methods/admin.apps.permissions.list
+
+        Args:
+            app_id: Encoded ID of the app
+        """
+        kwargs.update({"app_id": app_id})
+        return await self.api_call("admin.apps.permissions.list", params=kwargs)
+
+    async def admin_apps_permissions_remove(
+        self,
+        *,
+        app_id: str,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        usergroup_ids: Optional[Union[str, Sequence[str]]] = None,
+        channel_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Revoke an entity's access to an app that has its permission type set to named_entities.
+
+        https://docs.slack.dev/reference/methods/admin.apps.permissions.remove
+
+        Args:
+            app_id: Encoded ID of the app
+            user_ids: List of user IDs whose named_entities access will be revoked
+            usergroup_ids: List of encoded usergroup IDs
+            channel_ids: List of encoded channel IDs to remove from the channel restriction list. Interpretation depends on
+              the app's `channel_restriction_mode`, which is configured via the `admin.apps.permissions.set` method.
+        """
+        kwargs.update({"app_id": app_id})
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        if isinstance(usergroup_ids, (list, tuple)):
+            kwargs.update({"usergroup_ids": ",".join(usergroup_ids)})
+        else:
+            kwargs.update({"usergroup_ids": usergroup_ids})
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        return await self.api_call("admin.apps.permissions.remove", params=kwargs)
+
+    async def admin_apps_permissions_set(
+        self,
+        *,
+        app_id: str,
+        permission_type: str,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        usergroup_ids: Optional[Union[str, Sequence[str]]] = None,
+        channel_restriction_mode: Optional[str] = None,
+        channel_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Set the permission type for who can access an app.
+
+        https://docs.slack.dev/reference/methods/admin.apps.permissions.set
+
+        Args:
+            app_id: Encoded ID of the app
+            permission_type: The type of permission that defines who can access the app
+            user_ids: List of user IDs to allow for named_entities visibility
+            usergroup_ids: List of encoded usergroup IDs the permission applies to. With named_entities the listed groups
+              may access the app; with named_entities_exclude they may not
+            channel_restriction_mode: The mode that defines where the app can be used in channels
+            channel_ids: List of encoded channel IDs for channel restrictions. Semantics depend on channel_restriction_mode:
+              allowlist for specific_channels, exclusion list for all_channels_except
+        """
+        kwargs.update(
+            {
+                "app_id": app_id,
+                "permission_type": permission_type,
+                "channel_restriction_mode": channel_restriction_mode,
+            }
+        )
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        if isinstance(usergroup_ids, (list, tuple)):
+            kwargs.update({"usergroup_ids": ",".join(usergroup_ids)})
+        else:
+            kwargs.update({"usergroup_ids": usergroup_ids})
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        return await self.api_call("admin.apps.permissions.set", params=kwargs)
+
+    async def admin_audit_anomaly_allow_getItem(
+        self,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """API to allow Enterprise org admins to read the allow list of IP blocks and ASNs from the enterprise configuration.
+
+        https://docs.slack.dev/reference/methods/admin.audit.anomaly.allow.getItem
+        """
+        return await self.api_call("admin.audit.anomaly.allow.getItem", params=kwargs)
+
+    async def admin_audit_anomaly_allow_updateItem(
+        self,
+        *,
+        trusted_cidr: Optional[Union[str, Sequence[str]]] = None,
+        trusted_asns: Optional[Union[str, Sequence[int]]] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """API to allow Enterprise org admins to write/overwrite the allow list of IP blocks and ASNs from the enterprise configuration.
+
+        https://docs.slack.dev/reference/methods/admin.audit.anomaly.allow.updateItem
+
+        Args:
+            trusted_cidr: allow list of IPv4 addresses using cidr notation in the Enterprise organization configuration
+            trusted_asns: allow list of Autonomous System Numbers (ASN) in the Enterprise organization configuration
+        """  # noqa: E501
+        if isinstance(trusted_cidr, (list, tuple)):
+            kwargs.update({"trusted_cidr": json.dumps(trusted_cidr)})
+        else:
+            kwargs.update({"trusted_cidr": trusted_cidr})
+        if isinstance(trusted_asns, (list, tuple)):
+            kwargs.update({"trusted_asns": json.dumps(trusted_asns)})
+        else:
+            kwargs.update({"trusted_asns": trusted_asns})
+        return await self.api_call("admin.audit.anomaly.allow.updateItem", params=kwargs)
 
     async def admin_auth_policy_getEntities(
         self,
@@ -763,6 +1185,28 @@ class AsyncWebClient(AsyncBaseClient):
         # NOTE: the endpoint is unable to handle Content-Type: application/json as of Sep 3, 2020.
         return await self.api_call("admin.conversations.invite", params=kwargs)
 
+    async def admin_conversations_kick(
+        self,
+        *,
+        channel_id: str,
+        user_ids: Union[str, Sequence[str]],
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Remove multiple users from a conversation. Admin version of conversations.kick with support for bulk user removal.
+
+        https://docs.slack.dev/reference/methods/admin.conversations.kick
+
+        Args:
+            channel_id: ID of conversation to remove users from.
+            user_ids: The users to remove from the channel.
+        """
+        kwargs.update({"channel_id": channel_id})
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        return await self.api_call("admin.conversations.kick", params=kwargs)
+
     async def admin_conversations_archive(
         self,
         *,
@@ -806,6 +1250,7 @@ class AsyncWebClient(AsyncBaseClient):
     async def admin_conversations_search(
         self,
         *,
+        connected_team_ids: Optional[Union[str, Sequence[str]]] = None,
         cursor: Optional[str] = None,
         limit: Optional[int] = None,
         query: Optional[str] = None,
@@ -813,6 +1258,7 @@ class AsyncWebClient(AsyncBaseClient):
         sort: Optional[str] = None,
         sort_dir: Optional[str] = None,
         team_ids: Optional[Union[str, Sequence[str]]] = None,
+        total_count_only: Optional[bool] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Search for public or private channels in an Enterprise organization.
@@ -826,8 +1272,14 @@ class AsyncWebClient(AsyncBaseClient):
                 "query": query,
                 "sort": sort,
                 "sort_dir": sort_dir,
+                "total_count_only": total_count_only,
             }
         )
+
+        if isinstance(connected_team_ids, (list, tuple)):
+            kwargs.update({"connected_team_ids": ",".join(connected_team_ids)})
+        else:
+            kwargs.update({"connected_team_ids": connected_team_ids})
 
         if isinstance(search_channel_types, (list, tuple)):
             kwargs.update({"search_channel_types": ",".join(search_channel_types)})
@@ -845,13 +1297,14 @@ class AsyncWebClient(AsyncBaseClient):
         self,
         *,
         channel_id: str,
+        name: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Convert a public channel to a private channel.
 
         https://docs.slack.dev/reference/methods/admin.conversations.convertToPrivate
         """
-        kwargs.update({"channel_id": channel_id})
+        kwargs.update({"channel_id": channel_id, "name": name})
         return await self.api_call("admin.conversations.convertToPrivate", params=kwargs)
 
     async def admin_conversations_convertToPublic(
@@ -860,7 +1313,7 @@ class AsyncWebClient(AsyncBaseClient):
         channel_id: str,
         **kwargs,
     ) -> AsyncSlackResponse:
-        """Convert a privte channel to a public channel.
+        """Convert a private channel to a public channel.
 
         https://docs.slack.dev/reference/methods/admin.conversations.convertToPublic
         """
@@ -1056,7 +1509,7 @@ class AsyncWebClient(AsyncBaseClient):
         team_id: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
-        """Set the workspaces in an Enterprise grid org that connect to a public or private channel.
+        """Set the workspaces in an Enterprise org that connect to a public or private channel.
 
         https://docs.slack.dev/reference/methods/admin.conversations.setTeams
         """
@@ -1081,7 +1534,7 @@ class AsyncWebClient(AsyncBaseClient):
         limit: Optional[int] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
-        """Set the workspaces in an Enterprise grid org that connect to a channel.
+        """Get all the workspaces a given public or private channel is connected to within this Enterprise org.
 
         https://docs.slack.dev/reference/methods/admin.conversations.getTeams
         """
@@ -1100,7 +1553,7 @@ class AsyncWebClient(AsyncBaseClient):
         channel_id: str,
         **kwargs,
     ) -> AsyncSlackResponse:
-        """Get a channel's retention policy.
+        """This API endpoint can be used by any admin to get a conversation's retention policy.
 
         https://docs.slack.dev/reference/methods/admin.conversations.getCustomRetention
         """
@@ -1113,7 +1566,7 @@ class AsyncWebClient(AsyncBaseClient):
         channel_id: str,
         **kwargs,
     ) -> AsyncSlackResponse:
-        """Remove a channel's retention policy.
+        """This API endpoint can be used by any admin to remove a conversation's retention policy.
 
         https://docs.slack.dev/reference/methods/admin.conversations.removeCustomRetention
         """
@@ -1127,7 +1580,7 @@ class AsyncWebClient(AsyncBaseClient):
         duration_days: int,
         **kwargs,
     ) -> AsyncSlackResponse:
-        """Set a channel's retention policy.
+        """This API endpoint can be used by any admin to set a conversation's retention policy.
 
         https://docs.slack.dev/reference/methods/admin.conversations.setCustomRetention
         """
@@ -1178,6 +1631,28 @@ class AsyncWebClient(AsyncBaseClient):
             }
         )
         return await self.api_call("admin.conversations.bulkMove", params=kwargs)
+
+    async def admin_conversations_bulkSetExcludeFromSlackAi(
+        self,
+        *,
+        channel_ids: Union[str, Sequence[str]],
+        exclude: bool,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Exclude channels from Slack AI in bulk.
+
+        https://docs.slack.dev/reference/methods/admin.conversations.bulkSetExcludeFromSlackAi
+
+        Args:
+            channel_ids: An array of channel IDs to exclude from Slack AI.
+            exclude: Whether the channels should be excluded from Slack AI.
+        """
+        kwargs.update({"exclude": exclude})
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        return await self.api_call("admin.conversations.bulkSetExcludeFromSlackAi", http_verb="GET", params=kwargs)
 
     async def admin_conversations_bulkSetProperties(
         self,
@@ -1232,7 +1707,7 @@ class AsyncWebClient(AsyncBaseClient):
         limit: Optional[int] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
-        """List emoji for an Enterprise Grid organization.
+        """List emoji for an Enterprise organization.
 
         https://docs.slack.dev/reference/methods/admin.emoji.list
         """
@@ -1245,7 +1720,7 @@ class AsyncWebClient(AsyncBaseClient):
         name: str,
         **kwargs,
     ) -> AsyncSlackResponse:
-        """Remove an emoji across an Enterprise Grid organization.
+        """Remove an emoji across an Enterprise organization.
 
         https://docs.slack.dev/reference/methods/admin.emoji.remove
         """
@@ -1273,6 +1748,7 @@ class AsyncWebClient(AsyncBaseClient):
         team_id: Optional[str] = None,
         cursor: Optional[str] = None,
         limit: Optional[int] = None,
+        include_non_distributed_functions: Optional[bool] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Look up functions by a set of apps.
@@ -1288,6 +1764,7 @@ class AsyncWebClient(AsyncBaseClient):
                 "team_id": team_id,
                 "cursor": cursor,
                 "limit": limit,
+                "include_non_distributed_functions": include_non_distributed_functions,
             }
         )
         return await self.api_call("admin.functions.list", params=kwargs)
@@ -1417,14 +1894,15 @@ class AsyncWebClient(AsyncBaseClient):
         auto_enabled_status: Optional[str] = None,
         sort: Optional[str] = None,
         sort_dir: Optional[str] = None,
+        custom_category_id: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
-        """Lists metadata for skills owned by the organization, including invite-only skills.
+        """Lists metadata for Slackbot skills owned by an organization.
 
         https://docs.slack.dev/reference/methods/admin.slackbot.skills.list
 
         Args:
-            category: Only return skills in this category.
+            category: Only return skills in this built-in category. Cannot be combined with `custom_category_id`.
             cursor: Continuation from the previous page. Keep all filters and sorting unchanged. Pages can be empty while a
               continuation remains; continue until next_cursor is empty. Changes during traversal may move results;
               pagination is not a snapshot.
@@ -1435,6 +1913,8 @@ class AsyncWebClient(AsyncBaseClient):
             sort: Sort across the inventory. Name uses case-insensitive ordering. Unedited skills use their creation date
               for date_updated sorting.
             sort_dir: Sort direction; file ID breaks ties.
+            custom_category_id: Only return skills in this custom category from the caller's organization. Requires custom
+              categories to be enabled for the caller. Cannot be combined with `category`.
         """
         kwargs.update(
             {
@@ -1445,6 +1925,7 @@ class AsyncWebClient(AsyncBaseClient):
                 "auto_enabled_status": auto_enabled_status,
                 "sort": sort,
                 "sort_dir": sort_dir,
+                "custom_category_id": custom_category_id,
             }
         )
         if isinstance(creator_ids, (list, tuple)):
@@ -1568,7 +2049,7 @@ class AsyncWebClient(AsyncBaseClient):
         team_id: str,
         **kwargs,
     ) -> AsyncSlackResponse:
-        """Invalidate a single session for a user by session_id.
+        """Revoke a single session for a user. The user will be forced to login to Slack.
 
         https://docs.slack.dev/reference/methods/admin.users.session.invalidate
         """
@@ -1584,7 +2065,7 @@ class AsyncWebClient(AsyncBaseClient):
         user_id: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
-        """Lists all active user sessions for an organization.
+        """List active user sessions for an organization.
 
         https://docs.slack.dev/reference/methods/admin.users.session.list
         """
@@ -1767,9 +2248,20 @@ class AsyncWebClient(AsyncBaseClient):
 
     async def admin_inviteRequests_list(
         self,
+        *,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        team_id: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """List all pending workspace invite requests."""
+        kwargs.update(
+            {
+                "cursor": cursor,
+                "limit": limit,
+                "team_id": team_id,
+            }
+        )
         return await self.api_call("admin.inviteRequests.list", params=kwargs)
 
     async def admin_teams_admins_list(
@@ -1823,7 +2315,7 @@ class AsyncWebClient(AsyncBaseClient):
         limit: Optional[int] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
-        """List all teams on an Enterprise organization.
+        """List all teams in an Enterprise organization.
 
         https://docs.slack.dev/reference/methods/admin.teams.list
         """
@@ -1838,7 +2330,7 @@ class AsyncWebClient(AsyncBaseClient):
         limit: Optional[int] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
-        """List all of the admins on a given workspace.
+        """List all of the owners on a given workspace.
 
         https://docs.slack.dev/reference/methods/admin.teams.owners.list
         """
@@ -1879,7 +2371,7 @@ class AsyncWebClient(AsyncBaseClient):
         discoverability: str,
         **kwargs,
     ) -> AsyncSlackResponse:
-        """Sets the icon of a workspace.
+        """An API method that allows admins to set the discoverability of a given workspace.
 
         https://docs.slack.dev/reference/methods/admin.teams.settings.setDiscoverability
         """
@@ -1907,7 +2399,7 @@ class AsyncWebClient(AsyncBaseClient):
         name: str,
         **kwargs,
     ) -> AsyncSlackResponse:
-        """Sets the icon of a workspace.
+        """Set the name of a given workspace.
 
         https://docs.slack.dev/reference/methods/admin.teams.settings.setName
         """
@@ -1922,7 +2414,7 @@ class AsyncWebClient(AsyncBaseClient):
         team_id: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
-        """Add one or more default channels to an IDP group.
+        """Add up to one hundred default channels to an IDP group.
 
         https://docs.slack.dev/reference/methods/admin.usergroups.addChannels
         """
@@ -1952,6 +2444,78 @@ class AsyncWebClient(AsyncBaseClient):
             kwargs.update({"team_ids": team_ids})
         return await self.api_call("admin.usergroups.addTeams", params=kwargs)
 
+    async def admin_usergroups_addUsers(
+        self,
+        *,
+        id: str,
+        users: Union[str, Sequence[str]],
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Add members to an existing organizational usergroup.
+
+        This method is only available to Enterprise Grid organizations and to Enterprise+ workspaces with Admin API access.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.addUsers
+
+        Args:
+            id: ID of the usergroup to add users to
+            users: The encoded user IDs to add to the usergroup, provided as a JSON array or a comma-separated string.
+        """
+        kwargs.update({"id": id})
+        if isinstance(users, (list, tuple)):
+            kwargs.update({"users": ",".join(users)})
+        else:
+            kwargs.update({"users": users})
+        return await self.api_call("admin.usergroups.addUsers", params=kwargs)
+
+    async def admin_usergroups_create(
+        self,
+        *,
+        name: str,
+        handle: Optional[str] = None,
+        purpose: Optional[str] = None,
+        is_visible: Optional[bool] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Create a new organizational usergroup.
+
+        This method is only available to Enterprise Grid organizations and to Enterprise+ workspaces with Admin API access.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.create
+
+        Args:
+            name: Unique name for the usergroup
+            handle: Optional handle used to mention the usergroup in channel, must be unique
+            purpose: Optional purpose that describes what the usergroup is about
+            is_visible: Configure whether or not this usergroup should be visible in the client. On an Enterprise+
+              workspace usergroups are always visible, so `false` is rejected with `restricted_action`.
+        """
+        kwargs.update(
+            {
+                "name": name,
+                "handle": handle,
+                "purpose": purpose,
+                "is_visible": is_visible,
+            }
+        )
+        return await self.api_call("admin.usergroups.create", params=kwargs)
+
+    async def admin_usergroups_fetch(
+        self,
+        *,
+        id: str,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Fetch an organizational usergroup.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.fetch
+
+        Args:
+            id: ID of the usergroup to fetch
+        """
+        kwargs.update({"id": id})
+        return await self.api_call("admin.usergroups.fetch", params=kwargs)
+
     async def admin_usergroups_listChannels(
         self,
         *,
@@ -1960,7 +2524,7 @@ class AsyncWebClient(AsyncBaseClient):
         team_id: Optional[bool] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
-        """Add one or more default channels to an IDP group.
+        """List the channels linked to an org-level IDP group (user group).
 
         https://docs.slack.dev/reference/methods/admin.usergroups.listChannels
         """
@@ -1980,7 +2544,7 @@ class AsyncWebClient(AsyncBaseClient):
         channel_ids: Union[str, Sequence[str]],
         **kwargs,
     ) -> AsyncSlackResponse:
-        """Add one or more default channels to an IDP group.
+        """Remove one or more default channels from an org-level IDP group (user group).
 
         https://docs.slack.dev/reference/methods/admin.usergroups.removeChannels
         """
@@ -1990,6 +2554,109 @@ class AsyncWebClient(AsyncBaseClient):
         else:
             kwargs.update({"channel_ids": channel_ids})
         return await self.api_call("admin.usergroups.removeChannels", params=kwargs)
+
+    async def admin_usergroups_removeTeams(
+        self,
+        *,
+        usergroup_id: str,
+        team_ids: Union[str, Sequence[str]],
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Remove one or more default workspaces from an organization-wide IDP Group or Admin Group.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.removeTeams
+
+        Args:
+            usergroup_id: An encoded usergroup (IDP Group) ID.
+            team_ids: A comma separated list of encoded team (workspace) IDs. Each workspace _MUST_ belong to the
+              organization associated with the token.
+        """
+        kwargs.update({"usergroup_id": usergroup_id})
+        if isinstance(team_ids, (list, tuple)):
+            kwargs.update({"team_ids": ",".join(team_ids)})
+        else:
+            kwargs.update({"team_ids": team_ids})
+        return await self.api_call("admin.usergroups.removeTeams", params=kwargs)
+
+    async def admin_usergroups_removeUsers(
+        self,
+        *,
+        id: str,
+        users: Union[str, Sequence[str]],
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Remove members from an existing organizational usergroup.
+
+        This method is only available to Enterprise Grid organizations and to Enterprise+ workspaces with Admin API access.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.removeUsers
+
+        Args:
+            id: ID of the usergroup to remove users from
+            users: The encoded user IDs to remove from the usergroup, provided as a JSON array or a comma-separated
+              string.
+        """
+        kwargs.update({"id": id})
+        if isinstance(users, (list, tuple)):
+            kwargs.update({"users": ",".join(users)})
+        else:
+            kwargs.update({"users": users})
+        return await self.api_call("admin.usergroups.removeUsers", params=kwargs)
+
+    async def admin_usergroups_update(
+        self,
+        *,
+        id: str,
+        name: Optional[str] = None,
+        handle: Optional[str] = None,
+        description: Optional[str] = None,
+        is_visible: Optional[bool] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Update one or more properties of an existing organizational usergroup.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.update
+
+        Args:
+            id: ID of the usergroup to update
+            name: The name of the group.
+            handle: The handle used for mentioning the group in a channel, must be unique.
+            description: The usergroup's purpose or description.
+            is_visible: Configure whether or not this usergroup should be visible in the client. On an Enterprise+
+              workspace usergroups are always visible, so `false` is rejected with `restricted_action`.
+        """
+        kwargs.update(
+            {
+                "id": id,
+                "name": name,
+                "handle": handle,
+                "description": description,
+                "is_visible": is_visible,
+            }
+        )
+        return await self.api_call("admin.usergroups.update", params=kwargs)
+
+    async def admin_usergroups_uploadUsers(
+        self,
+        *,
+        id: str,
+        file: Optional[Union[str, bytes, IOBase]] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Add members to an existing organizational usergroup in bulk via CSV upload.
+
+        This method is only available to Enterprise Grid organizations and to Enterprise+ workspaces with Admin API access.
+
+        https://docs.slack.dev/reference/methods/admin.usergroups.uploadUsers
+
+        Args:
+            id: ID of the usergroup to upload users to
+            file: Csv of users to upload in format member id, email
+        """
+        kwargs.update({"id": id})
+        if file is not None:
+            return await self.api_call("admin.usergroups.uploadUsers", files={"file": file}, data=kwargs)
+        return await self.api_call("admin.usergroups.uploadUsers", params=kwargs)
 
     async def admin_users_assign(
         self,
@@ -2079,6 +2746,9 @@ class AsyncWebClient(AsyncBaseClient):
         is_active: Optional[bool] = None,
         cursor: Optional[str] = None,
         limit: Optional[int] = None,
+        include_admins: Optional[bool] = None,
+        include_owners: Optional[bool] = None,
+        only_guests: Optional[bool] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """List users on a workspace.
@@ -2092,6 +2762,9 @@ class AsyncWebClient(AsyncBaseClient):
                 "is_active": is_active,
                 "cursor": cursor,
                 "limit": limit,
+                "include_admins": include_admins,
+                "include_owners": include_owners,
+                "only_guests": only_guests,
             }
         )
         return await self.api_call("admin.users.list", params=kwargs)
@@ -2117,7 +2790,7 @@ class AsyncWebClient(AsyncBaseClient):
         user_id: str,
         **kwargs,
     ) -> AsyncSlackResponse:
-        """Set an existing guest, regular user, or owner to be an admin user.
+        """Set an existing regular user or owner to be a workspace or org admin.
 
         https://docs.slack.dev/reference/methods/admin.users.setAdmin
         """
@@ -2146,7 +2819,7 @@ class AsyncWebClient(AsyncBaseClient):
         user_id: str,
         **kwargs,
     ) -> AsyncSlackResponse:
-        """Set an existing guest, regular user, or admin user to be a workspace owner.
+        """Set an existing regular user or admin to be a workspace or org owner.
 
         https://docs.slack.dev/reference/methods/admin.users.setOwner
         """
@@ -2173,13 +2846,17 @@ class AsyncWebClient(AsyncBaseClient):
         app_id: Optional[str] = None,
         collaborator_ids: Optional[Union[str, Sequence[str]]] = None,
         cursor: Optional[str] = None,
+        is_sales_elevate: Optional[bool] = None,
         limit: Optional[int] = None,
         no_collaborators: Optional[bool] = None,
         num_trigger_ids: Optional[int] = None,
+        publish_status: Optional[str] = None,
         query: Optional[str] = None,
         sort: Optional[str] = None,
         sort_dir: Optional[str] = None,
         source: Optional[str] = None,
+        step_function_ids: Optional[Union[str, Sequence[str]]] = None,
+        trigger_type_id: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Search workflows within the team or enterprise.
@@ -2191,17 +2868,25 @@ class AsyncWebClient(AsyncBaseClient):
                 kwargs.update({"collaborator_ids": ",".join(collaborator_ids)})
             else:
                 kwargs.update({"collaborator_ids": collaborator_ids})
+        if step_function_ids is not None:
+            if isinstance(step_function_ids, (list, tuple)):
+                kwargs.update({"step_function_ids": ",".join(step_function_ids)})
+            else:
+                kwargs.update({"step_function_ids": step_function_ids})
         kwargs.update(
             {
                 "app_id": app_id,
                 "cursor": cursor,
+                "is_sales_elevate": is_sales_elevate,
                 "limit": limit,
                 "no_collaborators": no_collaborators,
                 "num_trigger_ids": num_trigger_ids,
+                "publish_status": publish_status,
                 "query": query,
                 "sort": sort,
                 "sort_dir": sort_dir,
                 "source": source,
+                "trigger_type_id": trigger_type_id,
             }
         )
         return await self.api_call("admin.workflows.search", params=kwargs)
@@ -2465,8 +3150,10 @@ class AsyncWebClient(AsyncBaseClient):
         type: Optional[str] = None,
         view_key: Optional[str] = None,
         content: Optional[str] = None,
+        file_id: Optional[str] = None,
         blocks: Optional[Sequence[Union[Dict, Block]]] = None,
         canvas_id: Optional[str] = None,
+        list_id: Optional[str] = None,
         access_level: Optional[str] = None,
         agent_content_hash: Optional[str] = None,
         pr_url: Optional[str] = None,
@@ -2486,8 +3173,10 @@ class AsyncWebClient(AsyncBaseClient):
                 "type": type,
                 "view_key": view_key,
                 "content": content,
+                "file_id": file_id,
                 "blocks": blocks,
                 "canvas_id": canvas_id,
+                "list_id": list_id,
                 "access_level": access_level,
                 "agent_content_hash": agent_content_hash,
                 "pr_url": pr_url,
@@ -2567,6 +3256,145 @@ class AsyncWebClient(AsyncBaseClient):
         kwargs.update({"error": error})
         return await self.api_call("api.test", params=kwargs)
 
+    async def apps_auth_external_delete(
+        self,
+        *,
+        app_id: Optional[str] = None,
+        provider_key: Optional[str] = None,
+        external_token_id: Optional[str] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Delete external auth tokens only on the Slack side.
+
+        https://docs.slack.dev/reference/methods/apps.auth.external.delete
+
+        Args:
+            app_id: The id of the app whose tokens you want to delete
+            provider_key: The provider key of the provider whose tokens you want to delete
+            external_token_id: The id of the token that you want to delete
+        """
+        kwargs.update(
+            {
+                "app_id": app_id,
+                "provider_key": provider_key,
+                "external_token_id": external_token_id,
+            }
+        )
+        return await self.api_call("apps.auth.external.delete", params=kwargs)
+
+    async def apps_auth_external_get(
+        self,
+        *,
+        external_token_id: str,
+        force_refresh: Optional[bool] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Get the access token for the provided token ID.
+
+        https://docs.slack.dev/reference/methods/apps.auth.external.get
+
+        Args:
+            external_token_id: The id of the token you want to get the token for
+            force_refresh: Always refresh existing token before returning even when the token has not expired
+        """
+        kwargs.update(
+            {
+                "external_token_id": external_token_id,
+                "force_refresh": force_refresh,
+            }
+        )
+        return await self.api_call("apps.auth.external.get", params=kwargs)
+
+    async def apps_collaborators_add(
+        self,
+        *,
+        app_id: str,
+        user_id: str,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Add a collaborator to a managed app.
+
+        https://docs.slack.dev/reference/methods/apps.collaborators.add
+
+        Args:
+            app_id: The ID of the app to add the collaborator to.
+            user_id: The ID of the user to add as a collaborator.
+        """
+        kwargs.update(
+            {
+                "app_id": app_id,
+                "user_id": user_id,
+            }
+        )
+        return await self.api_call("apps.collaborators.add", params=kwargs)
+
+    async def apps_collaborators_list(
+        self,
+        *,
+        app_id: str,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """List collaborators for a managed app.
+
+        https://docs.slack.dev/reference/methods/apps.collaborators.list
+
+        Args:
+            app_id: The ID of the app to list collaborators for.
+            limit: The maximum number of items to return. Must be between 1 - 1000 both inclusive.
+            cursor: Set `cursor` to `next_cursor` returned by the previous call to list items in the next page
+        """
+        kwargs.update(
+            {
+                "app_id": app_id,
+                "limit": limit,
+                "cursor": cursor,
+            }
+        )
+        return await self.api_call("apps.collaborators.list", params=kwargs)
+
+    async def apps_collaborators_remove(
+        self,
+        *,
+        app_id: str,
+        user_id: str,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Remove a collaborator from a managed app.
+
+        https://docs.slack.dev/reference/methods/apps.collaborators.remove
+
+        Args:
+            app_id: The ID of the app the user is a collaborator on.
+            user_id: The ID of the user to remove as a collaborator.
+        """
+        kwargs.update(
+            {
+                "app_id": app_id,
+                "user_id": user_id,
+            }
+        )
+        return await self.api_call("apps.collaborators.remove", params=kwargs)
+
+    async def apps_connectManager(
+        self,
+        *,
+        app_id: str,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Connect an existing app to the calling manager app so the manager app can configure it.
+
+        The calling user must be an owner of the app being connected.
+
+        https://docs.slack.dev/reference/methods/apps.connectManager
+
+        Args:
+            app_id: The ID of the app to connect to the calling manager app.
+        """
+        kwargs.update({"app_id": app_id})
+        return await self.api_call("apps.connectManager", params=kwargs)
+
     async def apps_connections_open(
         self,
         *,
@@ -2580,6 +3408,24 @@ class AsyncWebClient(AsyncBaseClient):
         """
         kwargs.update({"token": app_token})
         return await self.api_call("apps.connections.open", http_verb="POST", params=kwargs)
+
+    async def apps_disconnectManager(
+        self,
+        *,
+        app_id: str,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Disconnect the manager app from a managed app so it is no longer managed.
+
+        The managed app's developer regains full control.
+
+        https://docs.slack.dev/reference/methods/apps.disconnectManager
+
+        Args:
+            app_id: The ID of the managed app to disconnect from its manager.
+        """
+        kwargs.update({"app_id": app_id})
+        return await self.api_call("apps.disconnectManager", params=kwargs)
 
     async def apps_event_authorizations_list(
         self,
@@ -2620,6 +3466,123 @@ class AsyncWebClient(AsyncBaseClient):
         if file is not None:
             return await self.api_call("apps.icon.set", files={"file": file}, data=kwargs)
         return await self.api_call("apps.icon.set", params=kwargs)
+
+    async def apps_managed_permissions_set(
+        self,
+        *,
+        app_id: str,
+        permissions: str,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Set who can interact with a managed app.
+
+        https://docs.slack.dev/reference/methods/apps.managed.permissions.set
+
+        Args:
+            app_id: Encoded ID of the managed app to configure
+            permissions: Who can interact with the app. Use everyone to allow all members, or app_owner to restrict access
+                to the app's owner.
+        """
+        kwargs.update({"app_id": app_id, "permissions": permissions})
+        return await self.api_call("apps.managed.permissions.set", params=kwargs)
+
+    async def apps_managed_teamAccess_revoke(
+        self,
+        *,
+        app_id: str,
+        team_ids: Union[str, Sequence[str]],
+        exclude_future_workspaces: Optional[bool] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Revoke a managed app's access to workspaces in an org.
+
+        The app stays installed on the org, and only the workspace grants named in `team_ids` are removed.
+
+        https://docs.slack.dev/reference/methods/apps.managed.teamAccess.revoke
+
+        Args:
+            app_id: Encoded ID of the managed app to revoke workspace access from. Must be an app the calling manager app
+                manages.
+            team_ids: The workspaces to revoke the app's access on. Workspace IDs only: an enterprise ID is rejected, so this
+                method can never revoke the app across the whole org, and it never clears the org-wide install or the setting
+                that grants workspaces created later. A workspace the app has no grant on is accepted and ignored, so the
+                same request can safely be sent again.
+            exclude_future_workspaces: Set to `true` to also stop the app being granted automatically on workspaces created
+                later. An org-wide `apps.managedInstall` marks the app for that, and revoking workspaces does not undo it, so
+                an app revoked everywhere otherwise comes back on the next workspace the org creates. Applied before any
+                grant is removed, so a failed request leaves the app's current grants untouched and is safe to retry.
+        """
+        kwargs.update({"app_id": app_id, "exclude_future_workspaces": exclude_future_workspaces})
+        if isinstance(team_ids, (list, tuple)):
+            kwargs.update({"team_ids": ",".join(team_ids)})
+        else:
+            kwargs.update({"team_ids": team_ids})
+        return await self.api_call("apps.managed.teamAccess.revoke", params=kwargs)
+
+    async def apps_managedInstall(
+        self,
+        *,
+        app_id: str,
+        team_id: Optional[str] = None,
+        team_ids: Optional[Union[str, Sequence[str]]] = None,
+        exclude_future_workspaces: Optional[bool] = None,
+        bot_scopes: Optional[Union[str, Sequence[str]]] = None,
+        user_scopes: Optional[Union[str, Sequence[str]]] = None,
+        request_approval: Optional[bool] = None,
+        approval_request_reason: Optional[str] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Install a managed app on behalf of a manager app.
+
+        https://docs.slack.dev/reference/methods/apps.managedInstall
+
+        Args:
+            team_id: When called with an org token, one can specify a single workspace within that org to create a grant on,
+                or provide the enterprise ID to grant to all workspaces. Mutually exclusive with `team_ids`. This field will
+                be ignored if the API call is sent using a workspace-level token.
+            team_ids: When called with an org token, the workspaces within that org to create grants on. Workspace IDs only:
+                unlike `team_id`, an enterprise ID is rejected, so this argument can never fan the install out to the whole
+                org and never marks the app for future workspaces. Mutually exclusive with `team_id`. Ignored if the API call
+                is sent using a workspace-level token.
+            exclude_future_workspaces: Only applies when the install grants the app to every workspace in the org (an org
+                token with no `team_id`, or the enterprise ID passed as `team_id`). By default such an install also marks the
+                app to be granted automatically on workspaces created later. Set to `true` to grant only the workspaces that
+                exist now, leaving later ones to a subsequent `apps.managedInstall` call. Ignored when `team_id` names a
+                single workspace or when `team_ids` is used, neither of which grants future workspaces.
+            bot_scopes: List of bot scopes to request for the managed app. Must be a subset of the app's configured bot
+                scopes. Defaults to all configured bot scopes if omitted.
+            user_scopes: List of user scopes to request for the managed app, for a user token issued to the calling user.
+                Must be a subset of the app's configured user scopes. Defaults to all configured user scopes if omitted. Only
+                for manager apps enabled for user scopes, and only with a user token: rejected with
+                `user_scopes_not_allowed_for_bot_token` on a bot token.
+            request_approval: Set to `true` to file an admin approval request for the calling user when the install would
+                return `app_approval_request_eligible`; returns `app_approval_request_pending` with `request_id` instead.
+                Scope and app errors are checked first. User tokens only.
+            approval_request_reason: Reason shown to admins on the request filed by `request_approval`. Plain text: `<` and
+                `>` are rejected. Defaults to one naming the manager app and the user.
+        """
+        kwargs.update(
+            {
+                "app_id": app_id,
+                "team_id": team_id,
+                "exclude_future_workspaces": exclude_future_workspaces,
+                "request_approval": request_approval,
+                "approval_request_reason": approval_request_reason,
+            }
+        )
+        if isinstance(team_ids, (list, tuple)):
+            kwargs.update({"team_ids": ",".join(team_ids)})
+        else:
+            kwargs.update({"team_ids": team_ids})
+        if isinstance(bot_scopes, (list, tuple)):
+            kwargs.update({"bot_scopes": ",".join(bot_scopes)})
+        else:
+            kwargs.update({"bot_scopes": bot_scopes})
+        if isinstance(user_scopes, (list, tuple)):
+            kwargs.update({"user_scopes": ",".join(user_scopes)})
+        else:
+            kwargs.update({"user_scopes": user_scopes})
+        return await self.api_call("apps.managedInstall", params=kwargs)
 
     async def apps_uninstall(
         self,
@@ -2779,6 +3742,78 @@ class AsyncWebClient(AsyncBaseClient):
         """
         kwargs.update({"refresh_token": refresh_token})
         return await self.api_call("tooling.tokens.rotate", params=kwargs)
+
+    async def assistant_search_context(
+        self,
+        *,
+        query: str,
+        action_token: Optional[str] = None,
+        channel_types: Optional[Union[str, Sequence[str]]] = None,
+        content_types: Optional[Union[str, Sequence[str]]] = None,
+        include_bots: Optional[bool] = None,
+        include_deleted_users: Optional[bool] = None,
+        before: Optional[int] = None,
+        after: Optional[int] = None,
+        include_context_messages: Optional[bool] = None,
+        context_channel_id: Optional[str] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        sort: Optional[str] = None,
+        sort_dir: Optional[str] = None,
+        include_message_blocks: Optional[bool] = None,
+        highlight: Optional[bool] = None,
+        term_clauses: Optional[Sequence[str]] = None,
+        modifiers: Optional[str] = None,
+        include_archived_channels: Optional[bool] = None,
+        disable_semantic_search: Optional[bool] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Searches messages, files, channels and users across your Slack organization.
+
+        https://docs.slack.dev/reference/methods/assistant.search.context
+        """
+        kwargs.update(
+            {
+                "query": query,
+                "action_token": action_token,
+                "include_bots": include_bots,
+                "include_deleted_users": include_deleted_users,
+                "before": before,
+                "after": after,
+                "include_context_messages": include_context_messages,
+                "context_channel_id": context_channel_id,
+                "cursor": cursor,
+                "limit": limit,
+                "sort": sort,
+                "sort_dir": sort_dir,
+                "include_message_blocks": include_message_blocks,
+                "highlight": highlight,
+                "modifiers": modifiers,
+                "include_archived_channels": include_archived_channels,
+                "disable_semantic_search": disable_semantic_search,
+            }
+        )
+        if isinstance(channel_types, (list, tuple)):
+            kwargs.update({"channel_types": ",".join(channel_types)})
+        else:
+            kwargs.update({"channel_types": channel_types})
+        if isinstance(content_types, (list, tuple)):
+            kwargs.update({"content_types": ",".join(content_types)})
+        else:
+            kwargs.update({"content_types": content_types})
+        if term_clauses is not None:
+            kwargs.update({"term_clauses": json.dumps(term_clauses)})
+        return await self.api_call("assistant.search.context", params=kwargs)
+
+    async def assistant_search_info(
+        self,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Returns search capabilities on a given team.
+
+        https://docs.slack.dev/reference/methods/assistant.search.info
+        """
+        return await self.api_call("assistant.search.info", params=kwargs)
 
     async def assistant_threads_setStatus(
         self,
@@ -2967,13 +4002,14 @@ class AsyncWebClient(AsyncBaseClient):
         self,
         *,
         channel_id: str,
+        include_folders: Optional[bool] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """List bookmark for the channel.
 
         https://docs.slack.dev/reference/methods/bookmarks.list
         """
-        kwargs.update({"channel_id": channel_id})
+        kwargs.update({"channel_id": channel_id, "include_folders": include_folders})
         return await self.api_call("bookmarks.list", http_verb="POST", params=kwargs)
 
     async def bookmarks_remove(
@@ -3525,6 +4561,7 @@ class AsyncWebClient(AsyncBaseClient):
         username: Optional[str] = None,
         parse: Optional[str] = None,
         markdown_text: Optional[str] = None,
+        metadata: Optional[Union[Dict, Metadata, EventAndEntityMetadata]] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Sends an ephemeral message to a user in a channel.
@@ -3546,6 +4583,7 @@ class AsyncWebClient(AsyncBaseClient):
                 "username": username,
                 "parse": parse,
                 "markdown_text": markdown_text,
+                "metadata": metadata,
             }
         )
         _parse_web_class_objects(kwargs)
@@ -3575,6 +4613,8 @@ class AsyncWebClient(AsyncBaseClient):
         parse: Optional[str] = None,  # none, full
         metadata: Optional[Union[Dict, Metadata, EventAndEntityMetadata]] = None,
         markdown_text: Optional[str] = None,
+        current_draft_last_updated_ts: Optional[str] = None,
+        unfurl_app_links: Optional[bool] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Sends a message to a channel.
@@ -3601,6 +4641,8 @@ class AsyncWebClient(AsyncBaseClient):
                 "parse": parse,
                 "metadata": metadata,
                 "markdown_text": markdown_text,
+                "current_draft_last_updated_ts": current_draft_last_updated_ts,
+                "unfurl_app_links": unfurl_app_links,
             }
         )
         _parse_web_class_objects(kwargs)
@@ -3880,6 +4922,7 @@ class AsyncWebClient(AsyncBaseClient):
         reply_broadcast: Optional[bool] = None,
         metadata: Optional[Union[Dict, Metadata]] = None,
         markdown_text: Optional[str] = None,
+        unfurled_attachments: Optional[Union[str, Sequence[Dict]]] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Updates a message in a channel.
@@ -3899,6 +4942,7 @@ class AsyncWebClient(AsyncBaseClient):
                 "reply_broadcast": reply_broadcast,
                 "metadata": metadata,
                 "markdown_text": markdown_text,
+                "unfurled_attachments": unfurled_attachments,
             }
         )
         if isinstance(file_ids, (list, tuple)):
@@ -4105,6 +5149,7 @@ class AsyncWebClient(AsyncBaseClient):
         channel: str,
         emails: Optional[Union[str, Sequence[str]]] = None,
         user_ids: Optional[Union[str, Sequence[str]]] = None,
+        external_limited: Optional[bool] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Sends an invitation to a Slack Connect channel.
@@ -4113,7 +5158,7 @@ class AsyncWebClient(AsyncBaseClient):
         """
         if emails is None and user_ids is None:
             raise e.SlackRequestError("Either emails or user ids must be provided.")
-        kwargs.update({"channel": channel})
+        kwargs.update({"channel": channel, "external_limited": external_limited})
         if isinstance(emails, (list, tuple)):
             kwargs.update({"emails": ",".join(emails)})
         else:
@@ -4242,6 +5287,7 @@ class AsyncWebClient(AsyncBaseClient):
         channel: Optional[str] = None,
         return_im: Optional[bool] = None,
         users: Optional[Union[str, Sequence[str]]] = None,
+        prevent_creation: Optional[bool] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Opens or resumes a direct message or multi-person direct message.
@@ -4250,7 +5296,7 @@ class AsyncWebClient(AsyncBaseClient):
         """
         if channel is None and users is None:
             raise e.SlackRequestError("Either channel or users must be provided.")
-        kwargs.update({"channel": channel, "return_im": return_im})
+        kwargs.update({"channel": channel, "return_im": return_im, "prevent_creation": prevent_creation})
         if isinstance(users, (list, tuple)):
             kwargs.update({"users": ",".join(users)})
         else:
@@ -4419,6 +5465,7 @@ class AsyncWebClient(AsyncBaseClient):
         *,
         channel_id: str,
         document_content: Dict[str, str],
+        title: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Create a Channel Canvas for a channel.
@@ -4426,6 +5473,8 @@ class AsyncWebClient(AsyncBaseClient):
         https://docs.slack.dev/reference/methods/conversations.canvases.create
         """
         kwargs.update({"channel_id": channel_id, "document_content": document_content})
+        if title is not None:
+            kwargs.update({"title": title})
         return await self.api_call("conversations.canvases.create", json=kwargs)
 
     async def dialog_open(
@@ -4519,6 +5568,75 @@ class AsyncWebClient(AsyncBaseClient):
         """
         kwargs.update({"include_categories": include_categories})
         return await self.api_call("emoji.list", http_verb="GET", params=kwargs)
+
+    async def entity_acknowledgeCommentAction(
+        self,
+        *,
+        trigger_id: str,
+        comment: Optional[Dict[str, Any]] = None,
+        error: Optional[str] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Acknowledge a comment post, edit, or delete on a Work Object.
+
+        Apps call this method to confirm they have processed a comment action.
+        https://docs.slack.dev/reference/methods/entity.acknowledgeCommentAction
+
+        Args:
+            trigger_id: A reference to the original user action that initiated the comment mutation
+            comment: The full comment data. Required for edit and post actions.
+            error: Error message if the action failed in the app. When present, signals that the mutation could not be
+                completed.
+        """
+        kwargs.update({"trigger_id": trigger_id})
+        if comment is not None:
+            kwargs.update({"comment": comment})
+        if error is not None:
+            kwargs.update({"error": error})
+        return await self.api_call("entity.acknowledgeCommentAction", json=kwargs)
+
+    async def entity_presentComments(
+        self,
+        *,
+        comments: Sequence[Dict[str, Any]],
+        trigger_id: str,
+        cursor: Optional[str] = None,
+        can_post_comment: Optional[bool] = None,
+        delete_action_id: Optional[str] = None,
+        user_auth_required: Optional[bool] = None,
+        user_auth_url: Optional[str] = None,
+        error: Optional[Dict[str, Any]] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Provide comments for Work Objects.
+
+        Apps call this method to send per-user flexpane comment data to the client.
+        https://docs.slack.dev/reference/methods/entity.presentComments
+
+        Args:
+            comments: Array of comments to present to the user.
+            trigger_id: A reference to the original user action that initiated the request
+            cursor: App supplied cursor used for pagination, will be sent in the next request for comments
+            can_post_comment: Indicates whether the user has permissions to post comments
+            delete_action_id: The block action id that will be sent when a delete request is initiated for a comment.
+            user_auth_required: Set to true (or 1) to indicate that the user must authenticate to see the comments data.
+            user_auth_url: A custom URL to which users are directed for authentication if required.
+            error: An object describing an error to show the user in place of the comments.
+        """
+        kwargs.update({"comments": comments, "trigger_id": trigger_id})
+        if cursor is not None:
+            kwargs.update({"cursor": cursor})
+        if can_post_comment is not None:
+            kwargs.update({"can_post_comment": can_post_comment})
+        if delete_action_id is not None:
+            kwargs.update({"delete_action_id": delete_action_id})
+        if user_auth_required is not None:
+            kwargs.update({"user_auth_required": user_auth_required})
+        if user_auth_url is not None:
+            kwargs.update({"user_auth_url": user_auth_url})
+        if error is not None:
+            kwargs.update({"error": error})
+        return await self.api_call("entity.presentComments", json=kwargs)
 
     async def entity_presentDetails(
         self,
@@ -4874,7 +5992,7 @@ class AsyncWebClient(AsyncBaseClient):
         # To upload multiple files at a time
         file_uploads: Optional[List[Dict[str, Any]]] = None,
         channel: Optional[str] = None,
-        channels: Optional[List[str]] = None,
+        channels: Optional[Union[str, Sequence[str]]] = None,
         initial_comment: Optional[str] = None,
         thread_ts: Optional[str] = None,
         request_file_info: bool = True,  # since v3.23, this flag is no longer necessary
@@ -4992,9 +6110,13 @@ class AsyncWebClient(AsyncBaseClient):
         *,
         files: List[Dict[str, Optional[str]]],
         channel_id: Optional[str] = None,
-        channels: Optional[List[str]] = None,
+        channels: Optional[Union[str, Sequence[str]]] = None,
         initial_comment: Optional[str] = None,
         thread_ts: Optional[str] = None,
+        blocks: Optional[Union[str, Sequence[Union[Dict, Block]]]] = None,
+        icon_emoji: Optional[str] = None,
+        icon_url: Optional[str] = None,
+        username: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Finishes an upload started with files.getUploadURLExternal.
@@ -5008,10 +6130,18 @@ class AsyncWebClient(AsyncBaseClient):
                 "channel_id": channel_id,
                 "initial_comment": initial_comment,
                 "thread_ts": thread_ts,
+                "icon_emoji": icon_emoji,
+                "icon_url": icon_url,
+                "username": username,
             }
         )
         if channels:
-            kwargs["channels"] = ",".join(channels)
+            kwargs["channels"] = channels if isinstance(channels, str) else ",".join(channels)
+        if blocks is not None:
+            if isinstance(blocks, str):
+                kwargs.update({"blocks": blocks})
+            else:
+                kwargs.update({"blocks": json.dumps([b.to_dict() if isinstance(b, Block) else b for b in blocks])})
         return await self.api_call("files.completeUploadExternal", params=kwargs)
 
     async def functions_completeSuccess(
@@ -5041,6 +6171,201 @@ class AsyncWebClient(AsyncBaseClient):
         """
         kwargs.update({"function_execution_id": function_execution_id, "error": error})
         return await self.api_call("functions.completeError", params=kwargs)
+
+    async def functions_distributions_permissions_add(
+        self,
+        *,
+        function_id: Optional[str] = None,
+        function_callback_id: Optional[str] = None,
+        function_app_id: Optional[str] = None,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Grant users access to a custom slack function if its permission_type is set to named_entities.
+
+        https://docs.slack.dev/reference/methods/functions.distributions.permissions.add
+
+        Args:
+            function_id: The encoded ID of the function
+            function_callback_id: The callback ID defined in the function's definition file
+            function_app_id: The encoded ID of the app
+            user_ids: List of encoded user IDs
+        """
+        kwargs.update(
+            {
+                "function_id": function_id,
+                "function_callback_id": function_callback_id,
+                "function_app_id": function_app_id,
+            }
+        )
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        return await self.api_call("functions.distributions.permissions.add", params=kwargs)
+
+    async def functions_distributions_permissions_list(
+        self,
+        *,
+        function_id: Optional[str] = None,
+        function_callback_id: Optional[str] = None,
+        function_app_id: Optional[str] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """List the access type of a custom slack function and include the users, team or org ids with access if its permission_type is set to named_entities.
+
+        https://docs.slack.dev/reference/methods/functions.distributions.permissions.list
+
+        Args:
+            function_id: The encoded ID of the function
+            function_callback_id: The callback ID defined in the function's definition file
+            function_app_id: The encoded ID of the app
+        """  # noqa: E501
+        kwargs.update(
+            {
+                "function_id": function_id,
+                "function_callback_id": function_callback_id,
+                "function_app_id": function_app_id,
+            }
+        )
+        return await self.api_call("functions.distributions.permissions.list", params=kwargs)
+
+    async def functions_distributions_permissions_remove(
+        self,
+        *,
+        function_id: Optional[str] = None,
+        function_callback_id: Optional[str] = None,
+        function_app_id: Optional[str] = None,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Revoke user access to a custom slack function if permission_type set to named_entities.
+
+        https://docs.slack.dev/reference/methods/functions.distributions.permissions.remove
+
+        Args:
+            function_id: The encoded ID of the function
+            function_callback_id: The callback ID defined in the function's definition file
+            function_app_id: The encoded ID of the app.
+            user_ids: List of encoded user IDs
+        """
+        kwargs.update(
+            {
+                "function_id": function_id,
+                "function_callback_id": function_callback_id,
+                "function_app_id": function_app_id,
+            }
+        )
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        return await self.api_call("functions.distributions.permissions.remove", params=kwargs)
+
+    async def functions_distributions_permissions_set(
+        self,
+        *,
+        permission_type: str,
+        function_id: Optional[str] = None,
+        function_callback_id: Optional[str] = None,
+        function_app_id: Optional[str] = None,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        team_ids: Optional[Union[str, Sequence[str]]] = None,
+        org_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Set the access type of a custom slack function and define the users, team or org ids to be granted access if permission_type is set to named_entities.
+
+        https://docs.slack.dev/reference/methods/functions.distributions.permissions.set
+
+        Args:
+            permission_type: The type of permission that defines how the function can be distributed
+            function_id: The encoded ID of the function
+            function_callback_id: The callback ID defined in the function's definition file
+            function_app_id: The encoded ID of the app
+            user_ids: List of encoded user IDs
+            team_ids: List of team IDs to allow for named_entities permission
+            org_ids: List of org IDs to allow for named_entities permission
+        """  # noqa: E501
+        kwargs.update(
+            {
+                "permission_type": permission_type,
+                "function_id": function_id,
+                "function_callback_id": function_callback_id,
+                "function_app_id": function_app_id,
+            }
+        )
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        if isinstance(team_ids, (list, tuple)):
+            kwargs.update({"team_ids": ",".join(team_ids)})
+        else:
+            kwargs.update({"team_ids": team_ids})
+        if isinstance(org_ids, (list, tuple)):
+            kwargs.update({"org_ids": ",".join(org_ids)})
+        else:
+            kwargs.update({"org_ids": org_ids})
+        return await self.api_call("functions.distributions.permissions.set", params=kwargs)
+
+    async def functions_workflows_steps_list(
+        self,
+        *,
+        function_id: str,
+        workflow_id: Optional[str] = None,
+        workflow: Optional[str] = None,
+        workflow_app_id: Optional[str] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """List the steps of a specific function of a workflow's versions.
+
+        https://docs.slack.dev/reference/methods/functions.workflows.steps.list
+
+        Args:
+            function_id: The ID of the function to query
+            workflow_id: The workflow ID, starts with Wf*
+            workflow: The workflow encoded ID or workflow reference
+            workflow_app_id: The app tied to the workflow reference.
+        """
+        kwargs.update(
+            {
+                "function_id": function_id,
+                "workflow_id": workflow_id,
+                "workflow": workflow,
+                "workflow_app_id": workflow_app_id,
+            }
+        )
+        return await self.api_call("functions.workflows.steps.list", params=kwargs)
+
+    async def functions_workflows_steps_responses_export(
+        self,
+        *,
+        step_id: str,
+        workflow_id: Optional[str] = None,
+        workflow: Optional[str] = None,
+        workflow_app_id: Optional[str] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Download form responses of a workflow.
+
+        https://docs.slack.dev/reference/methods/functions.workflows.steps.responses.export
+
+        Args:
+            step_id: The ID of the OpenForm step to export.
+            workflow_id: The workflow ID, starts with Wf*
+            workflow: The workflow encoded ID or workflow reference
+            workflow_app_id: The app tied to the workflow reference.
+        """
+        kwargs.update(
+            {
+                "step_id": step_id,
+                "workflow_id": workflow_id,
+                "workflow": workflow,
+                "workflow_app_id": workflow_app_id,
+            }
+        )
+        return await self.api_call("functions.workflows.steps.responses.export", params=kwargs)
 
     # --------------------------
     # Deprecated: groups.*
@@ -5388,29 +6713,48 @@ class AsyncWebClient(AsyncBaseClient):
         self,
         *,
         client_id: str,
-        client_secret: str,
+        client_secret: Optional[str] = None,
         # This field is required when processing the OAuth redirect URL requests
         # while it's absent for token rotation
         code: Optional[str] = None,
+        code_verifier: Optional[str] = None,
         redirect_uri: Optional[str] = None,
         # This field is required for token rotation
         grant_type: Optional[str] = None,
         # This field is required for token rotation
         refresh_token: Optional[str] = None,
+        assertion: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Exchanges a temporary OAuth verifier code for an access token.
 
         https://docs.slack.dev/reference/methods/oauth.v2.access
+
+        Args:
+            client_id: Issued when you created your application.
+            client_secret: Issued when you created your application.
+            code: The `code` param returned via the OAuth callback.
+            code_verifier: The code_verifier param used to generate the code_challenge originally. Used for PKCE.
+            redirect_uri: This must match the originally submitted URI (if one was sent).
+            grant_type: The `grant_type` param as described in the OAuth spec.
+            refresh_token: The `refresh_token` param as described in the OAuth spec.
+            assertion: Identity assertion JWT authorization grant
         """
         if redirect_uri is not None:
             kwargs.update({"redirect_uri": redirect_uri})
         if code is not None:
             kwargs.update({"code": code})
+        if code_verifier is not None:
+            kwargs.update({"code_verifier": code_verifier})
         if grant_type is not None:
             kwargs.update({"grant_type": grant_type})
         if refresh_token is not None:
             kwargs.update({"refresh_token": refresh_token})
+        if assertion is not None:
+            kwargs.update({"assertion": assertion})
+        if client_secret is None:
+            kwargs.update({"client_id": client_id})
+            return await self.api_call("oauth.v2.access", data=kwargs)
         return await self.api_call(
             "oauth.v2.access",
             data=kwargs,
@@ -5439,6 +6783,53 @@ class AsyncWebClient(AsyncBaseClient):
             auth={"client_id": client_id, "client_secret": client_secret},
         )
 
+    async def oauth_v2_beginShortTokenRotation(
+        self,
+        *,
+        client_id: str,
+        client_secret: str,
+        token: str,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Call this to rotate the secret on an old API token with a short secret.
+
+        Must be paired with a call to oauth.v2.completeShortTokenRotation to confirm the change.
+
+        https://docs.slack.dev/reference/methods/oauth.v2.beginShortTokenRotation
+
+        Args:
+            client_id: Issued when you created your application. Must be the app the token being rotated was issued to.
+            client_secret: Issued when you created your application.
+            token: The xoxp token being rotated.
+        """
+        kwargs.update({"client_id": client_id, "client_secret": client_secret})
+        return await self.api_call("oauth.v2.beginShortTokenRotation", params={"token": token}, data=kwargs)
+
+    async def oauth_v2_completeShortTokenRotation(
+        self,
+        *,
+        client_id: str,
+        client_secret: str,
+        token: str,
+        new_token: str,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Call this to finish rotating the secret on an old API token with a short secret.
+
+        Must be paired with a call to oauth.v2.beginShortTokenRotation to start the process.
+
+        https://docs.slack.dev/reference/methods/oauth.v2.completeShortTokenRotation
+
+        Args:
+            client_id: Issued when you created your application. Must be the app the token being rotated was issued to.
+            client_secret: Issued when you created your application.
+            token: The original short xoxp token being rotated (the one passed to oauth.v2.beginShortTokenRotation).
+              Authenticates the request.
+            new_token: The new xoxp token returned by oauth.v2.beginShortTokenRotation.
+        """
+        kwargs.update({"client_id": client_id, "client_secret": client_secret, "new_token": new_token})
+        return await self.api_call("oauth.v2.completeShortTokenRotation", params={"token": token}, data=kwargs)
+
     async def oauth_v2_exchange(
         self,
         *,
@@ -5451,8 +6842,54 @@ class AsyncWebClient(AsyncBaseClient):
 
         https://docs.slack.dev/reference/methods/oauth.v2.exchange
         """
-        kwargs.update({"client_id": client_id, "client_secret": client_secret, "token": token})
-        return await self.api_call("oauth.v2.exchange", params=kwargs)
+        kwargs.update({"client_id": client_id, "client_secret": client_secret})
+        return await self.api_call("oauth.v2.exchange", params={"token": token}, data=kwargs)
+
+    async def oauth_v2_user_access(
+        self,
+        *,
+        client_id: str,
+        client_secret: Optional[str] = None,
+        code: Optional[str] = None,
+        code_verifier: Optional[str] = None,
+        redirect_uri: Optional[str] = None,
+        grant_type: Optional[str] = None,
+        refresh_token: Optional[str] = None,
+        assertion: Optional[str] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Exchanges a temporary OAuth verifier code for a user access token.
+
+        https://docs.slack.dev/reference/methods/oauth.v2.user.access
+
+        Args:
+            client_id: Issued when you created your application.
+            client_secret: Issued when you created your application.
+            code: The `code` param returned via the OAuth callback.
+            code_verifier: The code_verifier param used to generate the code_challenge originally. Used for PKCE.
+            redirect_uri: This must match the originally submitted URI (if one was sent).
+            grant_type: The `grant_type` param as described in the OAuth spec.
+            refresh_token: The `refresh_token` param as described in the OAuth spec.
+            assertion: Identity assertion JWT authorization grant.
+        """
+        kwargs.update(
+            {
+                "code": code,
+                "code_verifier": code_verifier,
+                "redirect_uri": redirect_uri,
+                "grant_type": grant_type,
+                "refresh_token": refresh_token,
+                "assertion": assertion,
+            }
+        )
+        if client_secret is None:
+            kwargs.update({"client_id": client_id})
+            return await self.api_call("oauth.v2.user.access", data=kwargs)
+        return await self.api_call(
+            "oauth.v2.user.access",
+            data=kwargs,
+            auth={"client_id": client_id, "client_secret": client_secret},
+        )
 
     async def openid_connect_token(
         self,
@@ -5462,6 +6899,7 @@ class AsyncWebClient(AsyncBaseClient):
         redirect_uri: Optional[str] = None,
         grant_type: Optional[str] = None,
         refresh_token: Optional[str] = None,
+        code_verifier: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Exchanges a temporary OAuth verifier code for an access token for Sign in with Slack.
@@ -5476,6 +6914,8 @@ class AsyncWebClient(AsyncBaseClient):
             kwargs.update({"grant_type": grant_type})
         if refresh_token is not None:
             kwargs.update({"refresh_token": refresh_token})
+        if code_verifier is not None:
+            kwargs.update({"code_verifier": code_verifier})
         return await self.api_call(
             "openid.connect.token",
             data=kwargs,
@@ -5839,6 +7279,36 @@ class AsyncWebClient(AsyncBaseClient):
         )
         return await self.api_call("search.messages", http_verb="GET", params=kwargs)
 
+    async def slackbot_feedback_list(
+        self,
+        *,
+        since: int,
+        until: int,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """List the feedback people gave Slackbot in this org, newest first. Only the last 30 days are kept.
+
+        https://docs.slack.dev/reference/methods/slackbot.feedback.list
+
+        Args:
+            since: Start of the window in unix seconds, included. Must be within the last 30 days on the first page. Later
+              pages with a `cursor` keep the same `since`.
+            until: End of the window in unix seconds, included.
+            limit: Maximum number of feedback items to return. Must be between 1 and 200 both inclusive.
+            cursor: Set `cursor` to `next_cursor` returned by the previous call to get the next page.
+        """
+        kwargs.update(
+            {
+                "since": since,
+                "until": until,
+                "limit": limit,
+                "cursor": cursor,
+            }
+        )
+        return await self.api_call("slackbot.feedback.list", params=kwargs)
+
     async def slackbot_skills_create(
         self,
         *,
@@ -5849,6 +7319,7 @@ class AsyncWebClient(AsyncBaseClient):
         category: Optional[str] = None,
         example_prompt: Optional[str] = None,
         mcp_servers: Optional[Union[str, Sequence[Dict[str, Any]]]] = None,
+        custom_category_id: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Creates a skill from markdown instructions, or turns an existing canvas the caller owns into a skill.
@@ -5864,6 +7335,8 @@ class AsyncWebClient(AsyncBaseClient):
             example_prompt: Max 200 characters. May contain `{skill}`, which becomes the skill mention.
             mcp_servers: Apps the skill needs, capped at the caller's MCP server limit. Declaring an app doesn't grant
               access to it.
+            custom_category_id: An existing custom category ID from the caller's organization. Requires custom
+              categories to be enabled for the caller. Cannot be combined with `category`.
         """
         kwargs.update(
             {
@@ -5873,6 +7346,7 @@ class AsyncWebClient(AsyncBaseClient):
                 "description": description,
                 "category": category,
                 "example_prompt": example_prompt,
+                "custom_category_id": custom_category_id,
             }
         )
         if isinstance(mcp_servers, (list, tuple)):
@@ -5917,6 +7391,7 @@ class AsyncWebClient(AsyncBaseClient):
         self,
         *,
         skill_id: str,
+        app_id: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Turns a skill on in the caller's personal library.
@@ -5925,14 +7400,18 @@ class AsyncWebClient(AsyncBaseClient):
 
         Args:
             skill_id: Skill to turn on for the caller.
+            app_id: Encoded ID of an agent app. Turns the skill on for that agent only, leaving the caller's own library
+              unchanged. A token issued to an app can only pass that app's own ID. Seamless user tokens can't pass
+              `app_id`.
         """
-        kwargs.update({"skill_id": skill_id})
+        kwargs.update({"skill_id": skill_id, "app_id": app_id})
         return await self.api_call("slackbot.skills.library.add", params=kwargs)
 
     async def slackbot_skills_library_remove(
         self,
         *,
         skill_id: str,
+        app_id: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Turns a skill off in the caller's personal library.
@@ -5941,8 +7420,11 @@ class AsyncWebClient(AsyncBaseClient):
 
         Args:
             skill_id: Skill to turn off for the caller.
+            app_id: Encoded ID of an agent app. Turns the skill off for that agent only, leaving the caller's own
+              library unchanged. A token issued to an app can only pass that app's own ID. Seamless user tokens can't
+              pass `app_id`.
         """
-        kwargs.update({"skill_id": skill_id})
+        kwargs.update({"skill_id": skill_id, "app_id": app_id})
         return await self.api_call("slackbot.skills.library.remove", params=kwargs)
 
     async def slackbot_skills_list(
@@ -5952,6 +7434,8 @@ class AsyncWebClient(AsyncBaseClient):
         category: Optional[str] = None,
         cursor: Optional[str] = None,
         limit: Optional[int] = None,
+        app_id: Optional[str] = None,
+        custom_category_id: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Lists Slackbot skills from the caller's point of view. Instructions are not included.
@@ -5961,10 +7445,15 @@ class AsyncWebClient(AsyncBaseClient):
         Args:
             filter: `library`: skills enabled for the caller, including auto-enabled skills and skills from skill sets.
               `owned`: skills the caller created. `catalog`: the organization's official skills.
-            category: Only return skills in this category.
+            category: Only return skills in this built-in category. Cannot be combined with `custom_category_id`.
             cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor` attribute
               returned by a previous request's `response_metadata`. Must be used with the same `filter` and `category`.
             limit: The maximum number of skills to return. Fewer may be returned even when more remain.
+            app_id: Encoded ID of an agent app. Returns only the skills the caller turned on for that agent, instead of
+              the caller's own library. `filter` must be `library` (the default). A token issued to an app can only pass
+              that app's own ID. Seamless user tokens can't pass `app_id`.
+            custom_category_id: Only return skills in this custom category from the caller's organization. Requires
+              custom categories to be enabled for the caller. Cannot be combined with `category`.
         """
         kwargs.update(
             {
@@ -5972,6 +7461,8 @@ class AsyncWebClient(AsyncBaseClient):
                 "category": category,
                 "cursor": cursor,
                 "limit": limit,
+                "app_id": app_id,
+                "custom_category_id": custom_category_id,
             }
         )
         return await self.api_call("slackbot.skills.list", params=kwargs)
@@ -5986,6 +7477,7 @@ class AsyncWebClient(AsyncBaseClient):
         category: Optional[str] = None,
         example_prompt: Optional[str] = None,
         mcp_servers: Optional[Union[str, Sequence[Dict[str, Any]]]] = None,
+        custom_category_id: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Changes a Slackbot skill's instructions or metadata.
@@ -6002,6 +7494,9 @@ class AsyncWebClient(AsyncBaseClient):
             category: One of the skill categories. Send an empty string to clear.
             example_prompt: Max 200 characters. May contain `{skill}`. Send an empty string to clear.
             mcp_servers: Apps the skill needs. Replaces the whole list; send `[]` to clear.
+            custom_category_id: An existing custom category ID from the caller's organization. Replaces the current
+              category. Requires custom categories to be enabled for the caller. Cannot be combined with `category`;
+              omit both fields to leave the category unchanged.
         """
         kwargs.update(
             {
@@ -6011,6 +7506,7 @@ class AsyncWebClient(AsyncBaseClient):
                 "description": description,
                 "category": category,
                 "example_prompt": example_prompt,
+                "custom_category_id": custom_category_id,
             }
         )
         if isinstance(mcp_servers, (list, tuple)):
@@ -6018,6 +7514,210 @@ class AsyncWebClient(AsyncBaseClient):
         else:
             kwargs.update({"mcp_servers": mcp_servers})
         return await self.api_call("slackbot.skills.update", params=kwargs)
+
+    async def slackbot_skillSets_create(
+        self,
+        *,
+        display_name: str,
+        description: Optional[str] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Creates an empty, private Slackbot skill set and attempts to add it to the caller's library.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.create
+
+        Args:
+            display_name: Human-readable label, 1 to 255 characters. Not unique.
+            description: What the skill set is for. Max 2,000 characters.
+        """
+        kwargs.update({"display_name": display_name, "description": description})
+        return await self.api_call("slackbot.skillSets.create", params=kwargs)
+
+    async def slackbot_skillSets_delete(
+        self,
+        *,
+        skill_set_id: str,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Deletes a Slackbot skill set. The skills in it, and their library entries, are kept.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.delete
+
+        Args:
+            skill_set_id: Skill set to delete.
+        """
+        kwargs.update({"skill_set_id": skill_set_id})
+        return await self.api_call("slackbot.skillSets.delete", params=kwargs)
+
+    async def slackbot_skillSets_info(
+        self,
+        *,
+        skill_set_id: str,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Returns one Slackbot skill set and the skills in it, in display order.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.info
+
+        Args:
+            skill_set_id: Skill set to fetch.
+        """
+        kwargs.update({"skill_set_id": skill_set_id})
+        return await self.api_call("slackbot.skillSets.info", params=kwargs)
+
+    async def slackbot_skillSets_items_add(
+        self,
+        *,
+        skill_set_id: str,
+        skill_ids: Union[str, Sequence[str]],
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Adds skills to a Slackbot skill set.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.items.add
+
+        Args:
+            skill_set_id: Skill set to add the skills to.
+            skill_ids: 1 to 20 canvas skill IDs. Each distinct ID is processed once, in the order it first appears.
+              Successful items are not rolled back if other items fail.
+        """
+        kwargs.update({"skill_set_id": skill_set_id})
+        if isinstance(skill_ids, (list, tuple)):
+            kwargs.update({"skill_ids": ",".join(skill_ids)})
+        else:
+            kwargs.update({"skill_ids": skill_ids})
+        return await self.api_call("slackbot.skillSets.items.add", params=kwargs)
+
+    async def slackbot_skillSets_items_remove(
+        self,
+        *,
+        skill_set_id: str,
+        skill_ids: Union[str, Sequence[str]],
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Removes skills from a Slackbot skill set.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.items.remove
+
+        Args:
+            skill_set_id: Skill set to remove the skills from.
+            skill_ids: 1 to 20 skill IDs. Each distinct ID is processed once. Successful items are not rolled back if
+              other items fail.
+        """
+        kwargs.update({"skill_set_id": skill_set_id})
+        if isinstance(skill_ids, (list, tuple)):
+            kwargs.update({"skill_ids": ",".join(skill_ids)})
+        else:
+            kwargs.update({"skill_ids": skill_ids})
+        return await self.api_call("slackbot.skillSets.items.remove", params=kwargs)
+
+    async def slackbot_skillSets_library_add(
+        self,
+        *,
+        skill_set_id: str,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Adds a Slackbot skill set to the caller's library.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.library.add
+
+        Args:
+            skill_set_id: Skill set to add to the caller's library.
+        """
+        kwargs.update({"skill_set_id": skill_set_id})
+        return await self.api_call("slackbot.skillSets.library.add", params=kwargs)
+
+    async def slackbot_skillSets_library_remove(
+        self,
+        *,
+        skill_set_id: str,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Removes a Slackbot skill set from the caller's library.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.library.remove
+
+        Args:
+            skill_set_id: Skill set to remove from the caller's library.
+        """
+        kwargs.update({"skill_set_id": skill_set_id})
+        return await self.api_call("slackbot.skillSets.library.remove", params=kwargs)
+
+    async def slackbot_skillSets_list(
+        self,
+        *,
+        filter: Optional[str] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Lists Slackbot skill sets from the caller's point of view. The skills in each set are not included.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.list
+
+        Args:
+            filter: `library`: skill sets in the caller's library. `owned`: skill sets the caller created. `editable`:
+              skill sets the caller can edit. `accessible`: skill sets the caller can view.
+            cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor` attribute
+              returned by a previous request's `response_metadata`. Must be used with the same `filter`.
+            limit: The maximum number of skill sets to return. Fewer may be returned even when more remain.
+        """
+        kwargs.update({"filter": filter, "cursor": cursor, "limit": limit})
+        return await self.api_call("slackbot.skillSets.list", params=kwargs)
+
+    async def slackbot_skillSets_update(
+        self,
+        *,
+        skill_set_id: str,
+        display_name: Optional[str] = None,
+        description: Optional[str] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Changes a Slackbot skill set's display name or description.
+
+        https://docs.slack.dev/reference/methods/slackbot.skillSets.update
+
+        Args:
+            skill_set_id: Skill set to change.
+            display_name: Human-readable label, 1 to 255 characters. Not unique.
+            description: What the skill set is for. Max 2,000 characters. Send an empty string to clear.
+        """
+        kwargs.update({"skill_set_id": skill_set_id, "display_name": display_name, "description": description})
+        return await self.api_call("slackbot.skillSets.update", params=kwargs)
+
+    async def slackbot_traces_list(
+        self,
+        *,
+        since: int,
+        until: int,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """List Slackbot traces in this org as OTLP JSON, oldest first. Only the last 30 days are kept.
+
+        Traces are loaded once a day, so a trace can take up to a day to show up. When pulling on a schedule, leave a gap
+        of a day or more between `until` and now.
+
+        https://docs.slack.dev/reference/methods/slackbot.traces.list
+
+        Args:
+            since: Start of the window in unix seconds, included. Must be within the last 30 days on the first page. Later
+              pages with a `cursor` keep the same `since`.
+            until: End of the window in unix seconds, included.
+            limit: Maximum number of spans to return. Must be between 1 and 1,000 both inclusive. A trace's spans can be
+              split across pages; OTel tools join them by `traceId`.
+            cursor: Set `cursor` to `next_cursor` returned by the previous call to get the next page.
+        """
+        kwargs.update(
+            {
+                "since": since,
+                "until": until,
+                "limit": limit,
+                "cursor": cursor,
+            }
+        )
+        return await self.api_call("slackbot.traces.list", params=kwargs)
 
     async def slackLists_access_delete(
         self,
@@ -6085,6 +7785,10 @@ class AsyncWebClient(AsyncBaseClient):
         *,
         list_id: str,
         job_id: str,
+        format: Optional[str] = None,
+        include_archived: Optional[bool] = None,
+        include_attachments: Optional[bool] = None,
+        include_threads: Optional[bool] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Retrieve List download URL from an export job to download List contents.
@@ -6095,6 +7799,10 @@ class AsyncWebClient(AsyncBaseClient):
             {
                 "list_id": list_id,
                 "job_id": job_id,
+                "format": format,
+                "include_archived": include_archived,
+                "include_attachments": include_attachments,
+                "include_threads": include_threads,
             }
         )
         kwargs = _remove_none_values(kwargs)
@@ -6105,6 +7813,9 @@ class AsyncWebClient(AsyncBaseClient):
         *,
         list_id: str,
         include_archived: Optional[bool] = None,
+        format: Optional[str] = None,
+        include_attachments: Optional[bool] = None,
+        include_threads: Optional[bool] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Initiate a job to export List contents.
@@ -6115,6 +7826,9 @@ class AsyncWebClient(AsyncBaseClient):
             {
                 "list_id": list_id,
                 "include_archived": include_archived,
+                "format": format,
+                "include_attachments": include_attachments,
+                "include_threads": include_threads,
             }
         )
         kwargs = _remove_none_values(kwargs)
@@ -6213,6 +7927,8 @@ class AsyncWebClient(AsyncBaseClient):
         limit: Optional[int] = None,
         cursor: Optional[str] = None,
         archived: Optional[bool] = None,
+        include_list: Optional[bool] = None,
+        view_id: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Get records from a List.
@@ -6225,6 +7941,8 @@ class AsyncWebClient(AsyncBaseClient):
                 "limit": limit,
                 "cursor": cursor,
                 "archived": archived,
+                "include_list": include_list,
+                "view_id": view_id,
             }
         )
         kwargs = _remove_none_values(kwargs)
@@ -6517,12 +8235,115 @@ class AsyncWebClient(AsyncBaseClient):
         """
         return await self.api_call("team.preferences.list", params=kwargs)
 
+    async def todos_create(
+        self,
+        *,
+        title: Optional[str] = None,
+        date_due: Optional[int] = None,
+        channel_id: Optional[str] = None,
+        message_ts: Optional[str] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Creates a to-do for the calling user, either a free-text to-do or one sourced from a Slack message.
+
+        https://docs.slack.dev/reference/methods/todos.create
+
+        Args:
+            title: Plain-text title for the to-do, between 1 and 500 characters. Required for a free-text to-do. Optional
+              for a message-sourced to-do (`channel_id` + `message_ts`), whose title is the source message's preview
+              text; a `title` passed with one is ignored.
+            date_due: When the to-do is due, as a Unix timestamp in seconds. Omit to create a to-do with no due date.
+              Timestamps below 2 are reserved internally and are rejected, and so are timestamps above 4294967295 (a
+              timestamp in milliseconds, usually).
+            channel_id: Channel of the source message. Provide together with message_ts to create a message-sourced
+              to-do; omit both for a free-text to-do.
+            message_ts: Timestamp of the source message. Provide together with `channel_id`; passing only one of the two
+              returns `invalid_arguments`.
+        """
+        kwargs.update({"title": title, "date_due": date_due, "channel_id": channel_id, "message_ts": message_ts})
+        return await self.api_call("todos.create", params=kwargs)
+
+    async def todos_list(
+        self,
+        *,
+        status: Optional[str] = None,
+        sort_by: Optional[str] = None,
+        sort_direction: Optional[str] = None,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Returns the user's to-dos: saved messages and files, manually created to-dos, and Salesforce task to-dos.
+
+        https://docs.slack.dev/reference/methods/todos.list
+
+        Args:
+            status: Filter to-dos by status. Defaults to pending.
+            sort_by: Sort order for to-dos. One of `date_due`, `date_created`. Defaults to date_due.
+            sort_direction: Sort direction. `asc` or `desc`. Defaults to asc.
+            limit: Number of to-dos per page, between 1 and 50. Defaults to 20.
+            cursor: Paginate through collections of data by setting the cursor parameter to a next_cursor attribute
+              returned by a previous request.
+        """
+        kwargs.update(
+            {
+                "status": status,
+                "sort_by": sort_by,
+                "sort_direction": sort_direction,
+                "limit": limit,
+                "cursor": cursor,
+            }
+        )
+        return await self.api_call("todos.list", params=kwargs)
+
+    async def todos_update(
+        self,
+        *,
+        todo_id: str,
+        status: Optional[str] = None,
+        title: Optional[str] = None,
+        date_due: Optional[int] = None,
+        date_snoozed_until: Optional[int] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Updates one of the user's to-dos: mark it complete, reschedule it, snooze it, or retitle a manual to-do.
+
+        A Salesforce task to-do can only be snoozed or woken with this method.
+
+        https://docs.slack.dev/reference/methods/todos.update
+
+        Args:
+            todo_id: The to-do to update, as returned in the `id` field of a `todos.list` entry.
+            status: New status for the to-do. `snoozed` also requires `date_snoozed_until`. `pending` un-completes a
+              completed to-do and wakes a snoozed one. Omit to leave the status unchanged.
+            title: New plain-text title, up to 500 characters. Only a manual to-do (`source_type` of `manual`) carries a
+              title of its own; a message- or file-sourced to-do takes its title from the source message or file, so
+              passing `title` for one returns `title_not_editable`. Omit to leave the title unchanged.
+            date_due: New due date as a Unix timestamp in seconds. Pass `0` to clear the due date: the to-do stays a
+              to-do and keeps appearing in `todos.list`, just without a `date_due`. Omit to leave the due date unchanged.
+            date_snoozed_until: Unix timestamp in seconds for when a snoozed to-do resurfaces. Required when `status`
+              is `snoozed`. On its own, without a `status`, it re-snoozes an already snoozed to-do to a new time.
+              Ignored when `status` is `pending` (which wakes the to-do) or `completed`.
+        """
+        kwargs.update(
+            {
+                "todo_id": todo_id,
+                "status": status,
+                "title": title,
+                "date_due": date_due,
+                "date_snoozed_until": date_snoozed_until,
+            }
+        )
+        return await self.api_call("todos.update", params=kwargs)
+
     async def usergroups_create(
         self,
         *,
         name: str,
+        additional_channels: Optional[Union[str, Sequence[str]]] = None,
         channels: Optional[Union[str, Sequence[str]]] = None,
         description: Optional[str] = None,
+        enable_section: Optional[bool] = None,
         handle: Optional[str] = None,
         include_count: Optional[bool] = None,
         team_id: Optional[str] = None,
@@ -6536,11 +8357,16 @@ class AsyncWebClient(AsyncBaseClient):
             {
                 "name": name,
                 "description": description,
+                "enable_section": enable_section,
                 "handle": handle,
                 "include_count": include_count,
                 "team_id": team_id,
             }
         )
+        if isinstance(additional_channels, (list, tuple)):
+            kwargs.update({"additional_channels": ",".join(additional_channels)})
+        else:
+            kwargs.update({"additional_channels": additional_channels})
         if isinstance(channels, (list, tuple)):
             kwargs.update({"channels": ",".join(channels)})
         else:
@@ -6604,8 +8430,10 @@ class AsyncWebClient(AsyncBaseClient):
         self,
         *,
         usergroup: str,
+        additional_channels: Optional[Union[str, Sequence[str]]] = None,
         channels: Optional[Union[str, Sequence[str]]] = None,
         description: Optional[str] = None,
+        enable_section: Optional[bool] = None,
         handle: Optional[str] = None,
         include_count: Optional[bool] = None,
         name: Optional[str] = None,
@@ -6620,12 +8448,17 @@ class AsyncWebClient(AsyncBaseClient):
             {
                 "usergroup": usergroup,
                 "description": description,
+                "enable_section": enable_section,
                 "handle": handle,
                 "include_count": include_count,
                 "name": name,
                 "team_id": team_id,
             }
         )
+        if isinstance(additional_channels, (list, tuple)):
+            kwargs.update({"additional_channels": ",".join(additional_channels)})
+        else:
+            kwargs.update({"additional_channels": additional_channels})
         if isinstance(channels, (list, tuple)):
             kwargs.update({"channels": ",".join(channels)})
         else:
@@ -6658,7 +8491,9 @@ class AsyncWebClient(AsyncBaseClient):
         *,
         usergroup: str,
         users: Union[str, Sequence[str]],
+        additional_channels: Optional[Union[str, Sequence[str]]] = None,
         include_count: Optional[bool] = None,
+        is_shared: Optional[bool] = None,
         team_id: Optional[str] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
@@ -6670,9 +8505,14 @@ class AsyncWebClient(AsyncBaseClient):
             {
                 "usergroup": usergroup,
                 "include_count": include_count,
+                "is_shared": is_shared,
                 "team_id": team_id,
             }
         )
+        if isinstance(additional_channels, (list, tuple)):
+            kwargs.update({"additional_channels": ",".join(additional_channels)})
+        else:
+            kwargs.update({"additional_channels": additional_channels})
         if isinstance(users, (list, tuple)):
             kwargs.update({"users": ",".join(users)})
         else:
@@ -6684,6 +8524,7 @@ class AsyncWebClient(AsyncBaseClient):
         *,
         cursor: Optional[str] = None,
         exclude_archived: Optional[bool] = None,
+        exclude_muted: Optional[bool] = None,
         limit: Optional[int] = None,
         team_id: Optional[str] = None,
         types: Optional[Union[str, Sequence[str]]] = None,
@@ -6698,6 +8539,7 @@ class AsyncWebClient(AsyncBaseClient):
             {
                 "cursor": cursor,
                 "exclude_archived": exclude_archived,
+                "exclude_muted": exclude_muted,
                 "limit": limit,
                 "team_id": team_id,
                 "user": user,
@@ -7083,6 +8925,149 @@ class AsyncWebClient(AsyncBaseClient):
         kwargs = _remove_none_values(kwargs)
         # NOTE: Intentionally using json for the "error" parameter
         return await self.api_call("workflows.stepFailed", json=kwargs)
+
+    async def workflows_triggers_permissions_add(
+        self,
+        *,
+        trigger_id: str,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        channel_ids: Optional[Union[str, Sequence[str]]] = None,
+        team_ids: Optional[Union[str, Sequence[str]]] = None,
+        org_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Allows users to run a trigger that has its permission type set to named_entities.
+
+        https://docs.slack.dev/reference/methods/workflows.triggers.permissions.add
+
+        Args:
+            trigger_id: Encoded ID of the trigger
+            user_ids: List of encoded user IDs
+            channel_ids: List of encoded channel IDs
+            team_ids: List of encoded workspace IDs
+            org_ids: List of encoded organization IDs
+        """
+        kwargs.update({"trigger_id": trigger_id})
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        if isinstance(team_ids, (list, tuple)):
+            kwargs.update({"team_ids": ",".join(team_ids)})
+        else:
+            kwargs.update({"team_ids": team_ids})
+        if isinstance(org_ids, (list, tuple)):
+            kwargs.update({"org_ids": ",".join(org_ids)})
+        else:
+            kwargs.update({"org_ids": org_ids})
+        return await self.api_call("workflows.triggers.permissions.add", params=kwargs)
+
+    async def workflows_triggers_permissions_list(
+        self,
+        *,
+        trigger_id: str,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Returns the permission type of a trigger and if applicable, includes the entities that have been granted access.
+
+        https://docs.slack.dev/reference/methods/workflows.triggers.permissions.list
+
+        Args:
+            trigger_id: Encoded ID of the trigger
+        """
+        kwargs.update({"trigger_id": trigger_id})
+        return await self.api_call("workflows.triggers.permissions.list", params=kwargs)
+
+    async def workflows_triggers_permissions_remove(
+        self,
+        *,
+        trigger_id: str,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        channel_ids: Optional[Union[str, Sequence[str]]] = None,
+        team_ids: Optional[Union[str, Sequence[str]]] = None,
+        org_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Revoke an entity's access to a trigger that has its permission type set to named_entities.
+
+        https://docs.slack.dev/reference/methods/workflows.triggers.permissions.remove
+
+        Args:
+            trigger_id: Encoded ID of the trigger
+            user_ids: List of encoded user IDs
+            channel_ids: List of encoded channel IDs
+            team_ids: List of encoded workspace IDs
+            org_ids: List of encoded organization IDs
+        """
+        kwargs.update({"trigger_id": trigger_id})
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        if isinstance(team_ids, (list, tuple)):
+            kwargs.update({"team_ids": ",".join(team_ids)})
+        else:
+            kwargs.update({"team_ids": team_ids})
+        if isinstance(org_ids, (list, tuple)):
+            kwargs.update({"org_ids": ",".join(org_ids)})
+        else:
+            kwargs.update({"org_ids": org_ids})
+        return await self.api_call("workflows.triggers.permissions.remove", params=kwargs)
+
+    async def workflows_triggers_permissions_set(
+        self,
+        *,
+        trigger_id: str,
+        permission_type: str,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        channel_ids: Optional[Union[str, Sequence[str]]] = None,
+        team_ids: Optional[Union[str, Sequence[str]]] = None,
+        org_ids: Optional[Union[str, Sequence[str]]] = None,
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """Set the permission type for who can run a trigger.
+
+        https://docs.slack.dev/reference/methods/workflows.triggers.permissions.set
+
+        Args:
+            trigger_id: Encoded ID of the trigger
+            permission_type: The type of permission that defines who can run a trigger
+            user_ids: List of encoded user IDs
+            channel_ids: List of encoded channel IDs
+            team_ids: List of encoded workspace IDs
+            org_ids: List of encoded organization IDs
+        """
+        kwargs.update(
+            {
+                "trigger_id": trigger_id,
+                "permission_type": permission_type,
+            }
+        )
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        if isinstance(channel_ids, (list, tuple)):
+            kwargs.update({"channel_ids": ",".join(channel_ids)})
+        else:
+            kwargs.update({"channel_ids": channel_ids})
+        if isinstance(team_ids, (list, tuple)):
+            kwargs.update({"team_ids": ",".join(team_ids)})
+        else:
+            kwargs.update({"team_ids": team_ids})
+        if isinstance(org_ids, (list, tuple)):
+            kwargs.update({"org_ids": ",".join(org_ids)})
+        else:
+            kwargs.update({"org_ids": org_ids})
+        return await self.api_call("workflows.triggers.permissions.set", params=kwargs)
 
     async def workflows_updateStep(
         self,

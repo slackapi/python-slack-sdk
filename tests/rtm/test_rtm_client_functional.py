@@ -1,12 +1,12 @@
 import asyncio
 import collections
+import socket
 import unittest
 
 from aiohttp import web, WSCloseCode
 
 import slack
 import slack.errors as e
-from tests.helpers import async_test
 from tests.rtm.mock_web_api_server import (
     setup_mock_web_api_server,
     cleanup_mock_web_api_server,
@@ -26,13 +26,13 @@ class TestRTMClientFunctional(unittest.TestCase):
 
         self.client = slack.RTMClient(
             token="xoxb-valid",
-            base_url="http://localhost:8765",
+            base_url=self.thread.server_url,
             auto_reconnect=False,
             run_async=False,
         )
         self.client._web_client = slack.WebClient(
             token="xoxb-valid",
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
             run_async=False,
         )
 
@@ -50,6 +50,8 @@ class TestRTMClientFunctional(unittest.TestCase):
             self.client._event_loop.run_until_complete(self.client.async_stop())
 
         slack.RTMClient._callbacks = collections.defaultdict(list)
+        self.loop.close()
+        asyncio.set_event_loop(None)
 
     # -------------------------------------------
 
@@ -60,7 +62,10 @@ class TestRTMClientFunctional(unittest.TestCase):
         app.on_shutdown.append(self.on_shutdown)
         runner = web.AppRunner(app)
         await runner.setup()
-        self.site = web.TCPSite(runner, "localhost", 8765)
+        sock = socket.socket()
+        sock.bind(("127.0.0.1", 0))
+        self.thread.server.rtm_url = f"ws://127.0.0.1:{sock.getsockname()[1]}"
+        self.site = web.SockSite(runner, sock)
         await self.site.start()
 
     async def websocket_handler(self, request):
@@ -247,16 +252,18 @@ class TestRTMClientFunctional(unittest.TestCase):
         self.client.start()
         self.assertTrue(self.called)
 
-    @async_test
-    async def test_run_async_valid(self):
+    def test_run_async_valid(self):
+        self.loop.run_until_complete(self.run_async_valid())
+
+    async def run_async_valid(self):
         client = slack.RTMClient(
             token="xoxb-valid",
-            base_url="http://localhost:8765",
+            base_url=self.thread.server_url,
             run_async=True,
         )
         client._web_client = slack.WebClient(
             token="xoxb-valid",
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
             run_async=True,
         )
         self.called = False
@@ -265,20 +272,24 @@ class TestRTMClientFunctional(unittest.TestCase):
         async def handle_open_event(**payload):
             self.called = True
 
-        client.start()  # intentionally no await here
+        future = client.start()  # intentionally no await here
         await asyncio.sleep(3)
+        await client.async_stop()
+        await asyncio.wait_for(future, 5)
         self.assertTrue(self.called)
 
-    @async_test
-    async def test_run_async_invalid(self):
+    def test_run_async_invalid(self):
+        self.loop.run_until_complete(self.run_async_invalid())
+
+    async def run_async_invalid(self):
         client = slack.RTMClient(
             token="xoxb-valid",
-            base_url="http://localhost:8765",
+            base_url=self.thread.server_url,
             run_async=True,
         )
         client._web_client = slack.WebClient(
             token="xoxb-valid",
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
             run_async=True,
         )
         self.called = False
@@ -287,6 +298,9 @@ class TestRTMClientFunctional(unittest.TestCase):
         def handle_open_event(**payload):
             self.called = True
 
-        client.start()  # intentionally no await here
+        future = client.start()  # intentionally no await here
         await asyncio.sleep(3)
+        await client.async_stop()
+        with self.assertRaises(e.SlackRequestError):
+            await asyncio.wait_for(future, 5)
         self.assertFalse(self.called)

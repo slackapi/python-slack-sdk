@@ -9,24 +9,408 @@ from slack_sdk.web.async_client import AsyncWebClient
 from slack_sdk.web.legacy_client import LegacyWebClient
 from tests.mock_web_api_server import cleanup_mock_web_api_server_async, setup_mock_web_api_server_async
 from tests.slack_sdk.web.mock_web_api_handler import MockHandler
-from tests.slack_sdk_async.helpers import async_test
+from tests.helpers import async_test
 
 
 class TestWebClientCoverage(unittest.TestCase):
-    # 339 endpoints as of November 18, 2026
-    # Can be fetched by running `var methodNames = [].slice.call(document.getElementsByClassName('apiReferenceFilterableList__listItemLink')).map(e => e.href.replace("https://api.slack.com/methods/", ""));console.log(methodNames.toString());console.log(methodNames.length);` on https://api.slack.com/methods
-    all_api_methods = "admin.analytics.getFile,admin.analytics.members.activity,admin.apps.activities.list,admin.apps.approve,admin.apps.clearResolution,admin.apps.restrict,admin.apps.uninstall,admin.apps.approved.list,admin.apps.config.lookup,admin.apps.config.set,admin.apps.mcp.servers.list,admin.apps.mcp.servers.permissions.list,admin.apps.mcp.servers.permissions.set,admin.apps.requests.cancel,admin.apps.requests.list,admin.apps.restricted.list,admin.audit.anomaly.allow.getItem,admin.audit.anomaly.allow.updateItem,admin.auth.policy.assignEntities,admin.auth.policy.getEntities,admin.auth.policy.removeEntities,admin.barriers.create,admin.barriers.delete,admin.barriers.list,admin.barriers.update,admin.conversations.archive,admin.conversations.bulkArchive,admin.conversations.bulkDelete,admin.conversations.bulkMove,admin.conversations.bulkSetProperties,admin.conversations.convertToPrivate,admin.conversations.convertToPublic,admin.conversations.create,admin.conversations.createForObjects,admin.conversations.delete,admin.conversations.disconnectShared,admin.conversations.getConversationPrefs,admin.conversations.getCustomRetention,admin.conversations.getTeams,admin.conversations.invite,admin.conversations.linkObjects,admin.conversations.lookup,admin.conversations.removeCustomRetention,admin.conversations.rename,admin.conversations.search,admin.conversations.setConversationPrefs,admin.conversations.setCustomRetention,admin.conversations.setTeams,admin.conversations.unarchive,admin.conversations.unlinkObjects,admin.conversations.ekm.listOriginalConnectedChannelInfo,admin.conversations.restrictAccess.addGroup,admin.conversations.restrictAccess.listGroups,admin.conversations.restrictAccess.removeGroup,admin.emoji.add,admin.emoji.addAlias,admin.emoji.list,admin.emoji.remove,admin.emoji.rename,admin.functions.list,admin.functions.permissions.lookup,admin.functions.permissions.set,admin.inviteRequests.approve,admin.inviteRequests.deny,admin.inviteRequests.list,admin.inviteRequests.approved.list,admin.inviteRequests.denied.list,admin.roles.addAssignments,admin.roles.listAssignments,admin.roles.removeAssignments,admin.slackbot.skills.list,admin.slackbot.skills.publish,admin.slackbot.skills.setAutoEnabled,admin.slackbot.skills.unpublish,admin.teams.admins.list,admin.teams.create,admin.teams.list,admin.teams.owners.list,admin.teams.settings.info,admin.teams.settings.setDefaultChannels,admin.teams.settings.setDescription,admin.teams.settings.setDiscoverability,admin.teams.settings.setIcon,admin.teams.settings.setName,admin.usergroups.addChannels,admin.usergroups.addTeams,admin.usergroups.listChannels,admin.usergroups.removeChannels,admin.users.assign,admin.users.getExpiration,admin.users.invite,admin.users.list,admin.users.remove,admin.users.setAdmin,admin.users.setExpiration,admin.users.setOwner,admin.users.setRegular,admin.users.session.clearSettings,admin.users.session.getSettings,admin.users.session.invalidate,admin.users.session.list,admin.users.session.reset,admin.users.session.resetBulk,admin.users.session.setSettings,admin.users.unsupportedVersions.export,admin.workflows.collaborators.add,admin.workflows.collaborators.remove,admin.workflows.permissions.lookup,admin.workflows.search,admin.workflows.unpublish,agents.conversations.archive,agents.conversations.create,agents.conversations.getCanvas,agents.conversations.listViews,agents.conversations.removeView,agents.conversations.setCanvasContent,agents.conversations.setCommands,agents.conversations.setProperties,agents.conversations.setView,agents.sessions.rename,agents.sessions.setStatus,api.test,apps.activities.list,apps.auth.external.delete,apps.auth.external.get,apps.connections.open,apps.uninstall,apps.datastore.bulkDelete,apps.datastore.bulkGet,apps.datastore.bulkPut,apps.datastore.count,apps.datastore.delete,apps.datastore.get,apps.datastore.put,apps.datastore.query,apps.datastore.update,apps.event.authorizations.list,apps.icon.set,apps.manifest.create,apps.manifest.delete,apps.manifest.export,apps.manifest.update,apps.manifest.validate,apps.user.connection.bulkUpdate,apps.user.connection.requestAuth,apps.user.connection.update,assistant.search.context,assistant.threads.setStatus,assistant.threads.setSuggestedPrompts,assistant.threads.setTitle,auth.revoke,auth.test,auth.teams.list,blocks.validate,bookmarks.add,bookmarks.edit,bookmarks.list,bookmarks.remove,bots.info,calls.add,calls.end,calls.info,calls.update,calls.participants.add,calls.participants.remove,canvases.access.delete,canvases.access.set,canvases.create,canvases.delete,canvases.edit,canvases.getContent,canvases.sections.lookup,channels.mark,chat.appendStream,chat.delete,chat.deleteScheduledMessage,chat.getPermalink,chat.meMessage,chat.postEphemeral,chat.postMessage,chat.scheduleMessage,chat.startStream,chat.stopStream,chat.unfurl,chat.update,chat.scheduledMessages.list,conversations.acceptSharedInvite,conversations.approveSharedInvite,conversations.archive,conversations.close,conversations.create,conversations.declineSharedInvite,conversations.history,conversations.info,conversations.invite,conversations.inviteShared,conversations.join,conversations.kick,conversations.leave,conversations.list,conversations.listConnectInvites,conversations.mark,conversations.members,conversations.open,conversations.rename,conversations.replies,conversations.setPurpose,conversations.setTopic,conversations.unarchive,conversations.canvases.create,conversations.externalInvitePermissions.set,conversations.requestSharedInvite.approve,conversations.requestSharedInvite.deny,conversations.requestSharedInvite.list,dialog.open,dnd.endDnd,dnd.endSnooze,dnd.info,dnd.setSnooze,dnd.teamInfo,emoji.list,files.completeUploadExternal,files.delete,files.getUploadURLExternal,files.info,files.list,files.revokePublicURL,files.sharedPublicURL,files.upload,files.comments.delete,files.remote.add,files.remote.info,files.remote.list,files.remote.remove,files.remote.share,files.remote.update,functions.completeError,functions.completeSuccess,functions.distributions.permissions.add,functions.distributions.permissions.list,functions.distributions.permissions.remove,functions.distributions.permissions.set,functions.workflows.steps.list,functions.workflows.steps.responses.export,groups.mark,migration.exchange,oauth.access,oauth.v2.access,oauth.v2.exchange,openid.connect.token,openid.connect.userInfo,pins.add,pins.list,pins.remove,reactions.add,reactions.get,reactions.list,reactions.remove,reminders.add,reminders.complete,reminders.delete,reminders.info,reminders.list,rtm.connect,rtm.start,search.all,search.files,search.messages,slackbot.skills.create,slackbot.skills.delete,slackbot.skills.info,slackbot.skills.library.add,slackbot.skills.library.remove,slackbot.skills.list,slackbot.skills.update,slackLists.access.delete,slackLists.access.set,slackLists.create,slackLists.update,slackLists.download.get,slackLists.download.start,slackLists.items.create,slackLists.items.delete,slackLists.items.deleteMultiple,slackLists.items.info,slackLists.items.list,slackLists.items.update,stars.add,stars.list,stars.remove,team.accessLogs,team.billableInfo,team.info,team.integrationLogs,team.billing.info,team.externalTeams.disconnect,team.externalTeams.list,team.preferences.list,team.profile.get,tooling.tokens.rotate,usergroups.create,usergroups.disable,usergroups.enable,usergroups.list,usergroups.update,usergroups.users.list,usergroups.users.update,users.conversations,users.deletePhoto,users.getPresence,users.identity,users.info,users.list,users.lookupByEmail,users.setActive,users.setPhoto,users.setPresence,users.discoverableContacts.lookup,users.profile.get,users.profile.set,views.open,views.publish,views.push,views.update,workflows.stepCompleted,workflows.stepFailed,workflows.updateStep,workflows.featured.add,workflows.featured.list,workflows.featured.remove,workflows.featured.set,workflows.triggers.permissions.add,workflows.triggers.permissions.list,workflows.triggers.permissions.remove,workflows.triggers.permissions.set,im.list,im.mark,mpim.list,mpim.mark".split(
-        ","
-    )
+    # Can be fetched by running `var methodNames = [].slice.call(document.getElementsByClassName('apiReferenceFilterableList__listItemLink')).map(e => e.href.replace("https://api.slack.com/methods/", ""));console.log(methodNames.map(m => `"${m}",`).join("\n"));` on https://api.slack.com/methods
+    all_api_methods = [
+        "admin.analytics.channels.activity",
+        "admin.analytics.channels.metadata",
+        "admin.analytics.getFile",
+        "admin.analytics.members.activity",
+        "admin.analytics.messages.activity",
+        "admin.analytics.messages.metadata",
+        "admin.analytics.slackbot.skills",
+        "admin.analytics.slackbot.tools",
+        "admin.apps.activities.list",
+        "admin.apps.approve",
+        "admin.apps.clearResolution",
+        "admin.apps.restrict",
+        "admin.apps.uninstall",
+        "admin.apps.approved.list",
+        "admin.apps.config.lookup",
+        "admin.apps.config.set",
+        "admin.apps.mcp.servers.list",
+        "admin.apps.mcp.servers.permissions.list",
+        "admin.apps.mcp.servers.permissions.set",
+        "admin.apps.permissions.add",
+        "admin.apps.permissions.list",
+        "admin.apps.permissions.remove",
+        "admin.apps.permissions.set",
+        "admin.apps.requests.cancel",
+        "admin.apps.requests.list",
+        "admin.apps.restricted.list",
+        "admin.audit.anomaly.allow.getItem",
+        "admin.audit.anomaly.allow.updateItem",
+        "admin.auth.policy.assignEntities",
+        "admin.auth.policy.getEntities",
+        "admin.auth.policy.removeEntities",
+        "admin.barriers.create",
+        "admin.barriers.delete",
+        "admin.barriers.list",
+        "admin.barriers.update",
+        "admin.conversations.archive",
+        "admin.conversations.bulkArchive",
+        "admin.conversations.bulkDelete",
+        "admin.conversations.bulkMove",
+        "admin.conversations.bulkSetExcludeFromSlackAi",
+        "admin.conversations.bulkSetProperties",
+        "admin.conversations.convertToPrivate",
+        "admin.conversations.convertToPublic",
+        "admin.conversations.create",
+        "admin.conversations.createForObjects",
+        "admin.conversations.delete",
+        "admin.conversations.disconnectShared",
+        "admin.conversations.getConversationPrefs",
+        "admin.conversations.getCustomRetention",
+        "admin.conversations.getTeams",
+        "admin.conversations.invite",
+        "admin.conversations.kick",
+        "admin.conversations.linkObjects",
+        "admin.conversations.lookup",
+        "admin.conversations.removeCustomRetention",
+        "admin.conversations.rename",
+        "admin.conversations.search",
+        "admin.conversations.setConversationPrefs",
+        "admin.conversations.setCustomRetention",
+        "admin.conversations.setTeams",
+        "admin.conversations.unarchive",
+        "admin.conversations.unlinkObjects",
+        "admin.conversations.ekm.listOriginalConnectedChannelInfo",
+        "admin.conversations.restrictAccess.addGroup",
+        "admin.conversations.restrictAccess.listGroups",
+        "admin.conversations.restrictAccess.removeGroup",
+        "admin.emoji.add",
+        "admin.emoji.addAlias",
+        "admin.emoji.list",
+        "admin.emoji.remove",
+        "admin.emoji.rename",
+        "admin.functions.list",
+        "admin.functions.permissions.lookup",
+        "admin.functions.permissions.set",
+        "admin.inviteRequests.approve",
+        "admin.inviteRequests.deny",
+        "admin.inviteRequests.list",
+        "admin.inviteRequests.approved.list",
+        "admin.inviteRequests.denied.list",
+        "admin.roles.addAssignments",
+        "admin.roles.listAssignments",
+        "admin.roles.removeAssignments",
+        "admin.slackbot.skills.list",
+        "admin.slackbot.skills.publish",
+        "admin.slackbot.skills.setAutoEnabled",
+        "admin.slackbot.skills.unpublish",
+        "admin.teams.admins.list",
+        "admin.teams.create",
+        "admin.teams.list",
+        "admin.teams.owners.list",
+        "admin.teams.settings.info",
+        "admin.teams.settings.setDefaultChannels",
+        "admin.teams.settings.setDescription",
+        "admin.teams.settings.setDiscoverability",
+        "admin.teams.settings.setIcon",
+        "admin.teams.settings.setName",
+        "admin.usergroups.addChannels",
+        "admin.usergroups.addTeams",
+        "admin.usergroups.addUsers",
+        "admin.usergroups.create",
+        "admin.usergroups.fetch",
+        "admin.usergroups.listChannels",
+        "admin.usergroups.removeChannels",
+        "admin.usergroups.removeTeams",
+        "admin.usergroups.removeUsers",
+        "admin.usergroups.update",
+        "admin.usergroups.uploadUsers",
+        "admin.users.assign",
+        "admin.users.getExpiration",
+        "admin.users.invite",
+        "admin.users.list",
+        "admin.users.remove",
+        "admin.users.setAdmin",
+        "admin.users.setExpiration",
+        "admin.users.setOwner",
+        "admin.users.setRegular",
+        "admin.users.session.clearSettings",
+        "admin.users.session.getSettings",
+        "admin.users.session.invalidate",
+        "admin.users.session.list",
+        "admin.users.session.reset",
+        "admin.users.session.resetBulk",
+        "admin.users.session.setSettings",
+        "admin.users.unsupportedVersions.export",
+        "admin.workflows.collaborators.add",
+        "admin.workflows.collaborators.remove",
+        "admin.workflows.permissions.lookup",
+        "admin.workflows.search",
+        "admin.workflows.unpublish",
+        "agents.conversations.archive",
+        "agents.conversations.create",
+        "agents.conversations.getCanvas",
+        "agents.conversations.listViews",
+        "agents.conversations.removeView",
+        "agents.conversations.setCanvasContent",
+        "agents.conversations.setCommands",
+        "agents.conversations.setProperties",
+        "agents.conversations.setView",
+        "agents.sessions.rename",
+        "agents.sessions.setStatus",
+        "api.test",
+        "apps.activities.list",
+        "apps.auth.external.delete",
+        "apps.auth.external.get",
+        "apps.collaborators.add",
+        "apps.collaborators.list",
+        "apps.collaborators.remove",
+        "apps.connectManager",
+        "apps.connections.open",
+        "apps.uninstall",
+        "apps.datastore.bulkDelete",
+        "apps.datastore.bulkGet",
+        "apps.datastore.bulkPut",
+        "apps.datastore.count",
+        "apps.datastore.delete",
+        "apps.datastore.get",
+        "apps.datastore.put",
+        "apps.datastore.query",
+        "apps.datastore.update",
+        "apps.disconnectManager",
+        "apps.event.authorizations.list",
+        "apps.icon.set",
+        "apps.managed.permissions.set",
+        "apps.managed.teamAccess.revoke",
+        "apps.managedInstall",
+        "apps.manifest.create",
+        "apps.manifest.delete",
+        "apps.manifest.export",
+        "apps.manifest.update",
+        "apps.manifest.validate",
+        "apps.user.connection.bulkUpdate",
+        "apps.user.connection.requestAuth",
+        "apps.user.connection.update",
+        "assistant.search.context",
+        "assistant.search.info",
+        "assistant.threads.setStatus",
+        "assistant.threads.setSuggestedPrompts",
+        "assistant.threads.setTitle",
+        "auth.revoke",
+        "auth.test",
+        "auth.teams.list",
+        "blocks.validate",
+        "bookmarks.add",
+        "bookmarks.edit",
+        "bookmarks.list",
+        "bookmarks.remove",
+        "bots.info",
+        "calls.add",
+        "calls.end",
+        "calls.info",
+        "calls.update",
+        "calls.participants.add",
+        "calls.participants.remove",
+        "canvases.access.delete",
+        "canvases.access.set",
+        "canvases.create",
+        "canvases.delete",
+        "canvases.edit",
+        "canvases.getContent",
+        "canvases.sections.lookup",
+        "channels.mark",
+        "chat.appendStream",
+        "chat.delete",
+        "chat.deleteScheduledMessage",
+        "chat.getPermalink",
+        "chat.meMessage",
+        "chat.postEphemeral",
+        "chat.postMessage",
+        "chat.scheduleMessage",
+        "chat.startStream",
+        "chat.stopStream",
+        "chat.unfurl",
+        "chat.update",
+        "chat.scheduledMessages.list",
+        "conversations.acceptSharedInvite",
+        "conversations.approveSharedInvite",
+        "conversations.archive",
+        "conversations.close",
+        "conversations.create",
+        "conversations.declineSharedInvite",
+        "conversations.history",
+        "conversations.info",
+        "conversations.invite",
+        "conversations.inviteShared",
+        "conversations.join",
+        "conversations.kick",
+        "conversations.leave",
+        "conversations.list",
+        "conversations.listConnectInvites",
+        "conversations.mark",
+        "conversations.members",
+        "conversations.open",
+        "conversations.rename",
+        "conversations.replies",
+        "conversations.setPurpose",
+        "conversations.setTopic",
+        "conversations.unarchive",
+        "conversations.canvases.create",
+        "conversations.externalInvitePermissions.set",
+        "conversations.requestSharedInvite.approve",
+        "conversations.requestSharedInvite.deny",
+        "conversations.requestSharedInvite.list",
+        "dialog.open",
+        "dnd.endDnd",
+        "dnd.endSnooze",
+        "dnd.info",
+        "dnd.setSnooze",
+        "dnd.teamInfo",
+        "emoji.list",
+        "entity.acknowledgeCommentAction",
+        "entity.presentComments",
+        "files.completeUploadExternal",
+        "files.delete",
+        "files.getUploadURLExternal",
+        "files.info",
+        "files.list",
+        "files.revokePublicURL",
+        "files.sharedPublicURL",
+        "files.upload",
+        "files.comments.delete",
+        "files.remote.add",
+        "files.remote.info",
+        "files.remote.list",
+        "files.remote.remove",
+        "files.remote.share",
+        "files.remote.update",
+        "functions.completeError",
+        "functions.completeSuccess",
+        "functions.distributions.permissions.add",
+        "functions.distributions.permissions.list",
+        "functions.distributions.permissions.remove",
+        "functions.distributions.permissions.set",
+        "functions.workflows.steps.list",
+        "functions.workflows.steps.responses.export",
+        "groups.mark",
+        "migration.exchange",
+        "oauth.access",
+        "oauth.v2.access",
+        "oauth.v2.beginShortTokenRotation",
+        "oauth.v2.completeShortTokenRotation",
+        "oauth.v2.exchange",
+        "oauth.v2.user.access",
+        "openid.connect.token",
+        "openid.connect.userInfo",
+        "pins.add",
+        "pins.list",
+        "pins.remove",
+        "reactions.add",
+        "reactions.get",
+        "reactions.list",
+        "reactions.remove",
+        "reminders.add",
+        "reminders.complete",
+        "reminders.delete",
+        "reminders.info",
+        "reminders.list",
+        "rtm.connect",
+        "rtm.start",
+        "search.all",
+        "search.files",
+        "search.messages",
+        "slackbot.feedback.list",
+        "slackbot.skills.create",
+        "slackbot.skills.delete",
+        "slackbot.skills.info",
+        "slackbot.skills.library.add",
+        "slackbot.skills.library.remove",
+        "slackbot.skills.list",
+        "slackbot.skills.update",
+        "slackbot.skillSets.create",
+        "slackbot.skillSets.delete",
+        "slackbot.skillSets.info",
+        "slackbot.skillSets.items.add",
+        "slackbot.skillSets.items.remove",
+        "slackbot.skillSets.library.add",
+        "slackbot.skillSets.library.remove",
+        "slackbot.skillSets.list",
+        "slackbot.skillSets.update",
+        "slackbot.traces.list",
+        "slackLists.access.delete",
+        "slackLists.access.set",
+        "slackLists.create",
+        "slackLists.update",
+        "slackLists.download.get",
+        "slackLists.download.start",
+        "slackLists.items.create",
+        "slackLists.items.delete",
+        "slackLists.items.deleteMultiple",
+        "slackLists.items.info",
+        "slackLists.items.list",
+        "slackLists.items.update",
+        "stars.add",
+        "stars.list",
+        "stars.remove",
+        "team.accessLogs",
+        "team.billableInfo",
+        "team.info",
+        "team.integrationLogs",
+        "team.billing.info",
+        "team.externalTeams.disconnect",
+        "team.externalTeams.list",
+        "team.preferences.list",
+        "team.profile.get",
+        "todos.create",
+        "todos.list",
+        "todos.update",
+        "tooling.tokens.rotate",
+        "usergroups.create",
+        "usergroups.disable",
+        "usergroups.enable",
+        "usergroups.list",
+        "usergroups.update",
+        "usergroups.users.list",
+        "usergroups.users.update",
+        "users.conversations",
+        "users.deletePhoto",
+        "users.getPresence",
+        "users.identity",
+        "users.info",
+        "users.list",
+        "users.lookupByEmail",
+        "users.setActive",
+        "users.setPhoto",
+        "users.setPresence",
+        "users.discoverableContacts.lookup",
+        "users.profile.get",
+        "users.profile.set",
+        "views.open",
+        "views.publish",
+        "views.push",
+        "views.update",
+        "workflows.stepCompleted",
+        "workflows.stepFailed",
+        "workflows.updateStep",
+        "workflows.featured.add",
+        "workflows.featured.list",
+        "workflows.featured.remove",
+        "workflows.featured.set",
+        "workflows.triggers.permissions.add",
+        "workflows.triggers.permissions.list",
+        "workflows.triggers.permissions.remove",
+        "workflows.triggers.permissions.set",
+        "im.list",
+        "im.mark",
+        "mpim.list",
+        "mpim.mark",
+    ]
 
     api_methods_to_call = []
     os.environ.setdefault("SLACKCLIENT_SKIP_DEPRECATION", "1")
 
     def setUp(self):
         setup_mock_web_api_server_async(self, MockHandler)
-        self.client = WebClient(token="xoxb-coverage", base_url="http://localhost:8888")
-        self.legacy_client = LegacyWebClient(token="xoxb-coverage", base_url="http://localhost:8888")
-        self.async_client = AsyncWebClient(token="xoxb-coverage", base_url="http://localhost:8888")
+        self.client = WebClient(token="xoxb-coverage", base_url=self.thread.server_url)
+        self.legacy_client = LegacyWebClient(token="xoxb-coverage", base_url=self.thread.server_url)
+        self.async_client = AsyncWebClient(token="xoxb-coverage", base_url=self.thread.server_url)
 
         self.api_methods_to_call = []
         for api_method in self.all_api_methods:
@@ -35,14 +419,13 @@ class TestWebClientCoverage(unittest.TestCase):
                 "oauth.access",
                 "oauth.v2.access",
                 "oauth.v2.exchange",
+                "oauth.v2.user.access",
                 "oauth.token",
                 "openid.connect.token",
                 "openid.connect.userInfo",
                 "users.setActive",
                 # automation platform token required ones
                 "apps.activities.list",
-                "apps.auth.external.delete",
-                "apps.auth.external.get",
                 "apps.datastore.delete",
                 "apps.datastore.get",
                 "apps.datastore.put",
@@ -52,22 +435,8 @@ class TestWebClientCoverage(unittest.TestCase):
                 "apps.datastore.bulkGet",
                 "apps.datastore.bulkPut",
                 "apps.datastore.count",
-                "functions.workflows.steps.list",
-                "functions.workflows.steps.responses.export",
-                "functions.distributions.permissions.add",
-                "functions.distributions.permissions.list",
-                "functions.distributions.permissions.remove",
-                "functions.distributions.permissions.set",
-                "workflows.triggers.permissions.add",
-                "workflows.triggers.permissions.list",
-                "workflows.triggers.permissions.remove",
-                "workflows.triggers.permissions.set",
                 "admin.workflows.triggers.types.permissions.lookup",
                 "admin.workflows.triggers.types.permissions.set",
-                # TODO: admin.audit.anomaly.allow.* / The endpoints requires a "session" token
-                "admin.audit.anomaly.allow.getItem",
-                "admin.audit.anomaly.allow.updateItem",
-                "assistant.search.context",  # TODO: add this method in follow up PR
                 "conversations.requestSharedInvite.list",  # TODO: add this method in follow up PR
             ]:
                 continue
@@ -79,7 +448,15 @@ class TestWebClientCoverage(unittest.TestCase):
     async def run_method(self, method_name, method, async_method):
         # Run the api calls with required arguments
         if callable(method):
-            if method_name == "admin_analytics_getFile":
+            if method_name == "admin_analytics_channels_activity":
+                self.api_methods_to_call.remove(method(channel_ids=["C123", "C234"])["method"])
+                method(channel_ids="C123,C234")
+                await async_method(channel_ids=["C123", "C234"])
+                await async_method(channel_ids="C123,C234")
+            elif method_name == "admin_analytics_channels_metadata":
+                self.api_methods_to_call.remove(method(query="launch")["method"])
+                await async_method(query="launch")
+            elif method_name == "admin_analytics_getFile":
                 self.api_methods_to_call.remove(method(date="2020-09-01", type="member")["method"])
                 await async_method(date="2020-09-01", type="member")
             elif method_name == "admin_analytics_members_activity":
@@ -93,6 +470,18 @@ class TestWebClientCoverage(unittest.TestCase):
                     date="2026-09-30", member_types=["regular_members", "org_admins"], user_ids=["U111", "U222"]
                 )
                 await async_method(member_types="regular_members", user_ids="U111")
+            elif method_name == "admin_analytics_messages_activity":
+                self.api_methods_to_call.remove(method(channel="C0123456789")["method"])
+                await async_method(channel="C0123456789")
+            elif method_name == "admin_analytics_messages_metadata":
+                self.api_methods_to_call.remove(method(channel="C0123456789")["method"])
+                await async_method(channel="C0123456789")
+            elif method_name == "admin_analytics_slackbot_skills":
+                self.api_methods_to_call.remove(method(date="2026-09-13", limit=100)["method"])
+                await async_method(date="2026-09-13", limit=100)
+            elif method_name == "admin_analytics_slackbot_tools":
+                self.api_methods_to_call.remove(method(date="2026-09-13", limit=100)["method"])
+                await async_method(date="2026-09-13", limit=100)
             elif method_name == "admin_apps_approve":
                 self.api_methods_to_call.remove(method(app_id="AID123", request_id="RID123")["method"])
                 await async_method(app_id="AID123", request_id="RID123")
@@ -220,6 +609,106 @@ class TestWebClientCoverage(unittest.TestCase):
                     permission_type="named_entities",
                     user_ids=["U123", "U234"],
                 )
+            elif method_name == "admin_apps_permissions_add":
+                self.api_methods_to_call.remove(
+                    method(
+                        app_id="A0000000001",
+                        user_ids=["U00000001", "U00000002"],
+                        usergroup_ids=["S00000001", "S00000002"],
+                        channel_ids=["C00000001", "C00000002"],
+                    )["method"]
+                )
+                method(
+                    app_id="A0000000001",
+                    user_ids="U00000001,U00000002",
+                    usergroup_ids="S00000001,S00000002",
+                    channel_ids="C00000001,C00000002",
+                )
+                await async_method(
+                    app_id="A0000000001",
+                    user_ids=["U00000001", "U00000002"],
+                    usergroup_ids=["S00000001", "S00000002"],
+                    channel_ids=["C00000001", "C00000002"],
+                )
+                await async_method(
+                    app_id="A0000000001",
+                    user_ids="U00000001,U00000002",
+                    usergroup_ids="S00000001,S00000002",
+                    channel_ids="C00000001,C00000002",
+                )
+            elif method_name == "admin_apps_permissions_list":
+                self.api_methods_to_call.remove(method(app_id="A0000000001")["method"])
+                await async_method(app_id="A0000000001")
+            elif method_name == "admin_apps_permissions_remove":
+                self.api_methods_to_call.remove(
+                    method(
+                        app_id="A0000000001",
+                        user_ids=["U00000001", "U00000002"],
+                        usergroup_ids=["S00000001", "S00000002"],
+                        channel_ids=["C00000001", "C00000002"],
+                    )["method"]
+                )
+                method(
+                    app_id="A0000000001",
+                    user_ids="U00000001,U00000002",
+                    usergroup_ids="S00000001,S00000002",
+                    channel_ids="C00000001,C00000002",
+                )
+                await async_method(
+                    app_id="A0000000001",
+                    user_ids=["U00000001", "U00000002"],
+                    usergroup_ids=["S00000001", "S00000002"],
+                    channel_ids=["C00000001", "C00000002"],
+                )
+                await async_method(
+                    app_id="A0000000001",
+                    user_ids="U00000001,U00000002",
+                    usergroup_ids="S00000001,S00000002",
+                    channel_ids="C00000001,C00000002",
+                )
+            elif method_name == "admin_apps_permissions_set":
+                self.api_methods_to_call.remove(
+                    method(
+                        app_id="A0000000001",
+                        permission_type="named_entities",
+                        user_ids=["U00000001", "U00000002"],
+                        usergroup_ids=["S00000001", "S00000002"],
+                        channel_restriction_mode="specific_channels",
+                        channel_ids=["C00000001", "C00000002"],
+                    )["method"]
+                )
+                method(
+                    app_id="A0000000001",
+                    permission_type="named_entities",
+                    user_ids="U00000001,U00000002",
+                    usergroup_ids="S00000001,S00000002",
+                    channel_restriction_mode="specific_channels",
+                    channel_ids="C00000001,C00000002",
+                )
+                await async_method(
+                    app_id="A0000000001",
+                    permission_type="named_entities",
+                    user_ids=["U00000001", "U00000002"],
+                    usergroup_ids=["S00000001", "S00000002"],
+                    channel_restriction_mode="specific_channels",
+                    channel_ids=["C00000001", "C00000002"],
+                )
+                await async_method(
+                    app_id="A0000000001",
+                    permission_type="named_entities",
+                    user_ids="U00000001,U00000002",
+                    usergroup_ids="S00000001,S00000002",
+                    channel_restriction_mode="specific_channels",
+                    channel_ids="C00000001,C00000002",
+                )
+
+            elif method_name == "admin_audit_anomaly_allow_updateItem":
+                self.api_methods_to_call.remove(
+                    method(trusted_cidr=["8.8.8.8/24", "8.8.4.4/22"], trusted_asns=[34245, 8530])["method"]
+                )
+                method(trusted_cidr='["8.8.8.8/24","8.8.4.4/22"]', trusted_asns="[34245,8530]")
+                await async_method(trusted_cidr=["8.8.8.8/24", "8.8.4.4/22"], trusted_asns=[34245, 8530])
+                await async_method(trusted_cidr='["8.8.8.8/24","8.8.4.4/22"]', trusted_asns="[34245,8530]")
             elif method_name == "admin_auth_policy_getEntities":
                 self.api_methods_to_call.remove(method(policy_name="policyname")["method"])
                 await async_method(policy_name="policyname")
@@ -425,6 +914,17 @@ class TestWebClientCoverage(unittest.TestCase):
                     usergroup_id="S123",
                     team_ids="T111,T222",
                 )
+            elif method_name == "admin_usergroups_addUsers":
+                self.api_methods_to_call.remove(method(id="S0123ABC456", users=["U1111AAA111", "U222BBB222"])["method"])
+                method(id="S0123ABC456", users="U1111AAA111,U222BBB222")
+                await async_method(id="S0123ABC456", users=["U1111AAA111", "U222BBB222"])
+                await async_method(id="S0123ABC456", users="U1111AAA111,U222BBB222")
+            elif method_name == "admin_usergroups_create":
+                self.api_methods_to_call.remove(method(name="Marketing Team")["method"])
+                await async_method(name="Marketing Team")
+            elif method_name == "admin_usergroups_fetch":
+                self.api_methods_to_call.remove(method(id="S0604QSJC")["method"])
+                await async_method(id="S0604QSJC")
             elif method_name == "admin_usergroups_listChannels":
                 self.api_methods_to_call.remove(method(usergroup_id="S123")["method"])
                 method(usergroup_id="S123", include_num_members=True, team_id="T123")
@@ -452,6 +952,26 @@ class TestWebClientCoverage(unittest.TestCase):
                     usergroup_id="S123",
                     channel_ids="C1A2B3C4D,C26Z25Y24",
                 )
+            elif method_name == "admin_usergroups_removeTeams":
+                self.api_methods_to_call.remove(
+                    method(usergroup_id="S12345678", team_ids=["T12345678", "T98765432"])["method"]
+                )
+                method(usergroup_id="S12345678", team_ids="T12345678,T98765432")
+                await async_method(usergroup_id="S12345678", team_ids=["T12345678", "T98765432"])
+                await async_method(usergroup_id="S12345678", team_ids="T12345678,T98765432")
+            elif method_name == "admin_usergroups_removeUsers":
+                self.api_methods_to_call.remove(method(id="S0604QSJC", users=["U060R4BJ4", "U060RNRCZ"])["method"])
+                method(id="S0604QSJC", users="U060R4BJ4,U060RNRCZ")
+                await async_method(id="S0604QSJC", users=["U060R4BJ4", "U060RNRCZ"])
+                await async_method(id="S0604QSJC", users="U060R4BJ4,U060RNRCZ")
+            elif method_name == "admin_usergroups_update":
+                self.api_methods_to_call.remove(method(id="S0604QSJC")["method"])
+                await async_method(id="S0604QSJC")
+            elif method_name == "admin_usergroups_uploadUsers":
+                self.api_methods_to_call.remove(method(id="S0604QSJC", file=b"U060R4BJ4,user@example.com\n")["method"])
+                method(id="S0604QSJC")
+                await async_method(id="S0604QSJC", file=b"U060R4BJ4,user@example.com\n")
+                await async_method(id="S0604QSJC")
             elif method_name == "admin_users_assign":
                 self.api_methods_to_call.remove(method(team_id="T123", user_id="W123")["method"])
                 await async_method(team_id="T123", user_id="W123")
@@ -529,6 +1049,24 @@ class TestWebClientCoverage(unittest.TestCase):
             elif method_name == "admin_workflows_unpublish":
                 self.api_methods_to_call.remove(method(workflow_ids=["W"])["method"])
                 await async_method(workflow_ids=["W"])
+            elif method_name == "apps_auth_external_get":
+                self.api_methods_to_call.remove(method(external_token_id="Et12345ABCDE")["method"])
+                await async_method(external_token_id="Et12345ABCDE")
+            elif method_name == "apps_collaborators_add":
+                self.api_methods_to_call.remove(method(app_id="A12345", user_id="U12345")["method"])
+                await async_method(app_id="A12345", user_id="U12345")
+            elif method_name == "apps_collaborators_list":
+                self.api_methods_to_call.remove(method(app_id="A12345")["method"])
+                await async_method(app_id="A12345")
+            elif method_name == "apps_collaborators_remove":
+                self.api_methods_to_call.remove(method(app_id="A12345", user_id="U12345")["method"])
+                await async_method(app_id="A12345", user_id="U12345")
+            elif method_name == "apps_connectManager":
+                self.api_methods_to_call.remove(method(app_id="A111")["method"])
+                await async_method(app_id="A111")
+            elif method_name == "apps_disconnectManager":
+                self.api_methods_to_call.remove(method(app_id="A111")["method"])
+                await async_method(app_id="A111")
             elif method_name == "apps_event_authorizations_list":
                 self.api_methods_to_call.remove(method(event_context="xxx")["method"])
                 await async_method(event_context="xxx")
@@ -537,6 +1075,47 @@ class TestWebClientCoverage(unittest.TestCase):
                     method(app_id="A111", file="tests/slack_sdk_fixture/slack_logo.png")["method"]
                 )
                 await async_method(app_id="A111", file="tests/slack_sdk_fixture/slack_logo.png")
+            elif method_name == "apps_managed_permissions_set":
+                self.api_methods_to_call.remove(method(app_id="A111", permissions="everyone")["method"])
+                await async_method(app_id="A111", permissions="everyone")
+            elif method_name == "apps_managed_teamAccess_revoke":
+                self.api_methods_to_call.remove(method(app_id="A111", team_ids=["T111"])["method"])
+                method(app_id="A111", team_ids="T111")
+                await async_method(app_id="A111", team_ids=["T111"])
+                await async_method(app_id="A111", team_ids="T111")
+            elif method_name == "apps_managedInstall":
+                self.api_methods_to_call.remove(
+                    method(
+                        app_id="A111",
+                        team_ids=["T111"],
+                        bot_scopes=["chat:write"],
+                        user_scopes=["search:read"],
+                        request_approval=True,
+                        approval_request_reason="Needed for the support workflow",
+                    )["method"]
+                )
+                method(
+                    app_id="A111",
+                    team_ids="T111",
+                    bot_scopes="chat:write",
+                    user_scopes="search:read",
+                )
+                await async_method(
+                    app_id="A111",
+                    team_ids=["T111"],
+                    bot_scopes=["chat:write"],
+                    user_scopes=["search:read"],
+                    request_approval=True,
+                    approval_request_reason="Needed for the support workflow",
+                )
+                await async_method(
+                    app_id="A111",
+                    team_ids="T111",
+                    bot_scopes="chat:write",
+                    user_scopes="search:read",
+                )
+                method(app_id="A111", team_id="E111", exclude_future_workspaces=True)
+                await async_method(app_id="A111", team_id="E111", exclude_future_workspaces=True)
             elif method_name == "apps_uninstall":
                 self.api_methods_to_call.remove(method(client_id="111.222", client_secret="xxx")["method"])
                 await async_method(client_id="111.222", client_secret="xxx")
@@ -556,6 +1135,15 @@ class TestWebClientCoverage(unittest.TestCase):
             elif method_name == "apps_user_connection_update":
                 self.api_methods_to_call.remove(method(user_id="U12345678", status="connected")["method"])
                 await async_method(user_id="U12345678", status="connected")
+            elif method_name == "assistant_search_context":
+                self.api_methods_to_call.remove(method(query="What is project gizmo?")["method"])
+                method(
+                    query="What is the latest on project Gizmo?",
+                    channel_types=["public_channel", "private_channel", "mpim", "im"],
+                    content_types=["messages", "files", "channels"],
+                    term_clauses=["project gizmo"],
+                )
+                await async_method(query="What is project gizmo?")
             elif method_name == "assistant_threads_setStatus":
                 self.api_methods_to_call.remove(
                     method(channel_id="D111", thread_ts="111.222", status="is typing...")["method"]
@@ -876,6 +1464,54 @@ class TestWebClientCoverage(unittest.TestCase):
                 self.api_methods_to_call.remove(method(users=["123", "U234"])["method"])
                 method(users="U123,U234")
                 await async_method(users=["123", "U234"])
+            elif method_name == "entity_acknowledgeCommentAction":
+                self.api_methods_to_call.remove(
+                    method(
+                        trigger_id="123.123.abc",
+                        comment={
+                            "id": "comment-003",
+                            "sender": {"user_id": "U123"},
+                            "comment": {"value": "The saved comment text", "format": "markdown"},
+                            "timestamp": 1741164500,
+                        },
+                    )["method"]
+                )
+                await async_method(
+                    trigger_id="123.123.abc",
+                    comment={
+                        "id": "comment-003",
+                        "sender": {"user_id": "U123"},
+                        "comment": {"value": "The saved comment text", "format": "markdown"},
+                        "timestamp": 1741164500,
+                    },
+                )
+            elif method_name == "entity_presentComments":
+                self.api_methods_to_call.remove(
+                    method(
+                        comments=[
+                            {
+                                "id": "comment-001",
+                                "sender": {"user_id": "U123"},
+                                "comment": {"value": "Plain text comment", "format": "markdown"},
+                                "timestamp": 1741164235,
+                            }
+                        ],
+                        trigger_id="123.123.abc",
+                        can_post_comment=True,
+                    )["method"]
+                )
+                await async_method(
+                    comments=[
+                        {
+                            "id": "comment-001",
+                            "sender": {"user_id": "U123"},
+                            "comment": {"value": "Plain text comment", "format": "markdown"},
+                            "timestamp": 1741164235,
+                        }
+                    ],
+                    trigger_id="123.123.abc",
+                    can_post_comment=True,
+                )
             elif method_name == "files_comments_delete":
                 self.api_methods_to_call.remove(method(file="F123", id="FC123")["method"])
                 await async_method(file="F123", id="FC123")
@@ -917,13 +1553,77 @@ class TestWebClientCoverage(unittest.TestCase):
                 await async_method(filename="foo.png", length=123)
             elif method_name == "files_completeUploadExternal":
                 self.api_methods_to_call.remove(method(files=[{"id": "F111"}])["method"])
+                method(files=[{"id": "F111"}], channels=["C123", "G123"])
+                method(files=[{"id": "F111"}], channels="C123,G123")
                 await async_method(files=[{"id": "F111"}])
+                await async_method(files=[{"id": "F111"}], channels=["C123", "G123"])
+                await async_method(files=[{"id": "F111"}], channels="C123,G123")
             elif method_name == "functions_completeSuccess":
                 self.api_methods_to_call.remove(method(function_execution_id="Fn111", outputs={"num": 123})["method"])
                 await async_method(function_execution_id="Fn111", outputs={"num": 123})
             elif method_name == "functions_completeError":
                 self.api_methods_to_call.remove(method(function_execution_id="Fn111", error="something wrong")["method"])
                 await async_method(function_execution_id="Fn111", error="something wrong")
+            elif method_name == "functions_distributions_permissions_add":
+                self.api_methods_to_call.remove(method(function_id="Fn12345", user_ids=["U1234", "U2345"])["method"])
+                method(function_callback_id="my_function", function_app_id="A12345", user_ids="U1234,U2345")
+                await async_method(function_id="Fn12345", user_ids=["U1234", "U2345"])
+                await async_method(function_callback_id="my_function", function_app_id="A12345", user_ids="U1234,U2345")
+            elif method_name == "functions_distributions_permissions_list":
+                self.api_methods_to_call.remove(method(function_id="Fn12345")["method"])
+                method(function_callback_id="my_function", function_app_id="A12345")
+                await async_method(function_id="Fn12345")
+                await async_method(function_callback_id="my_function", function_app_id="A12345")
+            elif method_name == "functions_distributions_permissions_remove":
+                self.api_methods_to_call.remove(method(function_id="Fn12345", user_ids=["U1234", "U2345"])["method"])
+                method(function_callback_id="my_function", function_app_id="A12345", user_ids="U1234,U2345")
+                await async_method(function_id="Fn12345", user_ids=["U1234", "U2345"])
+                await async_method(function_callback_id="my_function", function_app_id="A12345", user_ids="U1234,U2345")
+            elif method_name == "functions_distributions_permissions_set":
+                self.api_methods_to_call.remove(
+                    method(
+                        function_id="Fn12345",
+                        permission_type="named_entities",
+                        user_ids=["U1234", "U2345"],
+                        team_ids=["T00000001", "T00000002"],
+                        org_ids=["E00000001", "E00000002"],
+                    )["method"]
+                )
+                method(
+                    function_callback_id="my_function",
+                    function_app_id="A12345",
+                    permission_type="named_entities",
+                    user_ids="U1234,U2345",
+                    team_ids="T00000001,T00000002",
+                    org_ids="E00000001,E00000002",
+                )
+                await async_method(
+                    function_id="Fn12345",
+                    permission_type="named_entities",
+                    user_ids=["U1234", "U2345"],
+                    team_ids=["T00000001", "T00000002"],
+                    org_ids=["E00000001", "E00000002"],
+                )
+                await async_method(
+                    function_callback_id="my_function",
+                    function_app_id="A12345",
+                    permission_type="named_entities",
+                    user_ids="U1234,U2345",
+                    team_ids="T00000001,T00000002",
+                    org_ids="E00000001,E00000002",
+                )
+            elif method_name == "functions_workflows_steps_list":
+                self.api_methods_to_call.remove(method(function_id="Fn010N", workflow_id="WfABC123")["method"])
+                method(function_id="Fn010N", workflow_app_id="AABC123", workflow="#/workflows/my_workflow_callback_id")
+                await async_method(function_id="Fn010N", workflow_id="WfABC123")
+                await async_method(
+                    function_id="Fn010N", workflow_app_id="AABC123", workflow="#/workflows/my_workflow_callback_id"
+                )
+            elif method_name == "functions_workflows_steps_responses_export":
+                self.api_methods_to_call.remove(method(step_id="0", workflow_id="WfABC123")["method"])
+                method(step_id="0", workflow_app_id="AABC123", workflow="#/workflows/my_workflow_callback_id")
+                await async_method(step_id="0", workflow_id="WfABC123")
+                await async_method(step_id="0", workflow_app_id="AABC123", workflow="#/workflows/my_workflow_callback_id")
             elif method_name == "migration_exchange":
                 self.api_methods_to_call.remove(method(users="U123,U234")["method"])
                 method(users="U123,U234")
@@ -932,6 +1632,16 @@ class TestWebClientCoverage(unittest.TestCase):
                 self.api_methods_to_call.remove(method(users="U123,U234")["method"])
                 method(users="U123,U234")
                 await async_method(users="U123,U234")
+            elif method_name == "oauth_v2_beginShortTokenRotation":
+                self.api_methods_to_call.remove(
+                    method(client_id="111.222", client_secret="xxx", token="xoxb-coverage")["method"]
+                )
+                await async_method(client_id="111.222", client_secret="xxx", token="xoxb-coverage")
+            elif method_name == "oauth_v2_completeShortTokenRotation":
+                self.api_methods_to_call.remove(
+                    method(client_id="111.222", client_secret="xxx", token="xoxb-coverage", new_token="xoxp-new")["method"]
+                )
+                await async_method(client_id="111.222", client_secret="xxx", token="xoxb-coverage", new_token="xoxp-new")
             elif method_name == "pins_add":
                 self.api_methods_to_call.remove(method(channel="C123")["method"])
                 await async_method(channel="C123")
@@ -968,6 +1678,9 @@ class TestWebClientCoverage(unittest.TestCase):
             elif method_name == "search_messages":
                 self.api_methods_to_call.remove(method(query="Slack")["method"])
                 await async_method(query="Slack")
+            elif method_name == "slackbot_feedback_list":
+                self.api_methods_to_call.remove(method(since=1791216000, until=1791302400)["method"])
+                await async_method(since=1791216000, until=1791302400)
             elif method_name == "slackbot_skills_create":
                 self.api_methods_to_call.remove(
                     method(
@@ -999,6 +1712,36 @@ class TestWebClientCoverage(unittest.TestCase):
             elif method_name == "slackbot_skills_update":
                 self.api_methods_to_call.remove(method(skill_id="F123", mcp_servers=[])["method"])
                 await async_method(skill_id="F123", mcp_servers=[])
+            elif method_name == "slackbot_skillSets_create":
+                self.api_methods_to_call.remove(method(display_name="Launch kit")["method"])
+                await async_method(display_name="Launch kit")
+            elif method_name == "slackbot_skillSets_delete":
+                self.api_methods_to_call.remove(method(skill_set_id="F123")["method"])
+                await async_method(skill_set_id="F123")
+            elif method_name == "slackbot_skillSets_info":
+                self.api_methods_to_call.remove(method(skill_set_id="F123")["method"])
+                await async_method(skill_set_id="F123")
+            elif method_name == "slackbot_skillSets_items_add":
+                self.api_methods_to_call.remove(method(skill_set_id="F123", skill_ids=["F234", "F345"])["method"])
+                await async_method(skill_set_id="F123", skill_ids=["F234", "F345"])
+            elif method_name == "slackbot_skillSets_items_remove":
+                self.api_methods_to_call.remove(method(skill_set_id="F123", skill_ids=["F234", "F345"])["method"])
+                await async_method(skill_set_id="F123", skill_ids=["F234", "F345"])
+            elif method_name == "slackbot_skillSets_library_add":
+                self.api_methods_to_call.remove(method(skill_set_id="F123")["method"])
+                await async_method(skill_set_id="F123")
+            elif method_name == "slackbot_skillSets_library_remove":
+                self.api_methods_to_call.remove(method(skill_set_id="F123")["method"])
+                await async_method(skill_set_id="F123")
+            elif method_name == "slackbot_skillSets_list":
+                self.api_methods_to_call.remove(method(filter="owned")["method"])
+                await async_method(filter="owned")
+            elif method_name == "slackbot_skillSets_update":
+                self.api_methods_to_call.remove(method(skill_set_id="F123", description="")["method"])
+                await async_method(skill_set_id="F123", description="")
+            elif method_name == "slackbot_traces_list":
+                self.api_methods_to_call.remove(method(since=1791216000, until=1791302400)["method"])
+                await async_method(since=1791216000, until=1791302400)
             elif method_name == "slackLists_access_delete":
                 self.api_methods_to_call.remove(method(list_id="123")["method"])
                 await async_method(list_id="123")
@@ -1040,6 +1783,11 @@ class TestWebClientCoverage(unittest.TestCase):
             elif method_name == "team_externalTeams_disconnect":
                 self.api_methods_to_call.remove(method(target_team="T111")["method"])
                 await async_method(target_team="T111")
+            elif method_name == "todos_update":
+                self.api_methods_to_call.remove(
+                    method(todo_id="bWVzc2FnZTpDMDEyMzQ1Njc4OToxNzUyODk5OTk5LjAwMDEwMDo")["method"]
+                )
+                await async_method(todo_id="bWVzc2FnZTpDMDEyMzQ1Njc4OToxNzUyODk5OTk5LjAwMDEwMDo")
             elif method_name == "tooling_tokens_rotate":
                 self.api_methods_to_call.remove(method(refresh_token="xoxe-refresh")["method"])
                 await async_method(refresh_token="xoxe-refresh")
@@ -1122,6 +1870,106 @@ class TestWebClientCoverage(unittest.TestCase):
             elif method_name == "workflows_stepFailed":
                 self.api_methods_to_call.remove(method(workflow_step_execute_id="S456", error={})["method"])
                 await async_method(workflow_step_execute_id="S456", error={})
+            elif method_name == "workflows_triggers_permissions_add":
+                self.api_methods_to_call.remove(
+                    method(
+                        trigger_id="Ft0000000001",
+                        user_ids=["U0000000001", "U0000000002"],
+                        channel_ids=["C0000000001", "C0000000002"],
+                        team_ids=["T0000000001", "T0000000002"],
+                        org_ids=["E00000001", "E00000002"],
+                    )["method"]
+                )
+                method(
+                    trigger_id="Ft0000000001",
+                    user_ids="U0000000001,U0000000002",
+                    channel_ids="C0000000001,C0000000002",
+                    team_ids="T0000000001,T0000000002",
+                    org_ids="E00000001,E00000002",
+                )
+                await async_method(
+                    trigger_id="Ft0000000001",
+                    user_ids=["U0000000001", "U0000000002"],
+                    channel_ids=["C0000000001", "C0000000002"],
+                    team_ids=["T0000000001", "T0000000002"],
+                    org_ids=["E00000001", "E00000002"],
+                )
+                await async_method(
+                    trigger_id="Ft0000000001",
+                    user_ids="U0000000001,U0000000002",
+                    channel_ids="C0000000001,C0000000002",
+                    team_ids="T0000000001,T0000000002",
+                    org_ids="E00000001,E00000002",
+                )
+            elif method_name == "workflows_triggers_permissions_list":
+                self.api_methods_to_call.remove(method(trigger_id="Ft0000000001")["method"])
+                await async_method(trigger_id="Ft0000000001")
+            elif method_name == "workflows_triggers_permissions_remove":
+                self.api_methods_to_call.remove(
+                    method(
+                        trigger_id="Ft0000000001",
+                        user_ids=["U0000000001", "U0000000002"],
+                        channel_ids=["C0000000001", "C0000000002"],
+                        team_ids=["T0000000001", "T0000000002"],
+                        org_ids=["E00000001", "E00000002"],
+                    )["method"]
+                )
+                method(
+                    trigger_id="Ft0000000001",
+                    user_ids="U0000000001,U0000000002",
+                    channel_ids="C0000000001,C0000000002",
+                    team_ids="T0000000001,T0000000002",
+                    org_ids="E00000001,E00000002",
+                )
+                await async_method(
+                    trigger_id="Ft0000000001",
+                    user_ids=["U0000000001", "U0000000002"],
+                    channel_ids=["C0000000001", "C0000000002"],
+                    team_ids=["T0000000001", "T0000000002"],
+                    org_ids=["E00000001", "E00000002"],
+                )
+                await async_method(
+                    trigger_id="Ft0000000001",
+                    user_ids="U0000000001,U0000000002",
+                    channel_ids="C0000000001,C0000000002",
+                    team_ids="T0000000001,T0000000002",
+                    org_ids="E00000001,E00000002",
+                )
+            elif method_name == "workflows_triggers_permissions_set":
+                self.api_methods_to_call.remove(
+                    method(
+                        trigger_id="Ft0000000001",
+                        permission_type="named_entities",
+                        user_ids=["U0000000001", "U0000000002"],
+                        channel_ids=["C0000000001", "C0000000002"],
+                        team_ids=["T0000000001", "T0000000002"],
+                        org_ids=["E00000001", "E00000002"],
+                    )["method"]
+                )
+                method(
+                    trigger_id="Ft0000000001",
+                    permission_type="named_entities",
+                    user_ids="U0000000001,U0000000002",
+                    channel_ids="C0000000001,C0000000002",
+                    team_ids="T0000000001,T0000000002",
+                    org_ids="E00000001,E00000002",
+                )
+                await async_method(
+                    trigger_id="Ft0000000001",
+                    permission_type="named_entities",
+                    user_ids=["U0000000001", "U0000000002"],
+                    channel_ids=["C0000000001", "C0000000002"],
+                    team_ids=["T0000000001", "T0000000002"],
+                    org_ids=["E00000001", "E00000002"],
+                )
+                await async_method(
+                    trigger_id="Ft0000000001",
+                    permission_type="named_entities",
+                    user_ids="U0000000001,U0000000002",
+                    channel_ids="C0000000001,C0000000002",
+                    team_ids="T0000000001,T0000000002",
+                    org_ids="E00000001,E00000002",
+                )
             elif method_name == "workflows_updateStep":
                 self.api_methods_to_call.remove(method(workflow_step_edit_id="S789", inputs={}, outputs=[])["method"])
                 await async_method(workflow_step_edit_id="S789", inputs={}, outputs=[])
@@ -1261,6 +2109,11 @@ class TestWebClientCoverage(unittest.TestCase):
             elif method_name == "admin_conversations_invite":
                 self.api_methods_to_call.remove(method(channel_id="C123", user_ids=["U123", "U456"])["method"])
                 await async_method(channel_id="C123", user_ids=["U123", "U456"])
+            elif method_name == "admin_conversations_kick":
+                self.api_methods_to_call.remove(method(channel_id="C123", user_ids=["U123", "U456"])["method"])
+                method(channel_id="C123", user_ids="U123,U456")
+                await async_method(channel_id="C123", user_ids=["U123", "U456"])
+                await async_method(channel_id="C123", user_ids="U123,U456")
             elif method_name == "admin_conversations_archive":
                 self.api_methods_to_call.remove(method(channel_id="C123")["method"])
                 await async_method(channel_id="C123")
@@ -1320,6 +2173,11 @@ class TestWebClientCoverage(unittest.TestCase):
             elif method_name == WebClient.admin_conversations_bulkMove.__name__:
                 self.api_methods_to_call.remove(method(channel_ids=["C123", "C234"], target_team_id="T123")["method"])
                 await async_method(channel_ids=["C123", "C234"], target_team_id="T123")
+            elif method_name == "admin_conversations_bulkSetExcludeFromSlackAi":
+                self.api_methods_to_call.remove(method(channel_ids=["C123", "C234"], exclude=True)["method"])
+                method(channel_ids="C123,C234", exclude=False)
+                await async_method(channel_ids=["C123", "C234"], exclude=True)
+                await async_method(channel_ids="C123,C234", exclude=False)
             elif method_name == WebClient.admin_conversations_bulkSetProperties.__name__:
                 self.api_methods_to_call.remove(
                     method(channel_ids=["C123", "C234"], property={"restrict_guests": True})["method"]

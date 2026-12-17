@@ -50,6 +50,10 @@ class TestAsyncioEventLoops(unittest.TestCase):
     def test_rtm_client_never_generate_huge_number_of_event_loops(self):
         num = 1000
         clients = []
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        self.addCleanup(asyncio.set_event_loop, None)
+        self.addCleanup(loop.close)
         for i in range(num):
             clients.append(RTMClient(token="xoxb-test", run_async=False))
         self.assertEqual(len(clients), num)

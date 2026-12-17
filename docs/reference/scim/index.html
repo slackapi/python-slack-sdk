@@ -503,7 +503,7 @@ def user(self) -&gt; User:
             body = json.dumps(body)
         headers[&#34;Content-Type&#34;] = &#34;application/json;charset=utf-8&#34;
 
-        if self.logger.level &lt;= logging.DEBUG:
+        if self.logger.isEnabledFor(logging.DEBUG):
             headers_for_logging = {k: &#34;(redacted)&#34; if k.lower() == &#34;authorization&#34; else v for k, v in headers.items()}
             self.logger.debug(f&#34;Sending a request - {http_verb} url: {url}, body: {body}, headers: {headers_for_logging}&#34;)
 
@@ -564,8 +564,8 @@ def user(self) -&gt; User:
                         response=retry_response,
                         error=e,
                     ):
-                        if self.logger.level &lt;= logging.DEBUG:
-                            self.logger.info(
+                        if self.logger.isEnabledFor(logging.DEBUG):
+                            self.logger.debug(
                                 f&#34;A retry handler found: {type(handler).__name__} for {req.method} {req.full_url} - {e}&#34;
                             )
                         handler.prepare_for_next_attempt(
@@ -574,6 +574,7 @@ def user(self) -&gt; User:
                             response=retry_response,
                             error=e,
                         )
+                        self.logger.info(f&#34;Going to retry the same request: {req.method} {req.full_url}&#34;)
                         break
 
                 if retry_state.next_attempt_requested is False:
@@ -592,8 +593,8 @@ def user(self) -&gt; User:
                         response=None,
                         error=err,
                     ):
-                        if self.logger.level &lt;= logging.DEBUG:
-                            self.logger.info(
+                        if self.logger.isEnabledFor(logging.DEBUG):
+                            self.logger.debug(
                                 f&#34;A retry handler found: {type(handler).__name__} for {req.method} {req.full_url} - {err}&#34;
                             )
                         handler.prepare_for_next_attempt(
@@ -633,16 +634,17 @@ def user(self) -&gt; User:
             http_resp = opener.open(req, timeout=self.timeout)
         else:
             http_resp = urlopen(req, context=self.ssl, timeout=self.timeout)
-        charset: str = http_resp.headers.get_content_charset() or &#34;utf-8&#34;
-        response_body: str = http_resp.read().decode(charset)
-        resp = SCIMResponse(
-            url=url,
-            status_code=http_resp.status,
-            raw_body=response_body,
-            headers=http_resp.headers,
-        )
-        _debug_log_response(self.logger, resp)
-        return resp</code></pre>
+        with http_resp:
+            charset: str = http_resp.headers.get_content_charset() or &#34;utf-8&#34;
+            response_body: str = http_resp.read().decode(charset)
+            resp = SCIMResponse(
+                url=url,
+                status_code=http_resp.status,
+                raw_body=response_body,
+                headers=http_resp.headers,
+            )
+            _debug_log_response(self.logger, resp)
+            return resp</code></pre>
 </details>
 <div class="desc"><p>API client for SCIM API.</p>
 <p>See <a href="https://docs.slack.dev/admins/scim-api/">https://docs.slack.dev/admins/scim-api/</a> for more details</p>

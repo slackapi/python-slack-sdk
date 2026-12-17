@@ -28,9 +28,10 @@ class TestInteractionsWebSocketClient(unittest.TestCase):
         setup_mock_web_api_server(self, MockHandler)
         self.web_client = WebClient(
             token="xoxb-api_test",
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
         )
-        start_socket_mode_server(self, 3012)
+        start_socket_mode_server(self)
+        self.thread.server.socket_mode_url = f"{self.sm_thread.server_url}/link"
 
     def tearDown(self):
         cleanup_mock_web_api_server(self)
@@ -60,7 +61,7 @@ class TestInteractionsWebSocketClient(unittest.TestCase):
         client.socket_mode_request_listeners.append(socket_mode_request_handler)
 
         try:
-            client.wss_uri = "ws://0.0.0.0:3012/link"
+            client.wss_uri = f"{self.sm_thread.server_url}/link"
             client.connect()
             time.sleep(1)  # wait for the message receiver
             self.assertTrue(client.is_connected())
@@ -89,6 +90,15 @@ class TestInteractionsWebSocketClient(unittest.TestCase):
             client.close()
 
     def test_send_message_while_disconnection(self):
+        def wait_until_connected(client: SocketModeClient):
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline:
+                sock = client.current_session.sock
+                if sock is not None and sock.connected:
+                    return
+                time.sleep(0.01)
+            self.fail("The session didn't connect within 5 seconds")
+
         try:
             client = SocketModeClient(
                 app_token="xapp-A111-222-xyz",
@@ -96,9 +106,9 @@ class TestInteractionsWebSocketClient(unittest.TestCase):
                 auto_reconnect_enabled=False,
                 trace_enabled=True,
             )
-            client.wss_uri = "ws://0.0.0.0:3012/link"
+            client.wss_uri = f"{self.sm_thread.server_url}/link"
             client.connect()
-            time.sleep(1)  # wait for the connection
+            wait_until_connected(client)
             client.send_message("foo")
 
             client.disconnect()
@@ -111,7 +121,7 @@ class TestInteractionsWebSocketClient(unittest.TestCase):
                 pass
 
             client.connect()
-            time.sleep(1)  # wait for the connection
+            wait_until_connected(client)
             client.send_message("foo")
         finally:
             client.close()

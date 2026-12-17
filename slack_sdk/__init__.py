@@ -1,4 +1,4 @@
-"""* The SDK website: https://docs.slack.dev/tools/python-slack-sdk.
+"""* The SDK website: <https://docs.slack.dev/tools/python-slack-sdk>.
 
 * PyPI package: https://pypi.org/project/slack-sdk/
 
