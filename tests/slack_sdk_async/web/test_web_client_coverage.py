@@ -18,6 +18,7 @@ class TestWebClientCoverage(unittest.TestCase):
         "admin.analytics.channels.activity",
         "admin.analytics.channels.metadata",
         "admin.analytics.getFile",
+        "admin.analytics.members.metadata",
         "admin.analytics.members.activity",
         "admin.analytics.messages.activity",
         "admin.analytics.messages.metadata",
@@ -470,6 +471,13 @@ class TestWebClientCoverage(unittest.TestCase):
                     date="2026-09-30", member_types=["regular_members", "org_admins"], user_ids=["U111", "U222"]
                 )
                 await async_method(member_types="regular_members", user_ids="U111")
+            elif method_name == "admin_analytics_members_metadata":
+                self.api_methods_to_call.remove(
+                    method(query="alex", member_types=["regular_members", "single_channel_guests"])["method"]
+                )
+                method(member_types="regular_members")
+                await async_method(query="alex", member_types=["regular_members", "single_channel_guests"])
+                await async_method(member_types="regular_members")
             elif method_name == "admin_analytics_messages_activity":
                 self.api_methods_to_call.remove(method(channel="C0123456789")["method"])
                 await async_method(channel="C0123456789")
