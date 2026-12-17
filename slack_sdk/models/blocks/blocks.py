@@ -1577,7 +1577,7 @@ class LayoutItem(JsonObject):
 
         Args:
             block (required): The child block rendered in this layout item. Must be an allowed child block type.
-                Therefore, the number of child blocks per layout block allowed is 15 (5 layout rows × 3 layout items).
+                A layout block can hold at most 15 child blocks (5 layout rows × 3 layout items).
             width: One of narrow, standard (default), or wide. Refer to how items share space.
             horizontal_alignment: One of start, center, or end. Omit for default fill behavior.
         """
