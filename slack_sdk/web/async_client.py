@@ -252,7 +252,7 @@ class AsyncWebClient(AsyncBaseClient):
             kwargs.update({"user_ids": ",".join(user_ids)})
         else:
             kwargs.update({"user_ids": user_ids})
-        return await self.api_call("admin.analytics.members.activity", params=kwargs)
+        return await self.api_call("admin.analytics.members.activity", http_verb="GET", params=kwargs)
 
     async def admin_analytics_messages_activity(
         self,
