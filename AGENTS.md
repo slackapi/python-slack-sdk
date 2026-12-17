@@ -33,7 +33,7 @@ These are the most important constraints in this project. Violating any of them 
 
 5. **Use project scripts, not raw tool commands.** Run `./scripts/run_tests.sh`, not `pytest` directly. The scripts handle codegen and formatting.
 
-6. **Never edit `docs/reference/` by hand.** pdoc generates it from the docstrings in `slack_sdk/`. Change the docstrings and regenerate with `./scripts/generate_api_docs.sh`.
+6. **Never edit `docs/reference/` by hand.** pdoc generates it from the docstrings in `slack_sdk/`. Change the docstrings and regenerate with `./scripts/generate_api_docs.sh`. Docstrings are for the public interface only: what developers call, import, or implement (like `WebClient` methods or `InstallationStore`). Start internal helpers with `_` and leave them without one: pdoc publishes every name without a leading `_`, and a few older helpers (like `convert_bool_to_0_or_1` in `web/internal_utils.py`) predate that convention, so a docstring makes them read as public API. Don't remove existing docstrings in passing.
 
 ## Architecture
 
@@ -187,7 +187,7 @@ Always use the project scripts instead of calling tools like `pytest` directly.
 ./scripts/install.sh
 ```
 
-Installs all project dependencies (testing, optional, and tools) via pip. This script is called automatically by `run_validation.sh`, `run_integration_tests.sh`, and `run_mypy.sh`, so you typically don't need to run it separately.
+Installs all project dependencies (testing, optional, and tools). It pip-installs uv, pinned in `requirements/uv.txt`, into the active environment, then installs the rest with `python -m uv pip install`; Python 3.7, which uv can't be installed on, uses pip. Pass requirements files to install only those (`./scripts/install.sh requirements/testing.txt`), as CI does. This script is called automatically by `run_validation.sh`, `run_integration_tests.sh`, and `run_mypy.sh`, so you typically don't need to run it separately.
 
 ### Full Validation
 
