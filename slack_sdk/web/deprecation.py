@@ -70,7 +70,6 @@ def show_deprecation_warning_if_any(method_name: str):
         )
         warnings.warn(message)
 
-    # 2026/08 assistant threads API deprecation
     replacement = deprecated_methods_2026_08.get(method_name)
     if replacement is not None:
         message = (

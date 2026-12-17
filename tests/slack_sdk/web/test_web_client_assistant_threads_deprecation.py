@@ -19,13 +19,13 @@ class TestWebClientAssistantThreadsDeprecation(unittest.TestCase):
     def test_assistant_threads_set_status_deprecation(self):
         client = WebClient(base_url=self.thread.server_url, token="xoxb-api_test")
         with self.assertWarnsRegex(
-            UserWarning, "assistant.threads.setStatus is deprecated. Please use agents.sessions.setStatus instead."
+            UserWarning, r"assistant\.threads\.setStatus is deprecated\. Please use agents\.sessions\.setStatus instead\."
         ):
             client.assistant_threads_setStatus(channel_id="D111", thread_ts="1111.2222", status="is typing...")
 
     def test_assistant_threads_set_title_deprecation(self):
         client = WebClient(base_url=self.thread.server_url, token="xoxb-api_test")
         with self.assertWarnsRegex(
-            UserWarning, "assistant.threads.setTitle is deprecated. Please use agents.sessions.rename instead."
+            UserWarning, r"assistant\.threads\.setTitle is deprecated\. Please use agents\.sessions\.rename instead\."
         ):
             client.assistant_threads_setTitle(channel_id="D111", thread_ts="1111.2222", title="New title")
