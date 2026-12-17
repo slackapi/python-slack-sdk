@@ -18,10 +18,8 @@ for file in "$@"; do
 done
 
 if python -c 'import sys; sys.exit(sys.version_info < (3, 8))'; then
-    if ! python -m uv --version >/dev/null 2>&1; then
-        python -m pip install -r requirements/uv.txt
-    fi
-    python -m uv pip install -U -r requirements/uv.txt "${requirements[@]}"
+    python -m pip install -r requirements/uv.txt
+    python -m uv pip install -U "${requirements[@]}"
 else
     python -m pip install -U pip
     python -m pip install -U "${requirements[@]}"
