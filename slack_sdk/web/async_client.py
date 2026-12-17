@@ -3000,6 +3000,25 @@ class AsyncWebClient(AsyncBaseClient):
             kwargs.update({"workflow_ids": workflow_ids})
         return await self.api_call("admin.workflows.collaborators.remove", params=kwargs)
 
+    async def admin_workflows_triggers_types_permissions_lookup(
+        self,
+        *,
+        trigger_type_ids: Union[str, Sequence[str]],
+        **kwargs,
+    ) -> AsyncSlackResponse:
+        """List the permissions for using each trigger type.
+
+        https://docs.slack.dev/reference/methods/admin.workflows.triggers.types.permissions.lookup
+
+        Args:
+            trigger_type_ids: The trigger type IDs for which to get the permissions.
+        """
+        if isinstance(trigger_type_ids, (list, tuple)):
+            kwargs.update({"trigger_type_ids": ",".join(trigger_type_ids)})
+        else:
+            kwargs.update({"trigger_type_ids": trigger_type_ids})
+        return await self.api_call("admin.workflows.triggers.types.permissions.lookup", params=kwargs)
+
     async def admin_workflows_unpublish(
         self,
         *,
