@@ -92,6 +92,18 @@ class TestAsyncWebClient(unittest.TestCase):
         await self.client.conversations_list(exclude_archived=True)  # ok
 
     @async_test
+    async def test_admin_users_session_invalidate(self):
+        self.client.token = "xoxb-coverage"
+        with warnings.catch_warnings(record=True) as warning_list:
+            warnings.simplefilter("always")
+            response = await self.client.admin_users_session_invalidate(session_id="12345", user_id="U12345")
+        self.assertEqual([], [w for w in warning_list if "team_id" in str(w.message)])
+        self.assertEqual({"session_id": "12345", "user_id": "U12345"}, response.req_args["params"])
+        with self.assertWarnsRegex(UserWarning, "team_id"):
+            response = await self.client.admin_users_session_invalidate(session_id="12345", team_id="T12345")
+        self.assertEqual({"session_id": "12345", "team_id": "T12345"}, response.req_args["params"])
+
+    @async_test
     async def test_chat_postMessage_container_id(self):
         self.client.token = "xoxb-coverage"
         with warnings.catch_warnings(record=True) as warning_list:

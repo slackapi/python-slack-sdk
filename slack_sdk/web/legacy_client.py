@@ -2092,14 +2092,22 @@ class LegacyWebClient(LegacyBaseClient):
         self,
         *,
         session_id: str,
-        team_id: str,
+        team_id: Optional[str] = None,
+        user_id: Optional[str] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """Revoke a single session for a user. The user will be forced to login to Slack.
 
         https://docs.slack.dev/reference/methods/admin.users.session.invalidate
+
+        Args:
+            session_id: ID of the session to invalidate.
+            team_id: Deprecated. No longer listed in the method reference. Use `user_id` instead.
+            user_id: ID of the user that the session belongs to.
         """
-        kwargs.update({"session_id": session_id, "team_id": team_id})
+        if team_id is not None:
+            warnings.warn("The team_id parameter is no longer supported. Please use user_id instead.", stacklevel=2)
+        kwargs.update({"session_id": session_id, "team_id": team_id, "user_id": user_id})
         return self.api_call("admin.users.session.invalidate", params=kwargs)
 
     def admin_users_session_list(
