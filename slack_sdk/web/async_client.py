@@ -250,7 +250,7 @@ class AsyncWebClient(AsyncBaseClient):
             kwargs.update({"member_types": ",".join(member_types)})
         else:
             kwargs.update({"member_types": member_types})
-        return await self.api_call("admin.analytics.members.metadata", params=kwargs)
+        return await self.api_call("admin.analytics.members.metadata", http_verb="GET", params=kwargs)
 
     async def admin_analytics_messages_activity(
         self,

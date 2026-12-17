@@ -251,7 +251,7 @@ class LegacyWebClient(LegacyBaseClient):
             kwargs.update({"member_types": ",".join(member_types)})
         else:
             kwargs.update({"member_types": member_types})
-        return self.api_call("admin.analytics.members.metadata", params=kwargs)
+        return self.api_call("admin.analytics.members.metadata", http_verb="GET", params=kwargs)
 
     def admin_analytics_messages_activity(
         self,
