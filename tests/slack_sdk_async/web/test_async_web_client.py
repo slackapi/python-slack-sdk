@@ -104,6 +104,18 @@ class TestAsyncWebClient(unittest.TestCase):
         self.assertEqual({"session_id": "12345", "team_id": "T12345"}, response.req_args["params"])
 
     @async_test
+    async def test_chat_postMessage_container_id(self):
+        self.client.token = "xoxb-coverage"
+        with warnings.catch_warnings(record=True) as warning_list:
+            warnings.simplefilter("always")
+            response = await self.client.chat_postMessage(channel="C123", text="hi")
+        self.assertEqual([], [w for w in warning_list if "container_id" in str(w.message)])
+        self.assertEqual({"channel": "C123", "text": "hi"}, response.req_args["json"])
+        with self.assertWarnsRegex(UserWarning, "container_id"):
+            response = await self.client.chat_postMessage(channel="C123", text="hi", container_id="C456")
+        self.assertEqual({"channel": "C123", "text": "hi", "container_id": "C456"}, response.req_args["json"])
+
+    @async_test
     async def test_issue_690_oauth_v2_access_async(self):
         self.client.token = "xoxb-stale-example"
         resp = await self.client.oauth_v2_access(

@@ -1,7 +1,7 @@
 ---
 name: managing-dependencies
 description: >-
-  Use when adding, bumping, pinning, or reviewing a dependency in requirements.txt or requirements/*.txt, including taking or fixing a Dependabot PR. Also use when pip install fails on some Python versions in CI but not others ("Could not find a version that satisfies the requirement", "No matching distribution found", "Requires-Python", "ResolutionImpossible"), including PyPy-only failures, and when dropping support for an old Python version.
+  Use when adding, bumping, pinning, or reviewing a dependency in requirements.txt or requirements/*.txt, including taking or fixing a Dependabot PR. Also use when the install step (uv, or pip on Python 3.7) fails on some Python versions in CI but not others ("No solution found when resolving dependencies", "does not satisfy Python>=", "Could not find a version that satisfies the requirement", "No matching distribution found", "Requires-Python", "ResolutionImpossible"), including PyPy-only failures, and when dropping support for an old Python version.
 ---
 
 # Managing dependencies
@@ -49,7 +49,7 @@ other-pkg>=3,<4
 
 An old Python's ceiling is the first release that dropped it, not the release Dependabot proposes. If `pkg` dropped 3.9 at 2.3 and the target is 2.5.1, the 3.9 line is `<2.3`, since 2.3 through 2.5.0 are 3.10-only too.
 
-- **From a red CI job:** the failing install log is ground truth. The lowest version on its `Ignored the following versions that require a different python version` line is that Python's ceiling.
+- **From a red CI job:** CI installs with uv, so the log says `No solution found when resolving dependencies` and names the Python the requested release needs (`pkg>=2.5.1 depends on Python>=3.10`). That tells you which Pythons to split off, but not their ceiling; find it with `pip index versions` below. On Python 3.7, where `scripts/install.sh` uses pip, the lowest version on the `Ignored the following versions that require a different python version` line is the ceiling.
 - **For any Python:** `pip index versions <pkg> --python-version 3.9` lists what 3.9 can install, newest first. Run it again for the next Python up; the first release newer than 3.9's newest is 3.9's ceiling.
 - **The pre-bump lower bound** is in the Dependabot PR title (`update pkg requirement from <3,>=2.0 to >=2.5.1,<3`) or `git diff`.
 

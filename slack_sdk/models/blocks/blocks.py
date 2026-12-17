@@ -881,7 +881,7 @@ class TaskCardBlock(Block):
             output: Output of the task in the form of a single "rich_text" entity.
             sources: Array of URL source elements used to generate a response.
             status: The state of a task. Either "pending", "in_progress", "complete", or "error".
-            icon: Icon associated with the task.
+            icon: A Slack icon object associated with the task.
         """
         super().__init__(type=self.type, block_id=block_id)
         show_unknown_key_warning(self, others)
