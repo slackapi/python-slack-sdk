@@ -153,11 +153,11 @@ class MockHandler(SimpleHTTPRequestHandler):
                                     if "slack_id" not in u and "external_id" not in u:
                                         raise Exception(f"User ({u}) is invalid value")
                     else:
-                        ids = ["channels", "users", "channel_ids"]
+                        ids = {"channels", "users"}
                         if request_body:
                             for k, v in request_body.items():
-                                if k in ids:
-                                    if not re.compile(r"^[^,\[\]]+?,[^,\[\]]+$").match(v):
+                                if k in ids or k.endswith("_ids"):
+                                    if not re.fullmatch(r"[^,\s\[\]\"']+(?:,[^,\s\[\]\"']+)*", v):
                                         raise Exception(f"The parameter {k} is not a comma-separated string value: {v}")
                     body = {"ok": True, "method": parsed_path.path.replace("/", "")}
                 else:
