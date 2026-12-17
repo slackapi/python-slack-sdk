@@ -127,6 +127,22 @@ class TestWebClient(unittest.TestCase):
         response = self.client.admin_analytics_channels_metadata(team_id="T123", privacy="all", query="launch", limit=100)
         self.assertEqual({"team_id": "T123", "privacy": "all", "query": "launch", "limit": 100}, response.req_args["params"])
 
+    def test_admin_analytics_members_activity(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.admin_analytics_members_activity()
+        self.assertEqual({}, response.req_args["params"])
+        for member_types, user_ids in [
+            (["regular_members", "org_admins"], ["U111", "U222"]),
+            ("regular_members,org_admins", "U111,U222"),
+        ]:
+            response = self.client.admin_analytics_members_activity(
+                date="2026-09-30", member_types=member_types, user_ids=user_ids
+            )
+            self.assertEqual(
+                {"date": "2026-09-30", "member_types": "regular_members,org_admins", "user_ids": "U111,U222"},
+                response.req_args["params"],
+            )
+
     def test_admin_analytics_messages_activity(self):
         self.client.token = "xoxb-coverage"
         response = self.client.admin_analytics_messages_activity(channel="C0123456789")
