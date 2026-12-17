@@ -2102,7 +2102,7 @@ class LegacyWebClient(LegacyBaseClient):
 
         Args:
             session_id: ID of the session to invalidate.
-            team_id: Deprecated. Slack does not use this. Use `user_id` instead.
+            team_id: Deprecated. No longer listed in the method reference. Use `user_id` instead.
             user_id: ID of the user that the session belongs to.
         """
         if team_id is not None:
