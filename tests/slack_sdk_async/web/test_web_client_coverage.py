@@ -1023,8 +1023,8 @@ class TestWebClientCoverage(unittest.TestCase):
                 self.api_methods_to_call.remove(method(team_id="T123", user_id="W123")["method"])
                 await async_method(team_id="T123", user_id="W123")
             elif method_name == "admin_users_session_invalidate":
-                self.api_methods_to_call.remove(method(session_id="XXX", team_id="T111")["method"])
-                await async_method(session_id="XXX", team_id="T111")
+                self.api_methods_to_call.remove(method(session_id="XXX", user_id="W123")["method"])
+                await async_method(session_id="XXX", user_id="W123")
             elif method_name == "admin_users_session_reset":
                 self.api_methods_to_call.remove(method(user_id="W123")["method"])
                 await async_method(user_id="W123")
