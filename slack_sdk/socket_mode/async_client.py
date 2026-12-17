@@ -4,7 +4,7 @@ import logging
 from asyncio import Queue, Lock
 from asyncio.futures import Future
 from logging import Logger
-from typing import Dict, Union, Any, Optional, List, Callable, Awaitable
+from typing import Dict, Union, Any, Optional, List, Set, Callable, Awaitable
 
 from slack_sdk.errors import SlackApiError
 from slack_sdk.socket_mode.async_listeners import (
@@ -14,6 +14,8 @@ from slack_sdk.socket_mode.async_listeners import (
 from slack_sdk.socket_mode.request import SocketModeRequest
 from slack_sdk.socket_mode.response import SocketModeResponse
 from slack_sdk.web.async_client import AsyncWebClient
+
+_running_listener_tasks: Set[Future] = set()
 
 
 class AsyncBaseSocketModeClient:
@@ -135,7 +137,9 @@ class AsyncBaseSocketModeClient:
             message: dict = {}
             if raw_message.startswith("{"):
                 message = json.loads(raw_message)
-            _: Future[None] = asyncio.ensure_future(self.run_message_listeners(message, raw_message))
+            task = asyncio.ensure_future(self.run_message_listeners(message, raw_message))
+            _running_listener_tasks.add(task)
+            task.add_done_callback(_running_listener_tasks.discard)
 
     async def run_message_listeners(self, message: dict, raw_message: str) -> None:
         session_id = await self.session_id()
