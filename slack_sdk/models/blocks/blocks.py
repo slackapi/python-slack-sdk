@@ -881,7 +881,7 @@ class TaskCardBlock(Block):
             output: Output of the task in the form of a single "rich_text" entity.
             sources: Array of URL source elements used to generate a response.
             status: The state of a task. Either "pending", "in_progress", "complete", or "error".
-            icon: Icon associated with the task.
+            icon: A Slack icon object associated with the task.
         """
         super().__init__(type=self.type, block_id=block_id)
         show_unknown_key_warning(self, others)
@@ -1577,7 +1577,7 @@ class LayoutItem(JsonObject):
 
         Args:
             block (required): The child block rendered in this layout item. Must be an allowed child block type.
-                Therefore, the number of child blocks per layout block allowed is 15 (5 layout rows × 3 layout items).
+                A layout block can hold at most 15 child blocks (5 layout rows × 3 layout items).
             width: One of narrow, standard (default), or wide. Refer to how items share space.
             horizontal_alignment: One of start, center, or end. Omit for default fill behavior.
         """

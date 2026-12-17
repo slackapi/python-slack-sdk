@@ -1007,7 +1007,7 @@ class SlackIconObject(JsonObject):
     attributes = {"name", "type"}
 
     def __init__(self, *, name: str, **others: dict):
-        """Defines an object containing Slack icon information to be used in a card block.
+        """Defines an object containing Slack icon information to be used in a card block or task card block.
 
         https://docs.slack.dev/reference/block-kit/composition-objects/slack-icon-object
 
