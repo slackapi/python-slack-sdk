@@ -10,7 +10,7 @@ from http.client import HTTPResponse
 from io import IOBase
 from ssl import SSLContext
 from typing import Any, Dict, Optional, Sequence, Union
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse
 from urllib.request import HTTPSHandler, OpenerDirector, ProxyHandler, Request, urlopen
 
 from slack_sdk import version
@@ -131,6 +131,7 @@ def _set_default_params(target: dict, default_params: dict) -> None:
 
 def _build_req_args(
     *,
+    api_method: str,
     token: Optional[str],
     http_verb: str,
     files: dict,
@@ -163,7 +164,9 @@ def _build_req_args(
     if json is not None and isinstance(json, dict):
         _set_default_params(json, default_params)
 
-    token = token
+    # These methods use client credentials instead of the client's access token.
+    if api_method.lstrip("/") in {"oauth.access", "oauth.v2.access", "oauth.v2.user.access", "openid.connect.token"}:
+        token = None
     if params is not None and "token" in params:
         token = params.pop("token")
     if json is not None and "token" in json:
@@ -189,17 +192,7 @@ def _build_req_args(
 
 def _parse_web_class_objects(kwargs) -> None:
     def to_dict(obj: Union[Dict, Block, Attachment, Chunk, Metadata, EventAndEntityMetadata, EntityMetadata]):
-        if isinstance(obj, Block):
-            return obj.to_dict()
-        if isinstance(obj, Attachment):
-            return obj.to_dict()
-        if isinstance(obj, Chunk):
-            return obj.to_dict()
-        if isinstance(obj, Metadata):
-            return obj.to_dict()
-        if isinstance(obj, EventAndEntityMetadata):
-            return obj.to_dict()
-        if isinstance(obj, EntityMetadata):
+        if isinstance(obj, (Block, Attachment, Chunk, Metadata, EventAndEntityMetadata, EntityMetadata)):
             return obj.to_dict()
         return obj
 
@@ -220,11 +213,7 @@ def _parse_web_class_objects(kwargs) -> None:
         kwargs.update({"chunks": dict_chunks})
 
     metadata = kwargs.get("metadata", None)
-    if metadata is not None and (
-        isinstance(metadata, Metadata)
-        or isinstance(metadata, EntityMetadata)
-        or isinstance(metadata, EventAndEntityMetadata)
-    ):
+    if isinstance(metadata, (Metadata, EntityMetadata, EventAndEntityMetadata)):
         kwargs.update({"metadata": to_dict(metadata)})
 
 
@@ -305,7 +294,12 @@ def _warn_if_message_text_content_is_missing(endpoint: str, kwargs: Dict[str, An
     # if the value is already serialized as a single str value.
     if attachments is not None and isinstance(attachments, list):
         if not all(
-            [isinstance(attachment, dict) and len(attachment.get("fallback", "").strip()) > 0 for attachment in attachments]
+            [
+                isinstance(attachment, dict)
+                and isinstance(attachment.get("fallback"), str)
+                and len(attachment["fallback"].strip()) > 0
+                for attachment in attachments
+            ]
         ):
             warnings.warn(missing_text_message, UserWarning)
             warnings.warn(missing_fallback_message, UserWarning)
@@ -415,7 +409,7 @@ def _upload_file_via_v2_url(
         else:
             raise SlackRequestError(f"Invalid proxy detected: {proxy} must be a str value")
 
-    if logger.level <= logging.DEBUG:
+    if logger.isEnabledFor(logging.DEBUG):
         logger.debug(f"Sending a request: POST {url}")
 
     resp: Optional[HTTPResponse] = None
@@ -425,14 +419,15 @@ def _upload_file_via_v2_url(
     else:
         resp = urlopen(req, context=ssl, timeout=timeout)
 
-    charset = resp.headers.get_content_charset() or "utf-8"
-    # read the response body here
-    body: str = resp.read().decode(charset)
-    if logger.level <= logging.DEBUG:
-        message = f"Received the following response - status: {resp.status}, headers: {dict(resp.headers)}, body: {body}"
-        logger.debug(message)
+    with resp:
+        charset = resp.headers.get_content_charset() or "utf-8"
+        # read the response body here
+        body: str = resp.read().decode(charset)
+        if logger.isEnabledFor(logging.DEBUG):
+            message = f"Received the following response - status: {resp.status}, headers: {dict(resp.headers)}, body: {body}"
+            logger.debug(message)
 
-    return {"status": resp.status, "headers": resp.headers, "body": body}
+        return {"status": resp.status, "headers": resp.headers, "body": body}
 
 
 def _validate_for_legacy_client(
@@ -454,3 +449,54 @@ def _print_files_upload_v2_suggestion():
         "which is mostly compatible and much stabler, instead."
     )
     warnings.warn(message)
+
+
+_REDACTED_PARAM_KEYS = frozenset(
+    {"authorization", "client_secret", "assertion", "code", "code_verifier", "signing_secret", "webhook_url"}
+)
+
+
+def _is_sensitive_key(key: Any) -> bool:
+    if not isinstance(key, str):
+        return False
+    lowered = key.lower()
+    return ("token" in lowered and not lowered.endswith(("_id", "_type"))) or lowered in _REDACTED_PARAM_KEYS
+
+
+def _convert_params_for_logging(values: Any) -> Dict[str, Any]:
+    if not values or not isinstance(values, dict):
+        return {}
+    result: Dict[str, Any] = {}
+    for k, v in values.items():
+        if _is_sensitive_key(k) and not isinstance(v, bool):
+            result[k] = "(redacted)"
+        elif isinstance(v, bytes):
+            result[k] = "(bytes)"
+        elif isinstance(v, dict):
+            result[k] = _convert_params_for_logging(v)
+        elif isinstance(v, list):
+            result[k] = [_convert_params_for_logging(item) if isinstance(item, dict) else item for item in v]
+        else:
+            result[k] = v
+    return result
+
+
+def _convert_response_body_for_logging(api_url: str, body: Any) -> Any:
+    if isinstance(body, str):
+        try:
+            parsed = json.loads(body)
+        except ValueError:
+            return body
+        if not isinstance(parsed, dict):
+            return body
+        redacted_body = _convert_response_body_for_logging(api_url, parsed)
+        return body if redacted_body == parsed else json.dumps(redacted_body, ensure_ascii=False)
+    if not isinstance(body, dict):
+        return body
+    result = _convert_params_for_logging(body)
+    incoming_webhook = result.get("incoming_webhook")
+    if isinstance(incoming_webhook, dict) and "url" in incoming_webhook:
+        incoming_webhook["url"] = "(redacted)"
+    if urlparse(api_url).path.endswith(("/apps.connections.open", "/rtm.connect", "/rtm.start")) and "url" in result:
+        result["url"] = "(redacted)"
+    return result

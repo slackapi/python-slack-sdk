@@ -3,7 +3,7 @@ from typing import Dict, Optional, Sequence, Set, Union
 
 from slack_sdk.models import show_unknown_key_warning
 from slack_sdk.models.basic_objects import JsonObject
-from slack_sdk.models.blocks import Block
+from slack_sdk.models.blocks import Block, SlackIconObject
 from slack_sdk.models.blocks.block_elements import UrlSourceElement
 
 
@@ -24,7 +24,7 @@ class Chunk(JsonObject):
         self.type = type
 
     @classmethod
-    def parse(cls, chunk: Union[Dict, "Chunk"]) -> Optional["Chunk"]:
+    def parse(cls, chunk: Optional[Union[Dict, "Chunk"]]) -> Optional["Chunk"]:
         if chunk is None:
             return None
         elif isinstance(chunk, Chunk):
@@ -103,6 +103,8 @@ class TaskUpdateChunk(Chunk):
             {
                 "id",
                 "title",
+                "hide_title",
+                "icon",
                 "status",
                 "details",
                 "output",
@@ -115,6 +117,8 @@ class TaskUpdateChunk(Chunk):
         *,
         id: str,
         title: str,
+        hide_title: Optional[bool] = None,
+        icon: Optional[Union[Dict, SlackIconObject]] = None,
         status: str,  # "pending", "in_progress", "complete", "error"
         details: Optional[str] = None,
         output: Optional[str] = None,
@@ -130,6 +134,8 @@ class TaskUpdateChunk(Chunk):
 
         self.id = id
         self.title = title
+        self.hide_title = hide_title
+        self.icon = SlackIconObject(**icon) if isinstance(icon, dict) else icon
         self.status = status
         self.details = details
         self.output = output

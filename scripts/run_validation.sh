@@ -27,4 +27,4 @@ fi
 
 echo "Running tests with coverage reporting ..."
 test_target="${1:-tests/}"
-PYTHONPATH=$PWD:$PYTHONPATH pytest --cov-report=xml --cov=slack_sdk/ $test_target
+PYTHONPATH=$PWD:$PYTHONPATH pytest -n auto --cov-report=xml --cov=slack_sdk/ $test_target

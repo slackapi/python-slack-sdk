@@ -70,6 +70,16 @@ el.replaceWith(d);
         )
         warnings.warn(message)
 
+    # 2021/10 rtm.start API deprecation
+    matched_prefixes = [prefix for prefix in deprecated_method_prefixes_2021_10 if method_name.startswith(prefix)]
+    if len(matched_prefixes) &gt; 0:
+        message = (
+            f&#34;{method_name} is deprecated. Please use rtm.connect instead. &#34;
+            &#34;For more info, go to &#34;
+            &#34;https://docs.slack.dev/changelog/2021-10-rtm-start-to-stop/&#34;
+        )
+        warnings.warn(message)
+
     # 2023/07 stars API deprecation
     matched_prefixes = [prefix for prefix in deprecated_method_prefixes_2023_07 if method_name.startswith(prefix)]
     if len(matched_prefixes) &gt; 0:

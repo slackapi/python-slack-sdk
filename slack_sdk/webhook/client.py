@@ -14,6 +14,8 @@ from .internal_utils import (
     _build_body,
     _build_request_headers,
     _debug_log_response,
+    _redact_url_for_logging,
+    _redact_url_in_text,
     get_user_agent,
 )
 from .webhook_response import WebhookResponse
@@ -142,9 +144,13 @@ class WebhookClient:
     def _perform_http_request(self, *, body: Dict[str, Any], headers: Dict[str, str]) -> WebhookResponse:
         raw_body = json.dumps(body)
         headers["Content-Type"] = "application/json;charset=utf-8"
+        url_for_logging = _redact_url_for_logging(self.url)
 
-        if self.logger.level <= logging.DEBUG:
-            self.logger.debug(f"Sending a request - url: {self.url}, body: {raw_body}, headers: {headers}")
+        if self.logger.isEnabledFor(logging.DEBUG):
+            headers_for_logging = {k: "(redacted)" if k.lower() == "authorization" else v for k, v in headers.items()}
+            self.logger.debug(
+                f"Sending a request - url: {url_for_logging}, body: {raw_body}, headers: {headers_for_logging}"
+            )
 
         url = self.url
         # NOTE: Intentionally ignore the `http_verb` here
@@ -186,6 +192,7 @@ class WebhookClient:
                 _debug_log_response(self.logger, resp)
 
                 # Try to find a retry handler for this error
+                error_for_logging = _redact_url_in_text(str(e), self.url)
                 retry_request = RetryHttpRequest.from_urllib_http_request(req)
                 retry_response = RetryHttpResponse(
                     status_code=e.code,
@@ -199,9 +206,10 @@ class WebhookClient:
                         response=retry_response,
                         error=e,
                     ):
-                        if self.logger.level <= logging.DEBUG:
-                            self.logger.info(
-                                f"A retry handler found: {type(handler).__name__} for {req.method} {req.full_url} - {e}"
+                        if self.logger.isEnabledFor(logging.DEBUG):
+                            self.logger.debug(
+                                f"A retry handler found: {type(handler).__name__} "
+                                f"for {req.method} {url_for_logging} - {error_for_logging}"
                             )
                         handler.prepare_for_next_attempt(
                             state=retry_state,
@@ -209,6 +217,7 @@ class WebhookClient:
                             response=retry_response,
                             error=e,
                         )
+                        self.logger.info(f"Going to retry the same request: {req.method} {url_for_logging}")
                         break
 
                 if retry_state.next_attempt_requested is False:
@@ -216,7 +225,8 @@ class WebhookClient:
 
             except Exception as err:
                 last_error = err
-                self.logger.error(f"Failed to send a request to Slack API server: {err}")
+                error_for_logging = _redact_url_in_text(str(err), self.url)
+                self.logger.error(f"Failed to send a request to Slack API server: {error_for_logging}")
 
                 # Try to find a retry handler for this error
                 retry_request = RetryHttpRequest.from_urllib_http_request(req)
@@ -227,9 +237,10 @@ class WebhookClient:
                         response=None,
                         error=err,
                     ):
-                        if self.logger.level <= logging.DEBUG:
-                            self.logger.info(
-                                f"A retry handler found: {type(handler).__name__} for {req.method} {req.full_url} - {err}"
+                        if self.logger.isEnabledFor(logging.DEBUG):
+                            self.logger.debug(
+                                f"A retry handler found: {type(handler).__name__} "
+                                f"for {req.method} {url_for_logging} - {error_for_logging}"
                             )
                         handler.prepare_for_next_attempt(
                             state=retry_state,
@@ -237,7 +248,7 @@ class WebhookClient:
                             response=None,
                             error=err,
                         )
-                        self.logger.info(f"Going to retry the same request: {req.method} {req.full_url}")
+                        self.logger.info(f"Going to retry the same request: {req.method} {url_for_logging}")
                         break
 
                 if retry_state.next_attempt_requested is False:
@@ -267,13 +278,14 @@ class WebhookClient:
             http_resp = opener.open(req, timeout=self.timeout)
         else:
             http_resp = urlopen(req, context=self.ssl, timeout=self.timeout)
-        charset: str = http_resp.headers.get_content_charset() or "utf-8"
-        response_body: str = http_resp.read().decode(charset)
-        resp = WebhookResponse(
-            url=url,
-            status_code=http_resp.status,
-            body=response_body,
-            headers=http_resp.headers,  # type: ignore[arg-type]
-        )
-        _debug_log_response(self.logger, resp)
-        return resp
+        with http_resp:
+            charset: str = http_resp.headers.get_content_charset() or "utf-8"
+            response_body: str = http_resp.read().decode(charset)
+            resp = WebhookResponse(
+                url=url,
+                status_code=http_resp.status,
+                body=response_body,
+                headers=http_resp.headers,  # type: ignore[arg-type]
+            )
+            _debug_log_response(self.logger, resp)
+            return resp

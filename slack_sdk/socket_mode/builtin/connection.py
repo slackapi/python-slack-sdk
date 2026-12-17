@@ -410,7 +410,7 @@ class Connection:
                             )
                             self.logger.warning(message)
                 else:
-                    time.sleep(0.2)
+                    break
             except socket.timeout:
                 time.sleep(0.01)
             except OSError as e:

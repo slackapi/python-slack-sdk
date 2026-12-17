@@ -5,7 +5,7 @@ from unittest.mock import patch
 import slack_sdk.errors as err
 from slack_sdk.models.blocks import DividerBlock
 from slack_sdk.web.async_client import AsyncWebClient
-from tests.slack_sdk_async.helpers import async_test
+from tests.helpers import async_test
 from tests.slack_sdk.web.mock_web_api_handler import MockHandler
 from tests.mock_web_api_server import setup_mock_web_api_server_async, cleanup_mock_web_api_server_async
 
@@ -15,7 +15,7 @@ class TestAsyncWebClient(unittest.TestCase):
         setup_mock_web_api_server_async(self, MockHandler)
         self.client = AsyncWebClient(
             token="xoxp-1234",
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
         )
 
     def tearDown(self):
@@ -92,7 +92,7 @@ class TestAsyncWebClient(unittest.TestCase):
 
     @async_test
     async def test_issue_690_oauth_v2_access_async(self):
-        self.client.token = ""
+        self.client.token = "xoxb-stale-example"
         resp = await self.client.oauth_v2_access(
             client_id="111.222",
             client_secret="secret",
@@ -105,6 +105,82 @@ class TestAsyncWebClient(unittest.TestCase):
                 client_secret="secret",
                 code="codeeeeeeeeee",
             )
+
+    @async_test
+    async def test_oauth_v2_access_without_client_secret_async(self):
+        self.client.token = "xoxb-stale-example"
+        resp = await self.client.oauth_v2_access(client_id="111.222", code="codeeeeeeeeee", code_verifier="secret12345")
+        self.assertIsNone(resp["error"])
+        self.assertEqual(
+            {"code": "codeeeeeeeeee", "code_verifier": "secret12345", "client_id": "111.222"},
+            resp.req_args["data"],
+        )
+        self.assertNotIn("Authorization", resp.req_args["headers"])
+
+    @async_test
+    async def test_oauth_v2_user_access_async(self):
+        self.client.token = "xoxb-stale-example"
+        resp = await self.client.oauth_v2_user_access(
+            client_id="111.222",
+            client_secret="secret",
+            code="codeeeeeeeeee",
+            code_verifier="secret12345",
+            redirect_uri="http://example.com",
+        )
+        self.assertIsNone(resp["error"])
+        self.assertEqual(
+            {"code": "codeeeeeeeeee", "code_verifier": "secret12345", "redirect_uri": "http://example.com"},
+            resp.req_args["data"],
+        )
+        with self.assertRaises(err.SlackApiError):
+            await self.client.oauth_v2_user_access(
+                client_id="999.999",
+                client_secret="secret",
+                code="codeeeeeeeeee",
+            )
+
+    @async_test
+    async def test_oauth_v2_exchange_async_sends_secrets_in_the_body(self):
+        self.client.token = "xoxb-coverage"
+        resp = await self.client.oauth_v2_exchange(client_id="111.222", client_secret="secret", token="xoxb-api_test")
+        self.assertEqual({"client_id": "111.222", "client_secret": "secret"}, resp.req_args["data"])
+        self.assertFalse(resp.req_args["params"])
+        self.assertEqual("Bearer xoxb-api_test", resp.req_args["headers"]["Authorization"])
+
+    @async_test
+    async def test_oauth_v2_short_token_rotation_async_sends_secrets_in_the_body(self):
+        self.client.token = "xoxb-coverage"
+        begin = await self.client.oauth_v2_beginShortTokenRotation(
+            client_id="111.222",
+            client_secret="secret",
+            token="xoxb-api_test",
+        )
+        self.assertEqual({"client_id": "111.222", "client_secret": "secret"}, begin.req_args["data"])
+        self.assertFalse(begin.req_args["params"])
+        self.assertEqual("Bearer xoxb-api_test", begin.req_args["headers"]["Authorization"])
+        complete = await self.client.oauth_v2_completeShortTokenRotation(
+            client_id="111.222",
+            client_secret="secret",
+            new_token="xoxp-new",
+            token="xoxb-api_test",
+        )
+        self.assertEqual(
+            {"client_id": "111.222", "client_secret": "secret", "new_token": "xoxp-new"},
+            complete.req_args["data"],
+        )
+        self.assertFalse(complete.req_args["params"])
+        self.assertEqual("Bearer xoxb-api_test", complete.req_args["headers"]["Authorization"])
+
+    @async_test
+    async def test_oauth_v2_user_access_without_client_secret_async(self):
+        self.client.token = "xoxb-stale-example"
+        resp = await self.client.oauth_v2_user_access(client_id="111.222", code="codeeeeeeeeee", code_verifier="secret12345")
+        self.assertIsNone(resp["error"])
+        self.assertEqual(
+            {"code": "codeeeeeeeeee", "code_verifier": "secret12345", "client_id": "111.222"},
+            resp.req_args["data"],
+        )
+        self.assertNotIn("Authorization", resp.req_args["headers"])
 
     @async_test
     async def test_issue_690_oauth_access_async(self):
@@ -127,7 +203,7 @@ class TestAsyncWebClient(unittest.TestCase):
     async def test_timeout_issue_712_async(self):
         client = AsyncWebClient(
             token="xoxp-1234",
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
             timeout=1,
         )
         with self.assertRaises(Exception):
@@ -140,7 +216,7 @@ class TestAsyncWebClient(unittest.TestCase):
             self.fail("SlackApiError expected here")
         except err.SlackApiError as e:
             self.assertEqual(
-                "The request to the Slack API failed. (url: http://localhost:8888/users.list, status: 404)\n"
+                f"The request to the Slack API failed. (url: {self.thread.server_url}/users.list, status: 404)\n"
                 "The server responded with: {}",
                 str(e),
             )
@@ -148,7 +224,7 @@ class TestAsyncWebClient(unittest.TestCase):
     @async_test
     async def test_user_agent_customization_issue_769_async(self):
         client = AsyncWebClient(
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
             token="xoxb-user-agent this_is test",
             user_agent_prefix="this_is",
             user_agent_suffix="test",
@@ -158,7 +234,7 @@ class TestAsyncWebClient(unittest.TestCase):
 
     @async_test
     async def test_default_team_id(self):
-        client = AsyncWebClient(base_url="http://localhost:8888", team_id="T_DEFAULT")
+        client = AsyncWebClient(base_url=self.thread.server_url, team_id="T_DEFAULT")
         resp = await client.users_list(token="xoxb-users_list_pagination")
         self.assertIsNone(resp["error"])
 

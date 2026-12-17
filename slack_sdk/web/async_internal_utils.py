@@ -2,14 +2,19 @@ import asyncio
 import json
 import logging
 from asyncio import AbstractEventLoop
+from contextlib import ExitStack
 from logging import Logger
-from typing import Optional, BinaryIO, Dict, Sequence, Union, List, Any
+from typing import Optional, Dict, Union, List, Any
 
 import aiohttp
 from aiohttp import ClientSession
 
 from slack_sdk.errors import SlackApiError
-from slack_sdk.web.internal_utils import _build_unexpected_body_error_message
+from slack_sdk.web.internal_utils import (
+    _build_unexpected_body_error_message,
+    _convert_params_for_logging,
+    _convert_response_body_for_logging,
+)
 
 from slack_sdk.http_retry.async_handler import AsyncRetryHandler
 from slack_sdk.http_retry.request import HttpRequest as RetryHttpRequest
@@ -27,18 +32,17 @@ def _get_event_loop() -> AbstractEventLoop:
         return loop
 
 
-def _files_to_data(req_args: dict) -> Sequence[BinaryIO]:
-    open_files = []
-    files = req_args.pop("files", None)
-    if files is not None:
-        for k, v in files.items():
-            if isinstance(v, str):
-                f = open(v.encode("utf-8", "ignore"), "rb")
-                open_files.append(f)
-                req_args["data"].update({k: f})
-            else:
-                req_args["data"].update({k: v})
-    return open_files
+def _files_to_data(req_args: dict) -> ExitStack:
+    with ExitStack() as stack:
+        files = req_args.pop("files", None)
+        if files is not None:
+            for k, v in files.items():
+                if isinstance(v, str):
+                    f = stack.enter_context(open(v.encode("utf-8", "ignore"), "rb"))
+                    req_args["data"].update({k: f})
+                else:
+                    req_args["data"].update({k: v})
+        return stack.pop_all()
 
 
 async def _request_with_session(
@@ -69,7 +73,7 @@ async def _request_with_session(
         )
 
     last_error: Optional[Exception] = None
-    resp: Optional[Dict[str, Any]] = None
+    response: Optional[Dict[str, Any]] = None
     try:
         retry_request = RetryHttpRequest(
             method=http_verb,
@@ -87,23 +91,17 @@ async def _request_with_session(
             retry_state.next_attempt_requested = False
             retry_response: Optional[RetryHttpResponse] = None
 
-            if logger.level <= logging.DEBUG:
-
-                def convert_params(values: dict) -> dict:
-                    if not values or not isinstance(values, dict):
-                        return {}
-                    return {k: ("(bytes)" if isinstance(v, bytes) else v) for k, v in values.items()}
-
+            if logger.isEnabledFor(logging.DEBUG):
                 headers = {
                     k: "(redacted)" if k.lower() == "authorization" else v for k, v in req_args.get("headers", {}).items()
                 }
                 logger.debug(
                     f"Sending a request - url: {http_verb} {api_url}, "
-                    f"params: {convert_params(req_args.get('params', 'n/a'))}, "
-                    f"files: {convert_params(req_args.get('files', 'n/a'))}, "
-                    f"data: {convert_params(req_args.get('data', 'n/a'))}, "
-                    f"json: {convert_params(req_args.get('json', 'n/a'))}, "
-                    f"proxy: {convert_params(req_args.get('proxy', 'n/a'))}, "
+                    f"params: {_convert_params_for_logging(req_args.get('params', 'n/a'))}, "
+                    f"files: {_convert_params_for_logging(req_args.get('files', 'n/a'))}, "
+                    f"data: {_convert_params_for_logging(req_args.get('data', 'n/a'))}, "
+                    f"json: {_convert_params_for_logging(req_args.get('json', 'n/a'))}, "
+                    f"proxy: {_convert_params_for_logging(req_args.get('proxy', 'n/a'))}, "
                     f"headers: {headers}"
                 )
 
@@ -151,10 +149,10 @@ async def _request_with_session(
                                     res,
                                 )
 
-                    if logger.level <= logging.DEBUG:
+                    if logger.isEnabledFor(logging.DEBUG):
                         body = "(binary)"
                         if isinstance(data, dict) or isinstance(data, str):
-                            body = data  # type: ignore[assignment]
+                            body = _convert_response_body_for_logging(api_url, data)
                         logger.debug(
                             "Received the following response - "
                             f"status: {res.status}, "
@@ -162,27 +160,36 @@ async def _request_with_session(
                             f"body: {body}"
                         )
 
+                    error: Optional[aiohttp.ClientResponseError] = None
+                    try:
+                        res.raise_for_status()
+                    except aiohttp.ClientResponseError as e:
+                        error = e
+
                     for handler in retry_handlers:
                         if await handler.can_retry_async(
                             state=retry_state,
                             request=retry_request,
                             response=retry_response,
+                            error=error,
                         ):
-                            if logger.level <= logging.DEBUG:
-                                logger.info(f"A retry handler found: {type(handler).__name__} for {http_verb} {api_url}")
+                            if logger.isEnabledFor(logging.DEBUG):
+                                logger.debug(f"A retry handler found: {type(handler).__name__} for {http_verb} {api_url}")
                             await handler.prepare_for_next_attempt_async(
                                 state=retry_state,
                                 request=retry_request,
                                 response=retry_response,
+                                error=error,
                             )
+                            logger.info(f"Going to retry the same request: {http_verb} {api_url}")
                             break
 
+                    response = {
+                        "data": data,
+                        "headers": res.headers,
+                        "status_code": res.status,
+                    }
                     if retry_state.next_attempt_requested is False:
-                        response = {
-                            "data": data,
-                            "headers": res.headers,
-                            "status_code": res.status,
-                        }
                         return response
 
             except Exception as e:
@@ -194,25 +201,24 @@ async def _request_with_session(
                         response=retry_response,
                         error=e,
                     ):
-                        if logger.level <= logging.DEBUG:
-                            logger.info(f"A retry handler found: {type(handler).__name__} for {http_verb} {api_url} - {e}")
+                        if logger.isEnabledFor(logging.DEBUG):
+                            logger.debug(f"A retry handler found: {type(handler).__name__} for {http_verb} {api_url} - {e}")
                         await handler.prepare_for_next_attempt_async(
                             state=retry_state,
                             request=retry_request,
                             response=retry_response,
                             error=e,
                         )
+                        logger.info(f"Going to retry the same request: {http_verb} {api_url}")
                         break
 
                 if retry_state.next_attempt_requested is False:
                     raise last_error
 
-        if resp is not None:
-            return resp
+        if response is not None:
+            return response
         raise last_error  # type: ignore[misc]
 
     finally:
         if not use_running_session:
             await session.close()  # type: ignore[union-attr]
-
-    return response

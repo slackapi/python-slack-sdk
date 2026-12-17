@@ -10,7 +10,7 @@ from slack_sdk.models.messages.chunk import MarkdownTextChunk, TaskUpdateChunk
 from slack_sdk.web.async_client import AsyncWebClient
 from tests.mock_web_api_server import cleanup_mock_web_api_server, setup_mock_web_api_server
 from tests.slack_sdk.web.mock_web_api_handler import MockHandler
-from tests.slack_sdk_async.helpers import async_test
+from tests.helpers import async_test
 
 
 class ChatStreamMockHandler(MockHandler):
@@ -20,14 +20,14 @@ class ChatStreamMockHandler(MockHandler):
         try:
             # put_nowait is common between Queue & asyncio.Queue, it does not need to be awaited
             self.server.queue.put_nowait(self.path)
+            len_header = self.headers.get("Content-Length") or 0
+            content_len = int(len_header)
+            post_body = self.rfile.read(content_len)
 
             # Standard auth and validation from parent
             if self.is_valid_token() and self.is_valid_user_agent():
                 token = self.headers["authorization"].split(" ")[1]
                 parsed_path = urlparse(self.path)
-                len_header = self.headers.get("Content-Length") or 0
-                content_len = int(len_header)
-                post_body = self.rfile.read(content_len)
                 request_body = None
                 if post_body:
                     try:
@@ -77,7 +77,7 @@ class TestAsyncChatStream(unittest.TestCase):
         setup_mock_web_api_server(self, ChatStreamMockHandler)
         self.client = AsyncWebClient(
             token="xoxb-chat_stream_test",
-            base_url="http://localhost:8888",
+            base_url=self.thread.server_url,
         )
 
     def tearDown(self):

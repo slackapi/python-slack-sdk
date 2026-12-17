@@ -10,7 +10,7 @@ import logging
 from concurrent.futures.thread import ThreadPoolExecutor
 from logging import Logger
 from queue import Queue
-from threading import Lock
+from threading import Lock, Thread
 from typing import Callable, List, Optional, Tuple, Union
 
 import websocket
@@ -114,6 +114,7 @@ class SocketModeClient(BaseSocketModeClient):
         self.socket_mode_request_listeners = []
 
         self.current_session = None
+        self._current_session_thread: Optional[Tuple[WebSocketApp, Thread]] = None
         self.current_session_runner = IntervalRunner(self._run_current_session, 0.5).start()
 
         self.current_app_monitor_started = False
@@ -167,7 +168,7 @@ class SocketModeClient(BaseSocketModeClient):
         ):
             if self.logger.isEnabledFor(logging.DEBUG):
                 self.logger.debug(f"on_close invoked: (code: {close_status_code}, message: {close_msg})")
-            if self.auto_reconnect_enabled:
+            if self.auto_reconnect_enabled and ws is self.current_session:
                 self.logger.info("Received CLOSE event. Reconnecting...")
                 self.connect_to_new_endpoint()
             for listener in self.on_close_listeners:
@@ -219,10 +220,7 @@ class SocketModeClient(BaseSocketModeClient):
                 if self.is_connected():
                     self.current_session.send(message)  # type: ignore[union-attr]
                 else:
-                    self.logger.warning(
-                        f"The current session (session id: {self.session_id()}) is no longer active. "  # type: ignore[attr-defined] # noqa: E501
-                        "Failed to send a message"
-                    )
+                    self.logger.warning("The current session is no longer active. Failed to send a message")
                     raise e
 
     def close(self) -> None:
@@ -235,22 +233,40 @@ class SocketModeClient(BaseSocketModeClient):
         self.message_workers.shutdown()
 
     def _run_current_session(self):
-        if self.current_session is not None:
-            try:
-                self.logger.info("Starting to receive messages from a new connection")
-                self.current_session.run_forever(
-                    ping_interval=self.ping_interval,
-                    http_proxy_host=self.http_proxy_host,
-                    http_proxy_port=self.http_proxy_port,
-                    http_proxy_auth=self.http_proxy_auth,
-                    proxy_type=self.proxy_type,
-                )
-                self.logger.info("Stopped receiving messages from a connection")
-            except Exception as e:
-                self.logger.exception(f"Failed to start or stop the current session: {e}")
-                # To let the monitoring job detect the connection issue, closing this session
-                if self.current_session is not None:
-                    self.current_session.close()
+        """Starts the current session on its own thread unless one is already running it.
+
+        A replaced session's thread can stay in run_forever for up to 10 seconds after it's closed,
+        websocket-client's select timeout when no ping_timeout is passed, so each session gets a thread
+        instead of sharing one that the next session waits on.
+        """
+        session = self.current_session
+        if session is None or self.closed:
+            return
+        if self._current_session_thread is not None:
+            running_session, running_thread = self._current_session_thread
+            if running_session is session and running_thread.is_alive():
+                return
+        thread = Thread(target=self._run_session, args=(session,), daemon=True)
+        self._current_session_thread = (session, thread)
+        thread.start()
+
+    def _run_session(self, session: WebSocketApp):
+        if session is not self.current_session or self.closed:
+            return
+        try:
+            self.logger.info("Starting to receive messages from a new connection")
+            session.run_forever(
+                ping_interval=self.ping_interval,
+                http_proxy_host=self.http_proxy_host,
+                http_proxy_port=self.http_proxy_port,
+                http_proxy_auth=self.http_proxy_auth,
+                proxy_type=self.proxy_type,
+            )
+            self.logger.info("Stopped receiving messages from a connection")
+        except Exception as e:
+            self.logger.exception(f"Failed to start or stop the current session: {e}")
+            # To let the monitoring job detect the connection issue, closing this session
+            session.close()
 
     def _monitor_current_session(self):
         if self.current_app_monitor_started:

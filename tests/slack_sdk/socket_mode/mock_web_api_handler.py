@@ -45,12 +45,12 @@ class MockHandler(SimpleHTTPRequestHandler):
         try:
             # put_nowait is common between Queue & asyncio.Queue, it does not need to be awaited
             self.server.queue.put_nowait(self.path)
+            len_header = self.headers.get("Content-Length") or 0
+            content_len = int(len_header)
+            post_body = self.rfile.read(content_len)
             if self.is_valid_token() and self.is_valid_user_agent():
                 parsed_path = urlparse(self.path)
 
-                len_header = self.headers.get("Content-Length") or 0
-                content_len = int(len_header)
-                post_body = self.rfile.read(content_len)
                 request_body = None
                 if post_body:
                     try:
@@ -81,7 +81,7 @@ class MockHandler(SimpleHTTPRequestHandler):
                 if self.path == "/apps.connections.open":
                     body = {
                         "ok": True,
-                        "url": "ws://0.0.0.0:3001/link",
+                        "url": getattr(self.server, "socket_mode_url", "ws://127.0.0.1:1/link"),
                     }
                 if self.path == "/api.test" and request_body:
                     body = {"ok": True, "args": request_body}

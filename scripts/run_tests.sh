@@ -14,4 +14,4 @@ echo "Generating code ..." && python scripts/codegen.py --path .
 echo "Running ruff (code formatter) ..." && ./scripts/format.sh --no-install
 
 echo "Running tests ..."
-PYTHONPATH=$PWD:$PYTHONPATH pytest $test_target
+PYTHONPATH=$PWD:$PYTHONPATH pytest -n auto $test_target

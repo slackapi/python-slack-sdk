@@ -292,7 +292,8 @@ el.replaceWith(d);
 
     def disconnect(self):
         &#34;&#34;&#34;Disconnects the current session.&#34;&#34;&#34;
-        self.current_session.disconnect()
+        if self.current_session is not None:
+            self.current_session.disconnect()
 
     def close(self) -&gt; None:
         &#34;&#34;&#34;Closes this instance and cleans up underlying resources.
@@ -300,8 +301,16 @@ el.replaceWith(d);
         After calling this method, this instance is no longer usable.
         &#34;&#34;&#34;
         self.closed = True
+        self.auto_reconnect_enabled = False
+        self.current_session_state.terminated = True
         self.disconnect()
-        self.current_session.close()
+        if self.current_session is not None:
+            self.current_session.close()
+        self.current_session_runner.shutdown()
+        self.current_app_monitor.shutdown()
+        self.message_queue.put(None)
+        self.message_processor.shutdown()
+        self.message_workers.shutdown(wait=False)
 
     def start(self) -&gt; None:
         &#34;&#34;&#34;Establishes an RTM connection and blocks the current thread.&#34;&#34;&#34;
@@ -324,13 +333,13 @@ el.replaceWith(d);
 
     def enqueue_message(self, message: str):
         self.message_queue.put(message)
-        if self.logger.level &lt;= logging.DEBUG:
+        if self.logger.isEnabledFor(logging.DEBUG):
             self.logger.debug(f&#34;A new message enqueued (current queue size: {self.message_queue.qsize()})&#34;)
 
     def process_message(self):
         try:
             raw_message = self.message_queue.get(timeout=1)
-            if self.logger.level &lt;= logging.DEBUG:
+            if self.logger.isEnabledFor(logging.DEBUG):
                 self.logger.debug(f&#34;A message dequeued (current queue size: {self.message_queue.qsize()})&#34;)
 
             if raw_message is not None:
@@ -354,7 +363,7 @@ el.replaceWith(d);
 
     def run_message_listeners(self, message: dict) -&gt; None:
         type = message.get(&#34;type&#34;)
-        if self.logger.level &lt;= logging.DEBUG:
+        if self.logger.isEnabledFor(logging.DEBUG):
             self.logger.debug(f&#34;Message processing started (type: {type})&#34;)
         try:
             for listener in self.message_listeners:
@@ -365,7 +374,7 @@ el.replaceWith(d);
         except Exception as e:
             self.logger.exception(f&#34;Failed to run message listeners: {e}&#34;)
         finally:
-            if self.logger.level &lt;= logging.DEBUG:
+            if self.logger.isEnabledFor(logging.DEBUG):
                 self.logger.debug(f&#34;Message processing completed (type: {type})&#34;)
 
     # --------------------------------------------------------------
@@ -378,7 +387,7 @@ el.replaceWith(d);
         return None
 
     def run_all_message_listeners(self, message: str):
-        if self.logger.level &lt;= logging.DEBUG:
+        if self.logger.isEnabledFor(logging.DEBUG):
             self.logger.debug(f&#34;on_message invoked: (message: {message})&#34;)
         self.enqueue_message(message)
         for listener in self.on_message_listeners:
@@ -392,7 +401,7 @@ el.replaceWith(d);
             listener(error)
 
     def run_all_close_listeners(self, code: int, reason: Optional[str] = None):
-        if self.logger.level &lt;= logging.DEBUG:
+        if self.logger.isEnabledFor(logging.DEBUG):
             self.logger.debug(f&#34;on_close invoked (session id: {self.session_id()})&#34;)
         if self.auto_reconnect_enabled:
             self.logger.info(f&#34;Received CLOSE event. Going to reconnect... (session id: {self.session_id()})&#34;)
@@ -539,8 +548,16 @@ el.replaceWith(d);
     After calling this method, this instance is no longer usable.
     &#34;&#34;&#34;
     self.closed = True
+    self.auto_reconnect_enabled = False
+    self.current_session_state.terminated = True
     self.disconnect()
-    self.current_session.close()</code></pre>
+    if self.current_session is not None:
+        self.current_session.close()
+    self.current_session_runner.shutdown()
+    self.current_app_monitor.shutdown()
+    self.message_queue.put(None)
+    self.message_processor.shutdown()
+    self.message_workers.shutdown(wait=False)</code></pre>
 </details>
 <div class="desc"><p>Closes this instance and cleans up underlying resources.</p>
 <p>After calling this method, this instance is no longer usable.</p></div>
@@ -626,7 +643,8 @@ el.replaceWith(d);
 </summary>
 <pre><code class="python">def disconnect(self):
     &#34;&#34;&#34;Disconnects the current session.&#34;&#34;&#34;
-    self.current_session.disconnect()</code></pre>
+    if self.current_session is not None:
+        self.current_session.disconnect()</code></pre>
 </details>
 <div class="desc"><p>Disconnects the current session.</p></div>
 </dd>
@@ -640,7 +658,7 @@ el.replaceWith(d);
 </summary>
 <pre><code class="python">def enqueue_message(self, message: str):
     self.message_queue.put(message)
-    if self.logger.level &lt;= logging.DEBUG:
+    if self.logger.isEnabledFor(logging.DEBUG):
         self.logger.debug(f&#34;A new message enqueued (current queue size: {self.message_queue.qsize()})&#34;)</code></pre>
 </details>
 <div class="desc"></div>
@@ -753,7 +771,7 @@ el.replaceWith(d);
 <pre><code class="python">def process_message(self):
     try:
         raw_message = self.message_queue.get(timeout=1)
-        if self.logger.level &lt;= logging.DEBUG:
+        if self.logger.isEnabledFor(logging.DEBUG):
             self.logger.debug(f&#34;A message dequeued (current queue size: {self.message_queue.qsize()})&#34;)
 
         if raw_message is not None:
@@ -796,7 +814,7 @@ el.replaceWith(d);
 <span>Expand source code</span>
 </summary>
 <pre><code class="python">def run_all_close_listeners(self, code: int, reason: Optional[str] = None):
-    if self.logger.level &lt;= logging.DEBUG:
+    if self.logger.isEnabledFor(logging.DEBUG):
         self.logger.debug(f&#34;on_close invoked (session id: {self.session_id()})&#34;)
     if self.auto_reconnect_enabled:
         self.logger.info(f&#34;Received CLOSE event. Going to reconnect... (session id: {self.session_id()})&#34;)
@@ -832,7 +850,7 @@ el.replaceWith(d);
 <span>Expand source code</span>
 </summary>
 <pre><code class="python">def run_all_message_listeners(self, message: str):
-    if self.logger.level &lt;= logging.DEBUG:
+    if self.logger.isEnabledFor(logging.DEBUG):
         self.logger.debug(f&#34;on_message invoked: (message: {message})&#34;)
     self.enqueue_message(message)
     for listener in self.on_message_listeners:
@@ -850,7 +868,7 @@ el.replaceWith(d);
 </summary>
 <pre><code class="python">def run_message_listeners(self, message: dict) -&gt; None:
     type = message.get(&#34;type&#34;)
-    if self.logger.level &lt;= logging.DEBUG:
+    if self.logger.isEnabledFor(logging.DEBUG):
         self.logger.debug(f&#34;Message processing started (type: {type})&#34;)
     try:
         for listener in self.message_listeners:
@@ -861,7 +879,7 @@ el.replaceWith(d);
     except Exception as e:
         self.logger.exception(f&#34;Failed to run message listeners: {e}&#34;)
     finally:
-        if self.logger.level &lt;= logging.DEBUG:
+        if self.logger.isEnabledFor(logging.DEBUG):
             self.logger.debug(f&#34;Message processing completed (type: {type})&#34;)</code></pre>
 </details>
 <div class="desc"></div>
