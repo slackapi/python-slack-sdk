@@ -33,7 +33,7 @@ These are the most important constraints in this project. Violating any of them 
 
 5. **Use project scripts, not raw tool commands.** Run `./scripts/run_tests.sh`, not `pytest` directly. The scripts handle codegen and formatting.
 
-6. **Never edit `docs/reference/` by hand.** pdoc generates it from the docstrings in `slack_sdk/`. Change the docstrings and regenerate with `./scripts/generate_api_docs.sh`.
+6. **Never edit `docs/reference/` by hand.** pdoc generates it from the docstrings in `slack_sdk/`. Change the docstrings and regenerate with `./scripts/generate_api_docs.sh`. Docstrings are for the public interface only: what developers call, import, or implement (like `WebClient` methods or `InstallationStore`). Start internal helpers with `_` and leave them without one: pdoc publishes every name without a leading `_`, and a few older helpers (like `convert_bool_to_0_or_1` in `web/internal_utils.py`) predate that convention, so a docstring makes them read as public API. Don't remove existing docstrings in passing.
 
 ## Architecture
 
