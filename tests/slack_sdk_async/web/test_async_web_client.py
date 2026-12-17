@@ -1,5 +1,6 @@
 import re
 import unittest
+import warnings
 from unittest.mock import patch
 
 import slack_sdk.errors as err
@@ -89,6 +90,18 @@ class TestAsyncWebClient(unittest.TestCase):
         await self.client.conversations_list(exclude_archived=1)  # ok
         await self.client.conversations_list(exclude_archived="true")  # ok
         await self.client.conversations_list(exclude_archived=True)  # ok
+
+    @async_test
+    async def test_chat_postMessage_container_id(self):
+        self.client.token = "xoxb-coverage"
+        with warnings.catch_warnings(record=True) as warning_list:
+            warnings.simplefilter("always")
+            response = await self.client.chat_postMessage(channel="C123", text="hi")
+        self.assertEqual([], [w for w in warning_list if "container_id" in str(w.message)])
+        self.assertEqual({"channel": "C123", "text": "hi"}, response.req_args["json"])
+        with self.assertWarnsRegex(UserWarning, "container_id"):
+            response = await self.client.chat_postMessage(channel="C123", text="hi", container_id="C456")
+        self.assertEqual({"channel": "C123", "text": "hi", "container_id": "C456"}, response.req_args["json"])
 
     @async_test
     async def test_issue_690_oauth_v2_access_async(self):

@@ -4656,6 +4656,11 @@ class WebClient(BaseClient):
 
         https://docs.slack.dev/reference/methods/chat.postMessage
         """
+        if container_id is not None:
+            warnings.warn(
+                "The container_id parameter is no longer supported. Please remove it from the arguments.",
+                stacklevel=2,
+            )
         kwargs.update(
             {
                 "channel": channel,

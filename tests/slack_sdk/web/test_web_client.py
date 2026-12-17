@@ -3,6 +3,7 @@ import re
 import socket
 import unittest
 import time
+import warnings
 from unittest.mock import MagicMock, patch
 
 import slack_sdk.errors as err
@@ -402,6 +403,17 @@ class TestWebClient(unittest.TestCase):
                 {"channel_id": "C123", "include_folders": encoded},
                 response.req_args["params"],
             )
+
+    def test_chat_postMessage_container_id(self):
+        self.client.token = "xoxb-coverage"
+        with warnings.catch_warnings(record=True) as warning_list:
+            warnings.simplefilter("always")
+            response = self.client.chat_postMessage(channel="C123", text="hi")
+        self.assertEqual([], [w for w in warning_list if "container_id" in str(w.message)])
+        self.assertEqual({"channel": "C123", "text": "hi"}, response.req_args["json"])
+        with self.assertWarnsRegex(UserWarning, "container_id"):
+            response = self.client.chat_postMessage(channel="C123", text="hi", container_id="C456")
+        self.assertEqual({"channel": "C123", "text": "hi", "container_id": "C456"}, response.req_args["json"])
 
     def test_files_completeUploadExternal_blocks(self):
         self.client.token = "xoxb-coverage"
