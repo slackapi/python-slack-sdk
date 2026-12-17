@@ -230,11 +230,17 @@ class AsyncWebClient(AsyncBaseClient):
 
         Args:
             include_deactivated_since: Also return members deactivated on or after this day, as `YYYY-MM-DD` in UTC.
-            team_id: Workspace ID to scope the results to.
-            member_types: Comma-separated list of member types to include.
+              Without it, only active members are returned.
+            team_id: Workspace ID to scope the results to. With an organization-level token, omit it for
+              organization-wide results. A workspace-level token may only pass its own workspace.
+            member_types: Comma-separated list of member types to include. Omit to include every member type.
             query: Space-delimited search terms matched against member names, and against email addresses when the
-                organization shows them.
-            cursor: Set `cursor` to `next_cursor` returned by the previous call to list items in the next page
+              organization shows them. When the organization hides email addresses, or hides guest email addresses,
+              the search does not match on email at all, so a hidden address cannot be recovered by searching for it.
+              Only matching members are returned.
+            cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor`
+              attribute returned by a previous request's `response_metadata`. Default value fetches the first "page"
+              of the collection.
             limit: Maximum number of members to return. Max allowed is 500.
         """
         kwargs.update(
