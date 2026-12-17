@@ -1,0 +1,7 @@
+# pip install -r requirements/uv.txt
+
+# uv
+# Note: scripts/install.sh pip-installs uv from this file once per environment, then uv installs
+# the requirements files and keeps itself on this pin. uv has no Python 3.7 wheel, so 3.7 installs
+# with pip until that version is dropped (#1634).
+uv==0.13.17

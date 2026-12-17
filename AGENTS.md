@@ -187,7 +187,7 @@ Always use the project scripts instead of calling tools like `pytest` directly.
 ./scripts/install.sh
 ```
 
-Installs all project dependencies (testing, optional, and tools). It uses `uv pip install` into the active environment when `uv` is on your PATH (CI gets the latest uv from `astral-sh/setup-uv`), and pip otherwise. Pass requirements files to install only those (`./scripts/install.sh requirements/testing.txt`), as CI does. This script is called automatically by `run_validation.sh`, `run_integration_tests.sh`, and `run_mypy.sh`, so you typically don't need to run it separately.
+Installs all project dependencies (testing, optional, and tools). It installs uv, pinned in `requirements/uv.txt`, into the active environment the first time, then installs everything with `python -m uv pip install`; Python 3.7, which uv can't be installed on, uses pip. Pass requirements files to install only those (`./scripts/install.sh requirements/testing.txt`), as CI does. This script is called automatically by `run_validation.sh`, `run_integration_tests.sh`, and `run_mypy.sh`, so you typically don't need to run it separately.
 
 ### Full Validation
 
