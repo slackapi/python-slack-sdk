@@ -2095,7 +2095,7 @@ class WebClient(BaseClient):
             user_id: ID of the user that the session belongs to.
         """
         if team_id is not None:
-            warnings.warn("The team_id parameter is no longer supported. Please use user_id instead.")
+            warnings.warn("The team_id parameter is no longer supported. Please use user_id instead.", stacklevel=2)
         kwargs.update({"session_id": session_id, "team_id": team_id, "user_id": user_id})
         return self.api_call("admin.users.session.invalidate", params=kwargs)
 
