@@ -2941,7 +2941,7 @@ class AsyncWebClient(AsyncBaseClient):
         user_ids: Optional[Union[str, Sequence[str]]] = None,
         team_ids: Optional[Union[str, Sequence[str]]] = None,
         org_ids: Optional[Union[str, Sequence[str]]] = None,
-        permissions: Optional[Union[str, Dict[str, Any], Sequence[Dict[str, Any]]]] = None,
+        permissions: Optional[Union[str, Dict[str, Any]]] = None,
         **kwargs,
     ) -> AsyncSlackResponse:
         """Set the permissions for using a trigger type.
@@ -2954,7 +2954,7 @@ class AsyncWebClient(AsyncBaseClient):
             user_ids: List of user IDs to allow for named_entities visibility
             team_ids: List of workspace IDs to allow access (max 50 items)
             org_ids: List of enterprise IDs to allow access
-            permissions: Set multiple permission types using the `permissions` array
+            permissions: Dict of permissions keyed by permission type ID, nested under a `permissions` key
         """
         kwargs.update({"id": id, "visibility": visibility})
         if isinstance(user_ids, (list, tuple)):
@@ -2969,7 +2969,7 @@ class AsyncWebClient(AsyncBaseClient):
             kwargs.update({"org_ids": ",".join(org_ids)})
         else:
             kwargs.update({"org_ids": org_ids})
-        if isinstance(permissions, (dict, list, tuple)):
+        if isinstance(permissions, dict):
             kwargs.update({"permissions": json.dumps(permissions)})
         else:
             kwargs.update({"permissions": permissions})

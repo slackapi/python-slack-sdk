@@ -1044,10 +1044,10 @@ class TestWebClientCoverage(unittest.TestCase):
                     method(id="FTT01", visibility="named_entities", user_ids=["U00000001", "U00000002"])["method"]
                 )
                 method(id="FTT01", visibility="named_entities", user_ids="U00000001,U00000002")
-                method(id="FTT01", permissions=[{"type": "trigger_type", "visibility": "everyone"}])
+                method(id="FTT01", permissions={"permissions": {"trigger_type": {"visibility": "everyone"}}})
                 await async_method(id="FTT01", visibility="named_entities", user_ids=["U00000001", "U00000002"])
                 await async_method(id="FTT01", visibility="named_entities", user_ids="U00000001,U00000002")
-                await async_method(id="FTT01", permissions=[{"type": "trigger_type", "visibility": "everyone"}])
+                await async_method(id="FTT01", permissions={"permissions": {"trigger_type": {"visibility": "everyone"}}})
             elif method_name == "admin_workflows_unpublish":
                 self.api_methods_to_call.remove(method(workflow_ids=["W"])["method"])
                 await async_method(workflow_ids=["W"])

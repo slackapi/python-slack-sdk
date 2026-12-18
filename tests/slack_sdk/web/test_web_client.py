@@ -355,13 +355,18 @@ class TestWebClient(unittest.TestCase):
                 },
                 response.req_args["params"],
             )
-        response = self.client.admin_workflows_triggers_types_permissions_set(
-            id="FTT01", permissions=[{"type": "trigger_type", "visibility": "everyone"}]
-        )
-        self.assertEqual(
-            {"id": "FTT01", "permissions": '[{"type": "trigger_type", "visibility": "everyone"}]'},
-            response.req_args["params"],
-        )
+        for permissions in [
+            {"permissions": {"trigger_type": {"visibility": "named_entities", "user_ids": ["U00000001"]}}},
+            '{"permissions": {"trigger_type": {"visibility": "named_entities", "user_ids": ["U00000001"]}}}',
+        ]:
+            response = self.client.admin_workflows_triggers_types_permissions_set(id="FTT01", permissions=permissions)
+            self.assertEqual(
+                {
+                    "id": "FTT01",
+                    "permissions": '{"permissions": {"trigger_type": {"visibility": "named_entities", "user_ids": ["U00000001"]}}}',
+                },
+                response.req_args["params"],
+            )
 
     def test_apps_auth_external_delete(self):
         self.client.token = "xoxb-coverage"

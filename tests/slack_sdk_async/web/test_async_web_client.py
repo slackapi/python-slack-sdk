@@ -91,6 +91,22 @@ class TestAsyncWebClient(unittest.TestCase):
         await self.client.conversations_list(exclude_archived=True)  # ok
 
     @async_test
+    async def test_admin_workflows_triggers_types_permissions_set(self):
+        self.client.token = "xoxb-coverage"
+        for permissions in [
+            {"permissions": {"trigger_type": {"visibility": "named_entities", "user_ids": ["U00000001"]}}},
+            '{"permissions": {"trigger_type": {"visibility": "named_entities", "user_ids": ["U00000001"]}}}',
+        ]:
+            response = await self.client.admin_workflows_triggers_types_permissions_set(id="FTT01", permissions=permissions)
+            self.assertEqual(
+                {
+                    "id": "FTT01",
+                    "permissions": '{"permissions": {"trigger_type": {"visibility": "named_entities", "user_ids": ["U00000001"]}}}',
+                },
+                response.req_args["params"],
+            )
+
+    @async_test
     async def test_issue_690_oauth_v2_access_async(self):
         self.client.token = "xoxb-stale-example"
         resp = await self.client.oauth_v2_access(
