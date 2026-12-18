@@ -84,7 +84,8 @@ el.replaceWith(d);
     matched_prefixes = [prefix for prefix in deprecated_method_prefixes_2023_07 if method_name.startswith(prefix)]
     if len(matched_prefixes) &gt; 0:
         message = (
-            f&#34;{method_name} is deprecated. For more info, go to &#34;
+            f&#34;{method_name} is deprecated. Please use the todos.* methods instead. &#34;
+            &#34;For more info, go to &#34;
             &#34;https://docs.slack.dev/changelog/2023-07-its-later-already-for-stars-and-reminders/&#34;
         )
         warnings.warn(message)
@@ -95,6 +96,15 @@ el.replaceWith(d);
         message = (
             f&#34;{method_name} is deprecated. For more info, go to &#34;
             &#34;https://docs.slack.dev/changelog/2023-08-workflow-steps-from-apps-step-back/&#34;
+        )
+        warnings.warn(message)
+
+    replacement = deprecated_methods_2026_08.get(method_name)
+    if replacement is not None:
+        message = (
+            f&#34;{method_name} is deprecated. Please use {replacement} instead. &#34;
+            &#34;For more info, go to &#34;
+            &#34;https://docs.slack.dev/ai/migrating-to-agent-messaging#migration&#34;
         )
         warnings.warn(message)</code></pre>
 </details>
