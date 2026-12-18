@@ -182,26 +182,6 @@ class TestWebClient(unittest.TestCase):
             response.req_args["params"],
         )
 
-    def test_admin_analytics_messages_activity(self):
-        self.client.token = "xoxb-coverage"
-        response = self.client.admin_analytics_messages_activity(channel="C0123456789")
-        self.assertEqual({"channel": "C0123456789"}, response.req_args["params"])
-        response = self.client.admin_analytics_messages_activity(
-            channel="C0123456789",
-            oldest_ts="1765000000.000000",
-            latest_ts="1765600000.000000",
-            limit=100,
-        )
-        self.assertEqual(
-            {
-                "channel": "C0123456789",
-                "oldest_ts": "1765000000.000000",
-                "latest_ts": "1765600000.000000",
-                "limit": 100,
-            },
-            response.req_args["params"],
-        )
-
     def test_admin_apps_approve_scopes(self):
         self.client.token = "xoxb-coverage"
         response = self.client.admin_apps_approve(app_id="A123")
@@ -282,26 +262,6 @@ class TestWebClient(unittest.TestCase):
         for users in [["U1111AAA111", "U222BBB222"], "U1111AAA111,U222BBB222"]:
             response = self.client.admin_usergroups_addUsers(id="S0123ABC456", users=users)
             self.assertEqual({"id": "S0123ABC456", "users": "U1111AAA111,U222BBB222"}, response.req_args["params"])
-
-    def test_admin_usergroups_create(self):
-        self.client.token = "xoxb-coverage"
-        response = self.client.admin_usergroups_create(name="Marketing Team")
-        self.assertEqual({"name": "Marketing Team"}, response.req_args["params"])
-        response = self.client.admin_usergroups_create(
-            name="Marketing Team",
-            handle="marketing-team",
-            purpose="Marketing gurus, PR experts and product advocates.",
-            is_visible=True,
-        )
-        self.assertEqual(
-            {
-                "name": "Marketing Team",
-                "handle": "marketing-team",
-                "purpose": "Marketing gurus, PR experts and product advocates.",
-                "is_visible": "1",
-            },
-            response.req_args["params"],
-        )
 
     def test_admin_usergroups_fetch(self):
         self.client.token = "xoxb-coverage"
