@@ -1,12 +1,26 @@
 #!/bin/bash
 # ./scripts/install.sh
-# Installs all project dependencies (testing, optional, and tools)
+# Installs project dependencies
+# all (testing, optional, and tools): ./scripts/install.sh
+# specific files: ./scripts/install.sh requirements/testing.txt requirements/optional.txt
+
+set -e
 
 script_dir=$(dirname $0)
 cd ${script_dir}/..
 
-pip install -U pip
+if [ $# -eq 0 ]; then
+    set -- requirements/testing.txt requirements/optional.txt requirements/tools.txt
+fi
+requirements=()
+for file in "$@"; do
+    requirements+=(-r "$file")
+done
 
-pip install -U -r requirements/testing.txt
-pip install -U -r requirements/optional.txt
-pip install -U -r requirements/tools.txt
+if python -c 'import sys; sys.exit(sys.version_info < (3, 8))'; then
+    python -m pip install -r requirements/uv.txt
+    python -m uv pip install -U "${requirements[@]}"
+else
+    python -m pip install -U pip
+    python -m pip install -U "${requirements[@]}"
+fi

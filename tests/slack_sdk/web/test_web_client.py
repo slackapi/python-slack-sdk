@@ -3,11 +3,12 @@ import re
 import socket
 import unittest
 import time
-from unittest.mock import patch
+import warnings
+from unittest.mock import MagicMock, patch
 
 import slack_sdk.errors as err
 from slack_sdk import WebClient
-from slack_sdk.models.blocks import DividerBlock
+from slack_sdk.models.blocks import DividerBlock, RichTextBlock
 from slack_sdk.models.metadata import Metadata
 from tests.slack_sdk.web.mock_web_api_handler import MockHandler
 from tests.mock_web_api_server import setup_mock_web_api_server, cleanup_mock_web_api_server
@@ -268,6 +269,38 @@ class TestWebClient(unittest.TestCase):
                 response.req_args["params"],
             )
 
+    def test_chat_postMessage_container_id(self):
+        self.client.token = "xoxb-coverage"
+        with warnings.catch_warnings(record=True) as warning_list:
+            warnings.simplefilter("always")
+            response = self.client.chat_postMessage(channel="C123", text="hi")
+        self.assertEqual([], [w for w in warning_list if "container_id" in str(w.message)])
+        self.assertEqual({"channel": "C123", "text": "hi"}, response.req_args["json"])
+        with self.assertWarnsRegex(UserWarning, "container_id"):
+            response = self.client.chat_postMessage(channel="C123", text="hi", container_id="C456")
+        self.assertEqual({"channel": "C123", "text": "hi", "container_id": "C456"}, response.req_args["json"])
+
+    def test_files_completeUploadExternal_blocks(self):
+        self.client.token = "xoxb-coverage"
+        files = [{"id": "F123", "title": "report.csv"}]
+        response = self.client.files_completeUploadExternal(files=files, channel_id="C123")
+        self.assertNotIn("blocks", response.req_args["params"])
+        blocks = [
+            {"type": "rich_text", "elements": [{"type": "rich_text_section", "elements": [{"type": "text", "text": "hi"}]}]}
+        ]
+        for value in [blocks, [RichTextBlock(**blocks[0])], json.dumps(blocks)]:
+            response = self.client.files_completeUploadExternal(files=files, channel_id="C123", blocks=value)
+            self.assertEqual(blocks, json.loads(response.req_args["params"]["blocks"]))
+
+    def test_files_upload_v2_channels(self):
+        self.client.token = "xoxb-coverage"
+        for channels in [["C123", "C456"], "C123,C456"]:
+            with patch.object(self.client, "_upload_file", return_value=MagicMock(status=200)), patch.object(
+                self.client, "files_completeUploadExternal"
+            ) as complete:
+                self.client.files_upload_v2(content="hi", channels=channels)
+            self.assertEqual(channels, complete.call_args[1]["channels"])
+
     def test_team_info_slackbot_availability(self):
         self.client.token = "xoxb-coverage"
         response = self.client.team_info(team="T123")
@@ -276,6 +309,23 @@ class TestWebClient(unittest.TestCase):
             response = self.client.team_info(team="T123", include_slackbot_availability=include)
             self.assertEqual(
                 {"team": "T123", "include_slackbot_availability": encoded},
+                response.req_args["params"],
+            )
+
+    def test_usergroups_additional_channels(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.usergroups_create(name="Marketing")
+        self.assertEqual({"name": "Marketing"}, response.req_args["params"])
+        for additional_channels in [["C123", "C234"], "C123,C234"]:
+            response = self.client.usergroups_create(name="Marketing", additional_channels=additional_channels)
+            self.assertEqual({"name": "Marketing", "additional_channels": "C123,C234"}, response.req_args["params"])
+            response = self.client.usergroups_update(usergroup="S123", additional_channels=additional_channels)
+            self.assertEqual({"usergroup": "S123", "additional_channels": "C123,C234"}, response.req_args["params"])
+            response = self.client.usergroups_users_update(
+                usergroup="S123", users="U123,U234", additional_channels=additional_channels
+            )
+            self.assertEqual(
+                {"usergroup": "S123", "users": "U123,U234", "additional_channels": "C123,C234"},
                 response.req_args["params"],
             )
 
@@ -301,6 +351,20 @@ class TestWebClient(unittest.TestCase):
             resp.req_args["params"],
         )
         self.assertNotIn("Authorization", resp.req_args["headers"])
+
+    def test_oauth_v2_access_assertion(self):
+        self.client.token = "xoxb-stale-example"
+        resp = self.client.oauth_v2_access(
+            client_id="111.222",
+            client_secret="secret",
+            grant_type="urn:ietf:params:oauth:grant-type:jwt-bearer",
+            assertion="eyJhbGciOiJSUzI1NiIsInR",
+        )
+        self.assertIsNone(resp["error"])
+        self.assertEqual(
+            {"grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer", "assertion": "eyJhbGciOiJSUzI1NiIsInR"},
+            resp.req_args["params"],
+        )
 
     def test_oauth_v2_user_access(self):
         self.client.token = "xoxb-stale-example"
@@ -352,6 +416,19 @@ class TestWebClient(unittest.TestCase):
         self.assertIsNone(resp["error"])
         with self.assertRaises(err.SlackApiError):
             self.client.oauth_access(client_id="999.999", client_secret="secret", code="codeeeeeeeeee")
+
+    def test_openid_connect_token_code_verifier(self):
+        self.client.token = "xoxb-stale-example"
+        resp = self.client.openid_connect_token(
+            client_id="111.222",
+            client_secret="secret",
+            code="codeeeeeeeeee",
+            code_verifier="dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+        )
+        self.assertEqual(
+            {"code": "codeeeeeeeeee", "code_verifier": "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"},
+            resp.req_args["params"],
+        )
 
     def test_issue_705_no_param_request_pagination(self):
         self.client.token = "xoxb-users_list_pagination"
