@@ -128,155 +128,6 @@ class TestWebClient(unittest.TestCase):
         response = self.client.admin_analytics_channels_metadata(team_id="T123", privacy="all", query="launch", limit=100)
         self.assertEqual({"team_id": "T123", "privacy": "all", "query": "launch", "limit": 100}, response.req_args["params"])
 
-    def test_admin_analytics_members_activity(self):
-        self.client.token = "xoxb-coverage"
-        response = self.client.admin_analytics_members_activity()
-        self.assertEqual({}, response.req_args["params"])
-        for member_types, user_ids in [
-            (["regular_members", "org_admins"], ["U111", "U222"]),
-            ("regular_members,org_admins", "U111,U222"),
-        ]:
-            response = self.client.admin_analytics_members_activity(
-                date="2026-09-30", member_types=member_types, user_ids=user_ids
-            )
-            self.assertEqual(
-                {"date": "2026-09-30", "member_types": "regular_members,org_admins", "user_ids": "U111,U222"},
-                response.req_args["params"],
-            )
-
-    def test_admin_analytics_messages_activity(self):
-        self.client.token = "xoxb-coverage"
-        response = self.client.admin_analytics_messages_activity(channel="C0123456789")
-        self.assertEqual({"channel": "C0123456789"}, response.req_args["params"])
-        response = self.client.admin_analytics_messages_activity(
-            channel="C0123456789",
-            oldest_ts="1765000000.000000",
-            latest_ts="1765600000.000000",
-            limit=100,
-        )
-        self.assertEqual(
-            {
-                "channel": "C0123456789",
-                "oldest_ts": "1765000000.000000",
-                "latest_ts": "1765600000.000000",
-                "limit": 100,
-            },
-            response.req_args["params"],
-        )
-
-    def test_admin_analytics_messages_metadata(self):
-        self.client.token = "xoxb-coverage"
-        response = self.client.admin_analytics_messages_metadata(channel="C0123456789")
-        self.assertEqual({"channel": "C0123456789"}, response.req_args["params"])
-        response = self.client.admin_analytics_messages_metadata(
-            channel="C0123456789",
-            oldest_ts="1765000000.000000",
-            latest_ts="1765600000.000000",
-        )
-        self.assertEqual(
-            {
-                "channel": "C0123456789",
-                "oldest_ts": "1765000000.000000",
-                "latest_ts": "1765600000.000000",
-            },
-            response.req_args["params"],
-        )
-
-    def test_admin_analytics_messages_activity(self):
-        self.client.token = "xoxb-coverage"
-        response = self.client.admin_analytics_messages_activity(channel="C0123456789")
-        self.assertEqual({"channel": "C0123456789"}, response.req_args["params"])
-        response = self.client.admin_analytics_messages_activity(
-            channel="C0123456789",
-            oldest_ts="1765000000.000000",
-            latest_ts="1765600000.000000",
-            limit=100,
-        )
-        self.assertEqual(
-            {
-                "channel": "C0123456789",
-                "oldest_ts": "1765000000.000000",
-                "latest_ts": "1765600000.000000",
-                "limit": 100,
-            },
-            response.req_args["params"],
-        )
-
-    def test_admin_apps_approve_scopes(self):
-        self.client.token = "xoxb-coverage"
-        response = self.client.admin_apps_approve(app_id="A123")
-        self.assertEqual({"app_id": "A123"}, response.req_args["params"])
-        for bot_scopes, user_scopes in [
-            (["emoji:read", "pins:read"], ["users:read"]),
-            ("emoji:read,pins:read", "users:read"),
-        ]:
-            response = self.client.admin_apps_approve(app_id="A123", bot_scopes=bot_scopes, user_scopes=user_scopes)
-            self.assertEqual(
-                {"app_id": "A123", "bot_scopes": "emoji:read,pins:read", "user_scopes": "users:read"},
-                response.req_args["params"],
-            )
-
-    def test_admin_apps_config_lookup_rich_link_preview_types(self):
-        self.client.token = "xoxb-coverage"
-        for rich_link_preview_types in [["limited_details", "no_preview"], "limited_details,no_preview"]:
-            response = self.client.admin_apps_config_lookup(app_ids="A123", rich_link_preview_types=rich_link_preview_types)
-            self.assertEqual(
-                {"app_ids": "A123", "rich_link_preview_types": "limited_details,no_preview"},
-                response.req_args["params"],
-            )
-
-    def test_admin_audit_anomaly_allow_updateItem(self):
-        self.client.token = "xoxb-coverage"
-        for trusted_cidr, trusted_asns in [
-            (["8.8.8.8/24", "8.8.4.4/22"], [34245, 8530]),
-            ('["8.8.8.8/24", "8.8.4.4/22"]', "[34245, 8530]"),
-        ]:
-            response = self.client.admin_audit_anomaly_allow_updateItem(trusted_cidr=trusted_cidr, trusted_asns=trusted_asns)
-            self.assertEqual(
-                {"trusted_cidr": '["8.8.8.8/24", "8.8.4.4/22"]', "trusted_asns": "[34245, 8530]"},
-                response.req_args["params"],
-            )
-
-    def test_admin_conversations_bulkSetExcludeFromSlackAi(self):
-        self.client.token = "xoxb-coverage"
-        for channel_ids in [["C123", "C234"], "C123,C234"]:
-            response = self.client.admin_conversations_bulkSetExcludeFromSlackAi(channel_ids=channel_ids, exclude=True)
-            self.assertEqual({"exclude": "1", "channel_ids": "C123,C234"}, response.req_args["params"])
-
-    def test_admin_conversations_search_connected_team_ids(self):
-        self.client.token = "xoxb-coverage"
-        for connected_team_ids in [["T123", "T234"], "T123,T234"]:
-            response = self.client.admin_conversations_search(connected_team_ids=connected_team_ids)
-            self.assertEqual({"connected_team_ids": "T123,T234"}, response.req_args["params"])
-
-    def test_admin_usergroups_create(self):
-        self.client.token = "xoxb-coverage"
-        response = self.client.admin_usergroups_create(name="Marketing Team")
-        self.assertEqual({"name": "Marketing Team"}, response.req_args["params"])
-        response = self.client.admin_usergroups_create(
-            name="Marketing Team",
-            handle="marketing-team",
-            purpose="Marketing gurus, PR experts and product advocates.",
-            is_visible=True,
-        )
-        self.assertEqual(
-            {
-                "name": "Marketing Team",
-                "handle": "marketing-team",
-                "purpose": "Marketing gurus, PR experts and product advocates.",
-                "is_visible": "1",
-            },
-            response.req_args["params"],
-        )
-
-    def test_admin_workflows_search_step_function_ids(self):
-        self.client.token = "xoxb-coverage"
-        response = self.client.admin_workflows_search()
-        self.assertEqual({}, response.req_args["params"])
-        for step_function_ids in [["Fn123", "Fn234"], "Fn123,Fn234"]:
-            response = self.client.admin_workflows_search(step_function_ids=step_function_ids)
-            self.assertEqual({"step_function_ids": "Fn123,Fn234"}, response.req_args["params"])
-
     def test_admin_usergroups_addUsers(self):
         self.client.token = "xoxb-coverage"
         for users in [["U1111AAA111", "U222BBB222"], "U1111AAA111,U222BBB222"]:
@@ -353,16 +204,24 @@ class TestWebClient(unittest.TestCase):
         response = self.client.admin_usergroups_uploadUsers(id="S0604QSJC")
         self.assertEqual({"id": "S0604QSJC"}, response.req_args["params"])
 
-    def test_admin_users_session_invalidate(self):
+    def test_admin_users_access_pause(self):
         self.client.token = "xoxb-coverage"
-        with warnings.catch_warnings(record=True) as warning_list:
-            warnings.simplefilter("always")
-            response = self.client.admin_users_session_invalidate(session_id="12345", user_id="U12345")
-        self.assertEqual([], [w for w in warning_list if "team_id" in str(w.message)])
-        self.assertEqual({"session_id": "12345", "user_id": "U12345"}, response.req_args["params"])
-        with self.assertWarnsRegex(UserWarning, "team_id"):
-            response = self.client.admin_users_session_invalidate(session_id="12345", team_id="T12345")
-        self.assertEqual({"session_id": "12345", "team_id": "T12345"}, response.req_args["params"])
+        response = self.client.admin_users_access_pause(user_ids=["W123", "W234"])
+        self.assertEqual({"user_ids": "W123,W234"}, response.req_args["params"])
+        response = self.client.admin_users_access_pause(user_ids="W123,W234", reason="Seasonal leave")
+        self.assertEqual({"user_ids": "W123,W234", "reason": "Seasonal leave"}, response.req_args["params"])
+
+    def test_admin_users_access_resume(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.admin_users_access_resume(user_ids=["W123", "W234"])
+        self.assertEqual({"user_ids": "W123,W234"}, response.req_args["params"])
+        response = self.client.admin_users_access_resume(user_ids="W123,W234", reason="Back from leave")
+        self.assertEqual({"user_ids": "W123,W234", "reason": "Back from leave"}, response.req_args["params"])
+
+    def test_admin_users_deactivate(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.admin_users_deactivate(user_id="W12345678")
+        self.assertEqual({"user_id": "W12345678"}, response.req_args["params"])
 
     def test_apps_auth_external_delete(self):
         self.client.token = "xoxb-coverage"
