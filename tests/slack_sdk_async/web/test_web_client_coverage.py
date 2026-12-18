@@ -18,6 +18,8 @@ class TestWebClientCoverage(unittest.TestCase):
         "admin.analytics.channels.activity",
         "admin.analytics.channels.metadata",
         "admin.analytics.getFile",
+        "admin.analytics.members.metadata",
+        "admin.analytics.members.activity",
         "admin.analytics.messages.activity",
         "admin.analytics.messages.metadata",
         "admin.analytics.slackbot.skills",
@@ -459,6 +461,24 @@ class TestWebClientCoverage(unittest.TestCase):
             elif method_name == "admin_analytics_getFile":
                 self.api_methods_to_call.remove(method(date="2020-09-01", type="member")["method"])
                 await async_method(date="2020-09-01", type="member")
+            elif method_name == "admin_analytics_members_activity":
+                self.api_methods_to_call.remove(
+                    method(date="2026-09-30", member_types=["regular_members", "org_admins"], user_ids=["U111", "U222"])[
+                        "method"
+                    ]
+                )
+                method(member_types="regular_members", user_ids="U111")
+                await async_method(
+                    date="2026-09-30", member_types=["regular_members", "org_admins"], user_ids=["U111", "U222"]
+                )
+                await async_method(member_types="regular_members", user_ids="U111")
+            elif method_name == "admin_analytics_members_metadata":
+                self.api_methods_to_call.remove(
+                    method(query="alex", member_types=["regular_members", "single_channel_guests"])["method"]
+                )
+                method(member_types="regular_members")
+                await async_method(query="alex", member_types=["regular_members", "single_channel_guests"])
+                await async_method(member_types="regular_members")
             elif method_name == "admin_analytics_messages_activity":
                 self.api_methods_to_call.remove(method(channel="C0123456789")["method"])
                 await async_method(channel="C0123456789")
@@ -1009,8 +1029,8 @@ class TestWebClientCoverage(unittest.TestCase):
                 self.api_methods_to_call.remove(method(team_id="T123", user_id="W123")["method"])
                 await async_method(team_id="T123", user_id="W123")
             elif method_name == "admin_users_session_invalidate":
-                self.api_methods_to_call.remove(method(session_id="XXX", team_id="T111")["method"])
-                await async_method(session_id="XXX", team_id="T111")
+                self.api_methods_to_call.remove(method(session_id="XXX", user_id="W123")["method"])
+                await async_method(session_id="XXX", user_id="W123")
             elif method_name == "admin_users_session_reset":
                 self.api_methods_to_call.remove(method(user_id="W123")["method"])
                 await async_method(user_id="W123")
@@ -1547,7 +1567,11 @@ class TestWebClientCoverage(unittest.TestCase):
                 await async_method(filename="foo.png", length=123)
             elif method_name == "files_completeUploadExternal":
                 self.api_methods_to_call.remove(method(files=[{"id": "F111"}])["method"])
+                method(files=[{"id": "F111"}], channels=["C123", "G123"])
+                method(files=[{"id": "F111"}], channels="C123,G123")
                 await async_method(files=[{"id": "F111"}])
+                await async_method(files=[{"id": "F111"}], channels=["C123", "G123"])
+                await async_method(files=[{"id": "F111"}], channels="C123,G123")
             elif method_name == "functions_completeSuccess":
                 self.api_methods_to_call.remove(method(function_execution_id="Fn111", outputs={"num": 123})["method"])
                 await async_method(function_execution_id="Fn111", outputs={"num": 123})

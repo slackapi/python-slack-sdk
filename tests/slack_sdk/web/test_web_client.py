@@ -3,7 +3,8 @@ import re
 import socket
 import unittest
 import time
-from unittest.mock import patch
+import warnings
+from unittest.mock import MagicMock, patch
 
 import slack_sdk.errors as err
 from slack_sdk import WebClient
@@ -126,6 +127,22 @@ class TestWebClient(unittest.TestCase):
         self.assertEqual({}, response.req_args["params"])
         response = self.client.admin_analytics_channels_metadata(team_id="T123", privacy="all", query="launch", limit=100)
         self.assertEqual({"team_id": "T123", "privacy": "all", "query": "launch", "limit": 100}, response.req_args["params"])
+
+    def test_admin_analytics_members_activity(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.admin_analytics_members_activity()
+        self.assertEqual({}, response.req_args["params"])
+        for member_types, user_ids in [
+            (["regular_members", "org_admins"], ["U111", "U222"]),
+            ("regular_members,org_admins", "U111,U222"),
+        ]:
+            response = self.client.admin_analytics_members_activity(
+                date="2026-09-30", member_types=member_types, user_ids=user_ids
+            )
+            self.assertEqual(
+                {"date": "2026-09-30", "member_types": "regular_members,org_admins", "user_ids": "U111,U222"},
+                response.req_args["params"],
+            )
 
     def test_admin_analytics_messages_activity(self):
         self.client.token = "xoxb-coverage"
@@ -343,6 +360,17 @@ class TestWebClient(unittest.TestCase):
         response = self.client.admin_users_access_pause(user_ids="W123,W234", reason="Seasonal leave")
         self.assertEqual({"user_ids": "W123,W234", "reason": "Seasonal leave"}, response.req_args["params"])
 
+    def test_admin_users_session_invalidate(self):
+        self.client.token = "xoxb-coverage"
+        with warnings.catch_warnings(record=True) as warning_list:
+            warnings.simplefilter("always")
+            response = self.client.admin_users_session_invalidate(session_id="12345", user_id="U12345")
+        self.assertEqual([], [w for w in warning_list if "team_id" in str(w.message)])
+        self.assertEqual({"session_id": "12345", "user_id": "U12345"}, response.req_args["params"])
+        with self.assertWarnsRegex(UserWarning, "team_id"):
+            response = self.client.admin_users_session_invalidate(session_id="12345", team_id="T12345")
+        self.assertEqual({"session_id": "12345", "team_id": "T12345"}, response.req_args["params"])
+
     def test_apps_auth_external_delete(self):
         self.client.token = "xoxb-coverage"
         response = self.client.apps_auth_external_delete(
@@ -394,6 +422,17 @@ class TestWebClient(unittest.TestCase):
                 response.req_args["params"],
             )
 
+    def test_chat_postMessage_container_id(self):
+        self.client.token = "xoxb-coverage"
+        with warnings.catch_warnings(record=True) as warning_list:
+            warnings.simplefilter("always")
+            response = self.client.chat_postMessage(channel="C123", text="hi")
+        self.assertEqual([], [w for w in warning_list if "container_id" in str(w.message)])
+        self.assertEqual({"channel": "C123", "text": "hi"}, response.req_args["json"])
+        with self.assertWarnsRegex(UserWarning, "container_id"):
+            response = self.client.chat_postMessage(channel="C123", text="hi", container_id="C456")
+        self.assertEqual({"channel": "C123", "text": "hi", "container_id": "C456"}, response.req_args["json"])
+
     def test_files_completeUploadExternal_blocks(self):
         self.client.token = "xoxb-coverage"
         files = [{"id": "F123", "title": "report.csv"}]
@@ -405,6 +444,15 @@ class TestWebClient(unittest.TestCase):
         for value in [blocks, [RichTextBlock(**blocks[0])], json.dumps(blocks)]:
             response = self.client.files_completeUploadExternal(files=files, channel_id="C123", blocks=value)
             self.assertEqual(blocks, json.loads(response.req_args["params"]["blocks"]))
+
+    def test_files_upload_v2_channels(self):
+        self.client.token = "xoxb-coverage"
+        for channels in [["C123", "C456"], "C123,C456"]:
+            with patch.object(self.client, "_upload_file", return_value=MagicMock(status=200)), patch.object(
+                self.client, "files_completeUploadExternal"
+            ) as complete:
+                self.client.files_upload_v2(content="hi", channels=channels)
+            self.assertEqual(channels, complete.call_args[1]["channels"])
 
     def test_team_info_slackbot_availability(self):
         self.client.token = "xoxb-coverage"

@@ -25,6 +25,7 @@ from slack_sdk.models.blocks import (
     PlainTextObject,
     RadioButtonsElement,
     RichTextBlock,
+    SelectElement,
     StaticMultiSelectElement,
     StaticSelectElement,
     TimePickerElement,
@@ -668,6 +669,42 @@ class StaticMultiSelectElementTests(unittest.TestCase):
 
 class StaticSelectElementTests(unittest.TestCase):
     maxDiff = None
+
+    def test_show_search_input(self):
+        for show_search_input in (True, False):
+            with self.subTest(show_search_input=show_search_input):
+                input = {
+                    "action_id": "office_select",
+                    "type": "static_select",
+                    "show_search_input": show_search_input,
+                    "options": [{"text": {"type": "plain_text", "text": "Amsterdam"}, "value": "ams"}],
+                }
+                self.assertDictEqual(input, StaticSelectElement(**input).to_dict())
+                self.assertDictEqual(input, BlockElement.parse(input).to_dict())
+
+    def test_deprecated_select_element_show_search_input(self):
+        for show_search_input in (True, False):
+            with self.subTest(show_search_input=show_search_input):
+                expected = {
+                    "action_id": "office_select",
+                    "type": "static_select",
+                    "show_search_input": show_search_input,
+                    "options": [{"text": {"type": "plain_text", "text": "Amsterdam", "emoji": True}, "value": "ams"}],
+                }
+                select = SelectElement(
+                    action_id="office_select",
+                    options=[Option(value="ams", label="Amsterdam")],
+                    show_search_input=show_search_input,
+                )
+                self.assertDictEqual(expected, select.to_dict())
+
+    def test_show_search_input_none_is_omitted(self):
+        select = StaticSelectElement(
+            action_id="office_select",
+            options=[Option(value="ams", label="Amsterdam")],
+            show_search_input=None,
+        ).to_dict()
+        self.assertNotIn("show_search_input", select)
 
     def test_document_options(self):
         input = {

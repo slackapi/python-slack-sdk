@@ -214,6 +214,92 @@ class LegacyWebClient(LegacyBaseClient):
             kwargs.update({"metadata_only": metadata_only})
         return self.api_call("admin.analytics.getFile", params=kwargs)
 
+    def admin_analytics_members_activity(
+        self,
+        *,
+        date: Optional[str] = None,
+        team_id: Optional[str] = None,
+        member_types: Optional[Union[str, Sequence[str]]] = None,
+        user_ids: Optional[Union[str, Sequence[str]]] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Retrieves activity metrics for each member of an organization or workspace for one day.
+
+        https://docs.slack.dev/reference/methods/admin.analytics.members.activity
+
+        Args:
+            date: The day to report on, as `YYYY-MM-DD` in UTC. Defaults to the most recent day with data.
+            team_id: Workspace ID to scope the results to.
+            member_types: Comma-separated list of member types to include.
+            user_ids: Comma-separated list of user IDs to return.
+            cursor: Set `cursor` to `next_cursor` returned by the previous call to list items in the next page
+            limit: Maximum number of members to return. Max allowed is 500.
+        """
+        kwargs.update(
+            {
+                "date": date,
+                "team_id": team_id,
+                "cursor": cursor,
+                "limit": limit,
+            }
+        )
+        if isinstance(member_types, (list, tuple)):
+            kwargs.update({"member_types": ",".join(member_types)})
+        else:
+            kwargs.update({"member_types": member_types})
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        return self.api_call("admin.analytics.members.activity", http_verb="GET", params=kwargs)
+
+    def admin_analytics_members_metadata(
+        self,
+        *,
+        include_deactivated_since: Optional[str] = None,
+        team_id: Optional[str] = None,
+        member_types: Optional[Union[str, Sequence[str]]] = None,
+        query: Optional[str] = None,
+        cursor: Optional[str] = None,
+        limit: Optional[int] = None,
+        **kwargs,
+    ) -> Union[Future, SlackResponse]:
+        """Retrieves profile metadata for each member of an organization or workspace.
+
+        https://docs.slack.dev/reference/methods/admin.analytics.members.metadata
+
+        Args:
+            include_deactivated_since: Also return members deactivated on or after this day, as `YYYY-MM-DD` in UTC.
+              Without it, only active members are returned.
+            team_id: Workspace ID to scope the results to. With an organization-level token, omit it for
+              organization-wide results. A workspace-level token may only pass its own workspace.
+            member_types: Comma-separated list of member types to include. Omit to include every member type.
+            query: Space-delimited search terms matched against member names, and against email addresses when the
+              organization shows them. When the organization hides email addresses, or hides guest email addresses,
+              the search does not match on email at all, so a hidden address cannot be recovered by searching for it.
+              Only matching members are returned.
+            cursor: Paginate through collections of data by setting the `cursor` parameter to a `next_cursor`
+              attribute returned by a previous request's `response_metadata`. Default value fetches the first "page"
+              of the collection.
+            limit: Maximum number of members to return. Max allowed is 500.
+        """
+        kwargs.update(
+            {
+                "include_deactivated_since": include_deactivated_since,
+                "team_id": team_id,
+                "query": query,
+                "cursor": cursor,
+                "limit": limit,
+            }
+        )
+        if isinstance(member_types, (list, tuple)):
+            kwargs.update({"member_types": ",".join(member_types)})
+        else:
+            kwargs.update({"member_types": member_types})
+        return self.api_call("admin.analytics.members.metadata", http_verb="GET", params=kwargs)
+
     def admin_analytics_messages_activity(
         self,
         *,
@@ -2006,14 +2092,22 @@ class LegacyWebClient(LegacyBaseClient):
         self,
         *,
         session_id: str,
-        team_id: str,
+        team_id: Optional[str] = None,
+        user_id: Optional[str] = None,
         **kwargs,
     ) -> Union[Future, SlackResponse]:
         """Revoke a single session for a user. The user will be forced to login to Slack.
 
         https://docs.slack.dev/reference/methods/admin.users.session.invalidate
+
+        Args:
+            session_id: ID of the session to invalidate.
+            team_id: Deprecated. No longer listed in the method reference. Use `user_id` instead.
+            user_id: ID of the user that the session belongs to.
         """
-        kwargs.update({"session_id": session_id, "team_id": team_id})
+        if team_id is not None:
+            warnings.warn("The team_id parameter is no longer supported. Please use user_id instead.", stacklevel=2)
+        kwargs.update({"session_id": session_id, "team_id": team_id, "user_id": user_id})
         return self.api_call("admin.users.session.invalidate", params=kwargs)
 
     def admin_users_session_list(
@@ -4606,6 +4700,11 @@ class LegacyWebClient(LegacyBaseClient):
 
         https://docs.slack.dev/reference/methods/chat.postMessage
         """
+        if container_id is not None:
+            warnings.warn(
+                "The container_id parameter is no longer supported. Please remove it from the arguments.",
+                stacklevel=2,
+            )
         kwargs.update(
             {
                 "channel": channel,
@@ -5901,7 +6000,7 @@ class LegacyWebClient(LegacyBaseClient):
         # To upload multiple files at a time
         file_uploads: Optional[List[Dict[str, Any]]] = None,
         channel: Optional[str] = None,
-        channels: Optional[List[str]] = None,
+        channels: Optional[Union[str, Sequence[str]]] = None,
         initial_comment: Optional[str] = None,
         thread_ts: Optional[str] = None,
         request_file_info: bool = True,  # since v3.23, this flag is no longer necessary
@@ -6019,7 +6118,7 @@ class LegacyWebClient(LegacyBaseClient):
         *,
         files: List[Dict[str, Optional[str]]],
         channel_id: Optional[str] = None,
-        channels: Optional[List[str]] = None,
+        channels: Optional[Union[str, Sequence[str]]] = None,
         initial_comment: Optional[str] = None,
         thread_ts: Optional[str] = None,
         blocks: Optional[Union[str, Sequence[Union[Dict, Block]]]] = None,
@@ -6045,7 +6144,7 @@ class LegacyWebClient(LegacyBaseClient):
             }
         )
         if channels:
-            kwargs["channels"] = ",".join(channels)
+            kwargs["channels"] = channels if isinstance(channels, str) else ",".join(channels)
         if blocks is not None:
             if isinstance(blocks, str):
                 kwargs.update({"blocks": blocks})
