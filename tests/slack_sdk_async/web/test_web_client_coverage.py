@@ -124,6 +124,7 @@ class TestWebClientCoverage(unittest.TestCase):
         "admin.usergroups.update",
         "admin.usergroups.uploadUsers",
         "admin.users.access.pause",
+        "admin.users.access.resume",
         "admin.users.assign",
         "admin.users.getExpiration",
         "admin.users.invite",
@@ -986,6 +987,11 @@ class TestWebClientCoverage(unittest.TestCase):
                 method(user_ids="W123,W234", reason="Seasonal leave")
                 await async_method(user_ids=["W123", "W234"])
                 await async_method(user_ids="W123,W234", reason="Seasonal leave")
+            elif method_name == "admin_users_access_resume":
+                self.api_methods_to_call.remove(method(user_ids=["W123", "W234"])["method"])
+                method(user_ids="W123,W234", reason="Back from leave")
+                await async_method(user_ids=["W123", "W234"])
+                await async_method(user_ids="W123,W234", reason="Back from leave")
             elif method_name == "admin_users_assign":
                 self.api_methods_to_call.remove(method(team_id="T123", user_id="W123")["method"])
                 await async_method(team_id="T123", user_id="W123")
