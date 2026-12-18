@@ -31,7 +31,7 @@ class RedirectUriPageRenderer:
                 url = "slack://open"
             else:
                 url = f"slack://app?team={team_id}&id={app_id}"
-        browser_url = f"https://app.slack.com/client/{team_id}"
+        browser_url = url if team_id is None else f"https://app.slack.com/client/{team_id}"
 
         return f"""
 <html>

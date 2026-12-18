@@ -36,3 +36,7 @@ class TestInit(unittest.TestCase):
             enterprise_url="https://test.enterprise.slack.com/",
         )
         self.assertTrue("https://test.enterprise.slack.com/manage/integrations/profile/A111/workspaces/add" in page)
+        self.assertTrue(
+            '<a href="https://test.enterprise.slack.com/manage/integrations/profile/A111/workspaces/add" target="_blank">'
+            in page
+        )
