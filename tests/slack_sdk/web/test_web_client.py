@@ -218,6 +218,11 @@ class TestWebClient(unittest.TestCase):
         response = self.client.admin_users_access_resume(user_ids="W123,W234", reason="Back from leave")
         self.assertEqual({"user_ids": "W123,W234", "reason": "Back from leave"}, response.req_args["params"])
 
+    def test_admin_users_deactivate(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.admin_users_deactivate(user_id="W12345678")
+        self.assertEqual({"user_id": "W12345678"}, response.req_args["params"])
+
     def test_apps_auth_external_delete(self):
         self.client.token = "xoxb-coverage"
         response = self.client.apps_auth_external_delete(

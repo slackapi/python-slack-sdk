@@ -126,6 +126,7 @@ class TestWebClientCoverage(unittest.TestCase):
         "admin.users.access.pause",
         "admin.users.access.resume",
         "admin.users.assign",
+        "admin.users.deactivate",
         "admin.users.getExpiration",
         "admin.users.invite",
         "admin.users.list",
@@ -995,6 +996,9 @@ class TestWebClientCoverage(unittest.TestCase):
             elif method_name == "admin_users_assign":
                 self.api_methods_to_call.remove(method(team_id="T123", user_id="W123")["method"])
                 await async_method(team_id="T123", user_id="W123")
+            elif method_name == "admin_users_deactivate":
+                self.api_methods_to_call.remove(method(user_id="W12345678")["method"])
+                await async_method(user_id="W12345678")
             elif method_name == "admin_users_invite":
                 self.api_methods_to_call.remove(
                     method(
