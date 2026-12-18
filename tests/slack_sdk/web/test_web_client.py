@@ -353,6 +353,13 @@ class TestWebClient(unittest.TestCase):
         response = self.client.admin_usergroups_uploadUsers(id="S0604QSJC")
         self.assertEqual({"id": "S0604QSJC"}, response.req_args["params"])
 
+    def test_admin_users_access_pause(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.admin_users_access_pause(user_ids=["W123", "W234"])
+        self.assertEqual({"user_ids": "W123,W234"}, response.req_args["params"])
+        response = self.client.admin_users_access_pause(user_ids="W123,W234", reason="Seasonal leave")
+        self.assertEqual({"user_ids": "W123,W234", "reason": "Seasonal leave"}, response.req_args["params"])
+
     def test_admin_users_session_invalidate(self):
         self.client.token = "xoxb-coverage"
         with warnings.catch_warnings(record=True) as warning_list:
