@@ -4923,7 +4923,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 </dd>
 <dt id="slack_sdk.models.blocks.block_elements.SelectElement"><code class="flex name class">
 <span>class <span class="ident">SelectElement</span></span>
-<span>(</span><span>*,<br>action_id: str | None = None,<br>placeholder: str | None = None,<br>options: Sequence[<a title="slack_sdk.models.blocks.basic_components.Option" href="basic_components.html#slack_sdk.models.blocks.basic_components.Option">Option</a>] | None = None,<br>option_groups: Sequence[<a title="slack_sdk.models.blocks.basic_components.OptionGroup" href="basic_components.html#slack_sdk.models.blocks.basic_components.OptionGroup">OptionGroup</a>] | None = None,<br>initial_option: <a title="slack_sdk.models.blocks.basic_components.Option" href="basic_components.html#slack_sdk.models.blocks.basic_components.Option">Option</a> | None = None,<br>confirm: dict | <a title="slack_sdk.models.blocks.basic_components.ConfirmObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.ConfirmObject">ConfirmObject</a> | None = None,<br>focus_on_load: bool | None = None,<br>**others: dict)</span>
+<span>(</span><span>*,<br>action_id: str | None = None,<br>placeholder: str | None = None,<br>options: Sequence[<a title="slack_sdk.models.blocks.basic_components.Option" href="basic_components.html#slack_sdk.models.blocks.basic_components.Option">Option</a>] | None = None,<br>option_groups: Sequence[<a title="slack_sdk.models.blocks.basic_components.OptionGroup" href="basic_components.html#slack_sdk.models.blocks.basic_components.OptionGroup">OptionGroup</a>] | None = None,<br>initial_option: <a title="slack_sdk.models.blocks.basic_components.Option" href="basic_components.html#slack_sdk.models.blocks.basic_components.Option">Option</a> | None = None,<br>confirm: dict | <a title="slack_sdk.models.blocks.basic_components.ConfirmObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.ConfirmObject">ConfirmObject</a> | None = None,<br>focus_on_load: bool | None = None,<br>show_search_input: bool | None = None,<br>**others: dict)</span>
 </code></dt>
 <dd>
 <details class="source">
@@ -4937,7 +4937,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 
     @property
     def attributes(self) -&gt; Set[str]:  # type: ignore[override]
-        return super().attributes.union({&#34;options&#34;, &#34;option_groups&#34;, &#34;initial_option&#34;})
+        return super().attributes.union({&#34;options&#34;, &#34;option_groups&#34;, &#34;initial_option&#34;, &#34;show_search_input&#34;})
 
     def __init__(
         self,
@@ -4949,6 +4949,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         initial_option: Optional[Option] = None,
         confirm: Optional[Union[dict, ConfirmObject]] = None,
         focus_on_load: Optional[bool] = None,
+        show_search_input: Optional[bool] = None,
         **others: dict,
     ):
         &#34;&#34;&#34;This is the simplest form of select menu, with a static list of options passed in when defining the element.
@@ -4974,6 +4975,10 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
                 that appears after a menu item is selected.
             focus_on_load: Indicates whether the element will be set to auto focus within the view object.
                 Only one element can be set to true. Defaults to false.
+            show_search_input: Whether the menu shows a search input that filters the options as the user types.
+                Set to true for long lists of options. If omitted, the menu shows a search input until Slack changes
+                the default between January 13 and 20, 2027, after which it opens a standard list of options without one.
+                The Slack mobile apps don&#39;t use this field.
         &#34;&#34;&#34;
         super().__init__(
             type=self.type,
@@ -4987,6 +4992,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         self.options = options
         self.option_groups = option_groups
         self.initial_option = initial_option
+        self.show_search_input = show_search_input
 
     @JsonValidator(f&#34;options attribute cannot exceed {options_max_length} elements&#34;)
     def _validate_options_length(self) -&gt; bool:
@@ -5036,6 +5042,11 @@ that appears after a menu item is selected.</dd>
 <dt><strong><code>focus_on_load</code></strong></dt>
 <dd>Indicates whether the element will be set to auto focus within the view object.
 Only one element can be set to true. Defaults to false.</dd>
+<dt><strong><code>show_search_input</code></strong></dt>
+<dd>Whether the menu shows a search input that filters the options as the user types.
+Set to true for long lists of options. If omitted, the menu shows a search input until Slack changes
+the default between January 13 and 20, 2027, after which it opens a standard list of options without one.
+The Slack mobile apps don't use this field.</dd>
 </dl></div>
 <h3>Ancestors</h3>
 <ul class="hlist">
@@ -5070,7 +5081,7 @@ Only one element can be set to true. Defaults to false.</dd>
 </summary>
 <pre><code class="python">@property
 def attributes(self) -&gt; Set[str]:  # type: ignore[override]
-    return super().attributes.union({&#34;options&#34;, &#34;option_groups&#34;, &#34;initial_option&#34;})</code></pre>
+    return super().attributes.union({&#34;options&#34;, &#34;option_groups&#34;, &#34;initial_option&#34;, &#34;show_search_input&#34;})</code></pre>
 </details>
 <div class="desc"><p>Build an unordered collection of unique elements.</p></div>
 </dd>
@@ -5266,7 +5277,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 </dd>
 <dt id="slack_sdk.models.blocks.block_elements.StaticSelectElement"><code class="flex name class">
 <span>class <span class="ident">StaticSelectElement</span></span>
-<span>(</span><span>*,<br>placeholder: str | dict | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None = None,<br>action_id: str | None = None,<br>options: Sequence[dict | <a title="slack_sdk.models.blocks.basic_components.Option" href="basic_components.html#slack_sdk.models.blocks.basic_components.Option">Option</a>] | None = None,<br>option_groups: Sequence[dict | <a title="slack_sdk.models.blocks.basic_components.OptionGroup" href="basic_components.html#slack_sdk.models.blocks.basic_components.OptionGroup">OptionGroup</a>] | None = None,<br>initial_option: dict | <a title="slack_sdk.models.blocks.basic_components.Option" href="basic_components.html#slack_sdk.models.blocks.basic_components.Option">Option</a> | None = None,<br>confirm: dict | <a title="slack_sdk.models.blocks.basic_components.ConfirmObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.ConfirmObject">ConfirmObject</a> | None = None,<br>focus_on_load: bool | None = None,<br>**others: dict)</span>
+<span>(</span><span>*,<br>placeholder: str | dict | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None = None,<br>action_id: str | None = None,<br>options: Sequence[dict | <a title="slack_sdk.models.blocks.basic_components.Option" href="basic_components.html#slack_sdk.models.blocks.basic_components.Option">Option</a>] | None = None,<br>option_groups: Sequence[dict | <a title="slack_sdk.models.blocks.basic_components.OptionGroup" href="basic_components.html#slack_sdk.models.blocks.basic_components.OptionGroup">OptionGroup</a>] | None = None,<br>initial_option: dict | <a title="slack_sdk.models.blocks.basic_components.Option" href="basic_components.html#slack_sdk.models.blocks.basic_components.Option">Option</a> | None = None,<br>confirm: dict | <a title="slack_sdk.models.blocks.basic_components.ConfirmObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.ConfirmObject">ConfirmObject</a> | None = None,<br>focus_on_load: bool | None = None,<br>show_search_input: bool | None = None,<br>**others: dict)</span>
 </code></dt>
 <dd>
 <details class="source">
@@ -5280,7 +5291,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 
     @property
     def attributes(self) -&gt; Set[str]:  # type: ignore[override]
-        return super().attributes.union({&#34;options&#34;, &#34;option_groups&#34;, &#34;initial_option&#34;})
+        return super().attributes.union({&#34;options&#34;, &#34;option_groups&#34;, &#34;initial_option&#34;, &#34;show_search_input&#34;})
 
     def __init__(
         self,
@@ -5292,6 +5303,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         initial_option: Optional[Union[dict, Option]] = None,
         confirm: Optional[Union[dict, ConfirmObject]] = None,
         focus_on_load: Optional[bool] = None,
+        show_search_input: Optional[bool] = None,
         **others: dict,
     ):
         &#34;&#34;&#34;This is the simplest form of select menu, with a static list of options passed in when defining the element.
@@ -5317,6 +5329,10 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
                 that appears after a menu item is selected.
             focus_on_load: Indicates whether the element will be set to auto focus within the view object.
                 Only one element can be set to true. Defaults to false.
+            show_search_input: Whether the menu shows a search input that filters the options as the user types.
+                Set to true for long lists of options. If omitted, the menu shows a search input until Slack changes
+                the default between January 13 and 20, 2027, after which it opens a standard list of options without one.
+                The Slack mobile apps don&#39;t use this field.
         &#34;&#34;&#34;
         super().__init__(
             type=self.type,
@@ -5330,6 +5346,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         self.options = options
         self.option_groups = option_groups
         self.initial_option = initial_option
+        self.show_search_input = show_search_input
 
     @JsonValidator(f&#34;options attribute cannot exceed {options_max_length} elements&#34;)
     def _validate_options_length(self) -&gt; bool:
@@ -5379,6 +5396,11 @@ that appears after a menu item is selected.</dd>
 <dt><strong><code>focus_on_load</code></strong></dt>
 <dd>Indicates whether the element will be set to auto focus within the view object.
 Only one element can be set to true. Defaults to false.</dd>
+<dt><strong><code>show_search_input</code></strong></dt>
+<dd>Whether the menu shows a search input that filters the options as the user types.
+Set to true for long lists of options. If omitted, the menu shows a search input until Slack changes
+the default between January 13 and 20, 2027, after which it opens a standard list of options without one.
+The Slack mobile apps don't use this field.</dd>
 </dl></div>
 <h3>Ancestors</h3>
 <ul class="hlist">
@@ -5413,7 +5435,7 @@ Only one element can be set to true. Defaults to false.</dd>
 </summary>
 <pre><code class="python">@property
 def attributes(self) -&gt; Set[str]:  # type: ignore[override]
-    return super().attributes.union({&#34;options&#34;, &#34;option_groups&#34;, &#34;initial_option&#34;})</code></pre>
+    return super().attributes.union({&#34;options&#34;, &#34;option_groups&#34;, &#34;initial_option&#34;, &#34;show_search_input&#34;})</code></pre>
 </details>
 <div class="desc"><p>Build an unordered collection of unique elements.</p></div>
 </dd>
