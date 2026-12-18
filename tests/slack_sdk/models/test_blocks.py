@@ -2999,6 +2999,33 @@ class CardBlockTests(unittest.TestCase):
         with self.assertRaises(SlackObjectFormationError):
             CardBlock(body={"type": "mrkdwn", "text": "a" * 201}).validate_json()
 
+    def test_subtext(self):
+        input = {
+            "type": "card",
+            "body": {"type": "mrkdwn", "text": "Please enjoy each card equally."},
+            "subtext": {"type": "plain_text", "text": "12 people accepted"},
+        }
+        self.assertDictEqual(input, CardBlock(**input).to_dict())
+        self.assertIsInstance(Block.parse(input).subtext, PlainTextObject)
+
+    def test_subtext_string_defaults_to_mrkdwn(self):
+        block = CardBlock(body="Please enjoy each card equally.", subtext="12 people accepted")
+        self.assertDictEqual(
+            {
+                "type": "card",
+                "body": {"type": "mrkdwn", "text": "Please enjoy each card equally."},
+                "subtext": {"type": "mrkdwn", "text": "12 people accepted"},
+            },
+            block.to_dict(),
+        )
+
+    def test_subtext_length_validation(self):
+        with self.assertRaisesRegex(SlackObjectFormationError, "subtext attribute cannot exceed 200 characters"):
+            CardBlock(
+                body={"type": "mrkdwn", "text": "Body"},
+                subtext={"type": "mrkdwn", "text": "a" * 201},
+            ).validate_json()
+
 
 class AlertBlockTests(unittest.TestCase):
     def test_document(self):
