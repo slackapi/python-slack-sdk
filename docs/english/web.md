@@ -366,7 +366,7 @@ from slack_sdk import WebClient
 
 client = WebClient(token=os.environ["SLACK_BOT_TOKEN"])
 conversations = []
-for page in client.conversations_list():
+for page in client.conversations_list(limit=200):
     conversations.extend(page["channels"])
 ```
 
