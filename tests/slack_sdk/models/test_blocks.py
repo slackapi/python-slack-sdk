@@ -40,6 +40,10 @@ from slack_sdk.models.blocks import (
     OverflowMenuElement,
     PlainTextObject,
     PlanBlock,
+    QuestionBlock,
+    QuestionBlockAnswer,
+    QuestionBlockOption,
+    QuestionBlockQuestion,
     RawNumberObject,
     RawTextObject,
     RichTextBlock,
@@ -3515,3 +3519,107 @@ class DataTableBlockTests(unittest.TestCase):
             DataTableBlock(caption="Tasks", rows=[[rich_text], [RawTextObject(text="a")]]).to_dict()
         with self.assertRaises(SlackObjectFormationError):
             DataTableBlock(caption="Tasks", rows=[[RichTextBlock(**rich_text)], [RawTextObject(text="a")]]).to_dict()
+
+
+class QuestionBlockTests(unittest.TestCase):
+    def test_document(self):
+        input = {
+            "type": "question",
+            "block_id": "deploy_questions",
+            "questions": [
+                {
+                    "question": "Which environment should I deploy the web app to?",
+                    "header": "Environment",
+                    "options": [
+                        {
+                            "label": "Staging",
+                            "description": "Deploy to staging for the QA team to review.",
+                            "preview": "slack deploy --env staging",
+                        },
+                        {
+                            "label": "Production",
+                            "description": "Deploy to production for all customers.",
+                            "preview": "slack deploy --env production",
+                        },
+                    ],
+                },
+                {
+                    "question": "Which checks should I run before deploying?",
+                    "header": "Checks",
+                    "multi_select": True,
+                    "options": [
+                        {"label": "Unit tests", "description": "Run the unit test suite."},
+                        {"label": "Smoke tests", "description": "Run the smoke tests against the deployed app."},
+                        {"label": "Accessibility audit", "description": "Check the changed pages for accessibility issues."},
+                    ],
+                },
+            ],
+        }
+        self.assertDictEqual(input, QuestionBlock(**input).to_dict())
+
+    def test_parse_submitted(self):
+        input = {
+            "type": "question",
+            "block_id": "deploy_questions",
+            "questions": [
+                {
+                    "question": "Which checks should I run before deploying?",
+                    "header": "Checks",
+                    "multi_select": True,
+                    "options": [{"label": "Unit tests"}, {"label": "Smoke tests"}],
+                },
+            ],
+            "submitted": True,
+            "answers": [
+                {
+                    "question": "Which checks should I run before deploying?",
+                    "answer": "Unit tests, Other: Lint",
+                    "header": "Checks",
+                    "selected_options": ["Unit tests"],
+                    "other_text": "Lint",
+                },
+            ],
+            "answered_by": "U0123456789",
+            "fallback": [{"type": "section", "text": {"type": "mrkdwn", "text": "*Checks*\nUnit tests, Other: Lint"}}],
+        }
+        parsed = Block.parse(input)
+        self.assertIsInstance(parsed, QuestionBlock)
+        self.assertIsInstance(parsed.questions[0], QuestionBlockQuestion)
+        self.assertIsInstance(parsed.questions[0].options[0], QuestionBlockOption)
+        self.assertIsInstance(parsed.answers[0], QuestionBlockAnswer)
+        self.assertIsInstance(parsed.fallback[0], SectionBlock)
+        self.assertDictEqual(input, parsed.to_dict())
+
+    def test_questions_count(self):
+        question = {"question": "Ship it?", "header": "Ship", "options": [{"label": "Yes"}, {"label": "No"}]}
+        with self.assertRaises(SlackObjectFormationError):
+            QuestionBlock(questions=[]).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            QuestionBlock(questions=[{**question, "question": f"Ship {i}?"} for i in range(11)]).to_dict()
+
+    def test_question_validation(self):
+        options = [{"label": "Yes"}, {"label": "No"}]
+        with self.assertRaises(SlackObjectFormationError):
+            QuestionBlockQuestion(question="", header="Ship", options=options).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            QuestionBlockQuestion(question="a" * 501, header="Ship", options=options).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            QuestionBlockQuestion(question="Ship it?", header="", options=options).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            QuestionBlockQuestion(question="Ship it?", header="a" * 31, options=options).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            QuestionBlockQuestion(question="Ship it?", header="Ship", options=[{"label": "Yes"}]).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            QuestionBlockQuestion(
+                question="Ship it?", header="Ship", options=[{"label": f"{i}"} for i in range(11)]
+            ).to_dict()
+
+    def test_option_validation(self):
+        with self.assertRaises(SlackObjectFormationError):
+            QuestionBlockOption(label="").to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            QuestionBlockOption(label="a" * 76).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            QuestionBlockOption(label="Yes", description="a" * 201).to_dict()
+        with self.assertRaises(SlackObjectFormationError):
+            QuestionBlockOption(label="Yes", preview="a" * 2001).to_dict()
