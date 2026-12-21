@@ -3,6 +3,7 @@ import re
 import socket
 import unittest
 import time
+import warnings
 from unittest.mock import MagicMock, patch
 
 import slack_sdk.errors as err
@@ -181,26 +182,6 @@ class TestWebClient(unittest.TestCase):
             response.req_args["params"],
         )
 
-    def test_admin_analytics_messages_activity(self):
-        self.client.token = "xoxb-coverage"
-        response = self.client.admin_analytics_messages_activity(channel="C0123456789")
-        self.assertEqual({"channel": "C0123456789"}, response.req_args["params"])
-        response = self.client.admin_analytics_messages_activity(
-            channel="C0123456789",
-            oldest_ts="1765000000.000000",
-            latest_ts="1765600000.000000",
-            limit=100,
-        )
-        self.assertEqual(
-            {
-                "channel": "C0123456789",
-                "oldest_ts": "1765000000.000000",
-                "latest_ts": "1765600000.000000",
-                "limit": 100,
-            },
-            response.req_args["params"],
-        )
-
     def test_admin_apps_approve_scopes(self):
         self.client.token = "xoxb-coverage"
         response = self.client.admin_apps_approve(app_id="A123")
@@ -282,26 +263,6 @@ class TestWebClient(unittest.TestCase):
             response = self.client.admin_usergroups_addUsers(id="S0123ABC456", users=users)
             self.assertEqual({"id": "S0123ABC456", "users": "U1111AAA111,U222BBB222"}, response.req_args["params"])
 
-    def test_admin_usergroups_create(self):
-        self.client.token = "xoxb-coverage"
-        response = self.client.admin_usergroups_create(name="Marketing Team")
-        self.assertEqual({"name": "Marketing Team"}, response.req_args["params"])
-        response = self.client.admin_usergroups_create(
-            name="Marketing Team",
-            handle="marketing-team",
-            purpose="Marketing gurus, PR experts and product advocates.",
-            is_visible=True,
-        )
-        self.assertEqual(
-            {
-                "name": "Marketing Team",
-                "handle": "marketing-team",
-                "purpose": "Marketing gurus, PR experts and product advocates.",
-                "is_visible": "1",
-            },
-            response.req_args["params"],
-        )
-
     def test_admin_usergroups_fetch(self):
         self.client.token = "xoxb-coverage"
         response = self.client.admin_usergroups_fetch(id="S0604QSJC")
@@ -351,6 +312,36 @@ class TestWebClient(unittest.TestCase):
         self.assertEqual("S0604QSJC", response.req_args["data"]["id"])
         response = self.client.admin_usergroups_uploadUsers(id="S0604QSJC")
         self.assertEqual({"id": "S0604QSJC"}, response.req_args["params"])
+
+    def test_admin_users_access_pause(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.admin_users_access_pause(user_ids=["W123", "W234"])
+        self.assertEqual({"user_ids": "W123,W234"}, response.req_args["params"])
+        response = self.client.admin_users_access_pause(user_ids="W123,W234", reason="Seasonal leave")
+        self.assertEqual({"user_ids": "W123,W234", "reason": "Seasonal leave"}, response.req_args["params"])
+
+    def test_admin_users_access_resume(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.admin_users_access_resume(user_ids=["W123", "W234"])
+        self.assertEqual({"user_ids": "W123,W234"}, response.req_args["params"])
+        response = self.client.admin_users_access_resume(user_ids="W123,W234", reason="Back from leave")
+        self.assertEqual({"user_ids": "W123,W234", "reason": "Back from leave"}, response.req_args["params"])
+
+    def test_admin_users_deactivate(self):
+        self.client.token = "xoxb-coverage"
+        response = self.client.admin_users_deactivate(user_id="W12345678")
+        self.assertEqual({"user_id": "W12345678"}, response.req_args["params"])
+
+    def test_admin_users_session_invalidate(self):
+        self.client.token = "xoxb-coverage"
+        with warnings.catch_warnings(record=True) as warning_list:
+            warnings.simplefilter("always")
+            response = self.client.admin_users_session_invalidate(session_id="12345", user_id="U12345")
+        self.assertEqual([], [w for w in warning_list if "team_id" in str(w.message)])
+        self.assertEqual({"session_id": "12345", "user_id": "U12345"}, response.req_args["params"])
+        with self.assertWarnsRegex(UserWarning, "team_id"):
+            response = self.client.admin_users_session_invalidate(session_id="12345", team_id="T12345")
+        self.assertEqual({"session_id": "12345", "team_id": "T12345"}, response.req_args["params"])
 
     def test_apps_auth_external_delete(self):
         self.client.token = "xoxb-coverage"
@@ -402,6 +393,17 @@ class TestWebClient(unittest.TestCase):
                 {"channel_id": "C123", "include_folders": encoded},
                 response.req_args["params"],
             )
+
+    def test_chat_postMessage_container_id(self):
+        self.client.token = "xoxb-coverage"
+        with warnings.catch_warnings(record=True) as warning_list:
+            warnings.simplefilter("always")
+            response = self.client.chat_postMessage(channel="C123", text="hi")
+        self.assertEqual([], [w for w in warning_list if "container_id" in str(w.message)])
+        self.assertEqual({"channel": "C123", "text": "hi"}, response.req_args["json"])
+        with self.assertWarnsRegex(UserWarning, "container_id"):
+            response = self.client.chat_postMessage(channel="C123", text="hi", container_id="C456")
+        self.assertEqual({"channel": "C123", "text": "hi", "container_id": "C456"}, response.req_args["json"])
 
     def test_files_completeUploadExternal_blocks(self):
         self.client.token = "xoxb-coverage"

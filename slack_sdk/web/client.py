@@ -2081,14 +2081,22 @@ class WebClient(BaseClient):
         self,
         *,
         session_id: str,
-        team_id: str,
+        team_id: Optional[str] = None,
+        user_id: Optional[str] = None,
         **kwargs,
     ) -> SlackResponse:
         """Revoke a single session for a user. The user will be forced to login to Slack.
 
         https://docs.slack.dev/reference/methods/admin.users.session.invalidate
+
+        Args:
+            session_id: ID of the session to invalidate.
+            team_id: Deprecated. No longer listed in the method reference. Use `user_id` instead.
+            user_id: ID of the user that the session belongs to.
         """
-        kwargs.update({"session_id": session_id, "team_id": team_id})
+        if team_id is not None:
+            warnings.warn("The team_id parameter is no longer supported. Please use user_id instead.", stacklevel=2)
+        kwargs.update({"session_id": session_id, "team_id": team_id, "user_id": user_id})
         return self.api_call("admin.users.session.invalidate", params=kwargs)
 
     def admin_users_session_list(
@@ -2693,6 +2701,56 @@ class WebClient(BaseClient):
             return self.api_call("admin.usergroups.uploadUsers", files={"file": file}, data=kwargs)
         return self.api_call("admin.usergroups.uploadUsers", params=kwargs)
 
+    def admin_users_access_pause(
+        self,
+        *,
+        user_ids: Union[str, Sequence[str]],
+        reason: Optional[str] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """Pause access across the organization for up to 1,000 frontline members.
+
+        Success means the request was queued, not that all updates have completed.
+
+        https://docs.slack.dev/reference/methods/admin.users.access.pause
+
+        Args:
+            user_ids: IDs of frontline members in the authenticated organization. Valid users are queued; rejected IDs
+              are returned in invalid_users.
+            reason: Optional explanation for the access change.
+        """
+        kwargs.update({"reason": reason})
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        return self.api_call("admin.users.access.pause", params=kwargs)
+
+    def admin_users_access_resume(
+        self,
+        *,
+        user_ids: Union[str, Sequence[str]],
+        reason: Optional[str] = None,
+        **kwargs,
+    ) -> SlackResponse:
+        """Resume access across the organization for up to 1,000 frontline members.
+
+        Success means the request was queued, not that all updates have completed.
+
+        https://docs.slack.dev/reference/methods/admin.users.access.resume
+
+        Args:
+            user_ids: IDs of frontline members in the authenticated organization. Valid users are queued; rejected IDs
+              are returned in invalid_users.
+            reason: Optional explanation for the access change.
+        """
+        kwargs.update({"reason": reason})
+        if isinstance(user_ids, (list, tuple)):
+            kwargs.update({"user_ids": ",".join(user_ids)})
+        else:
+            kwargs.update({"user_ids": user_ids})
+        return self.api_call("admin.users.access.resume", params=kwargs)
+
     def admin_users_assign(
         self,
         *,
@@ -2720,6 +2778,22 @@ class WebClient(BaseClient):
         else:
             kwargs.update({"channel_ids": channel_ids})
         return self.api_call("admin.users.assign", params=kwargs)
+
+    def admin_users_deactivate(
+        self,
+        *,
+        user_id: str,
+        **kwargs,
+    ) -> SlackResponse:
+        """Deactivate a user from an enterprise organization and all its workspaces.
+
+        https://docs.slack.dev/reference/methods/admin.users.deactivate
+
+        Args:
+            user_id: The ID of the user to deactivate.
+        """
+        kwargs.update({"user_id": user_id})
+        return self.api_call("admin.users.deactivate", params=kwargs)
 
     def admin_users_invite(
         self,
@@ -4656,6 +4730,11 @@ class WebClient(BaseClient):
 
         https://docs.slack.dev/reference/methods/chat.postMessage
         """
+        if container_id is not None:
+            warnings.warn(
+                "The container_id parameter is no longer supported. Please remove it from the arguments.",
+                stacklevel=2,
+            )
         kwargs.update(
             {
                 "channel": channel,

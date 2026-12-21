@@ -833,7 +833,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 </dd>
 <dt id="slack_sdk.models.blocks.blocks.CardBlock"><code class="flex name class">
 <span>class <span class="ident">CardBlock</span></span>
-<span>(</span><span>*,<br>block_id: str | None = None,<br>hero_image: dict | <a title="slack_sdk.models.blocks.block_elements.ImageElement" href="block_elements.html#slack_sdk.models.blocks.block_elements.ImageElement">ImageElement</a> | None = None,<br>icon: dict | <a title="slack_sdk.models.blocks.block_elements.ImageElement" href="block_elements.html#slack_sdk.models.blocks.block_elements.ImageElement">ImageElement</a> | None = None,<br>title: str | dict | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None = None,<br>subtitle: str | dict | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None = None,<br>body: str | dict | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None = None,<br>actions: Sequence[dict | <a title="slack_sdk.models.blocks.block_elements.BlockElement" href="block_elements.html#slack_sdk.models.blocks.block_elements.BlockElement">BlockElement</a>] | None = None,<br>slack_icon: Dict[str, Any] | <a title="slack_sdk.models.blocks.basic_components.SlackIconObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.SlackIconObject">SlackIconObject</a> | None = None,<br>**others: dict)</span>
+<span>(</span><span>*,<br>block_id: str | None = None,<br>hero_image: dict | <a title="slack_sdk.models.blocks.block_elements.ImageElement" href="block_elements.html#slack_sdk.models.blocks.block_elements.ImageElement">ImageElement</a> | None = None,<br>icon: dict | <a title="slack_sdk.models.blocks.block_elements.ImageElement" href="block_elements.html#slack_sdk.models.blocks.block_elements.ImageElement">ImageElement</a> | None = None,<br>title: str | dict | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None = None,<br>subtitle: str | dict | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None = None,<br>body: str | dict | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None = None,<br>actions: Sequence[dict | <a title="slack_sdk.models.blocks.block_elements.BlockElement" href="block_elements.html#slack_sdk.models.blocks.block_elements.BlockElement">BlockElement</a>] | None = None,<br>slack_icon: Dict[str, Any] | <a title="slack_sdk.models.blocks.basic_components.SlackIconObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.SlackIconObject">SlackIconObject</a> | None = None,<br>subtext: str | dict | <a title="slack_sdk.models.blocks.basic_components.TextObject" href="basic_components.html#slack_sdk.models.blocks.basic_components.TextObject">TextObject</a> | None = None,<br>**others: dict)</span>
 </code></dt>
 <dd>
 <details class="source">
@@ -845,6 +845,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
     title_max_length = 150
     subtitle_max_length = 150
     body_max_length = 200
+    subtext_max_length = 200
 
     @property
     def attributes(self) -&gt; Set[str]:  # type: ignore[override]
@@ -857,6 +858,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
                 &#34;body&#34;,
                 &#34;actions&#34;,
                 &#34;slack_icon&#34;,
+                &#34;subtext&#34;,
             }
         )
 
@@ -871,6 +873,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         body: Optional[Union[str, dict, TextObject]] = None,
         actions: Optional[Sequence[Union[dict, BlockElement]]] = None,
         slack_icon: Optional[Union[Dict[str, Any], SlackIconObject]] = None,
+        subtext: Optional[Union[str, dict, TextObject]] = None,
         **others: dict,
     ):
         &#34;&#34;&#34;Displays content in a card.
@@ -890,6 +893,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
             slack_icon: A Slack icon to be rendered next to the card&#39;s title and subtitle. Mutually exclusive
                 with icon, that is, only one of icon &amp; slack_icon can be present as they render in the same
                 location on the card.
+            subtext: Text shown below the body of the card, as a text object using plain_text or mrkdwn
+                formatting. 200 characters max.
         &#34;&#34;&#34;
         super().__init__(type=self.type, block_id=block_id)
         show_unknown_key_warning(self, others)
@@ -901,6 +906,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         self.body = TextObject.parse(body, default_type=MarkdownTextObject.type)
         self.actions = BlockElement.parse_all(actions) if actions else None
         self.slack_icon = SlackIconObject(**slack_icon) if isinstance(slack_icon, dict) else slack_icon
+        self.subtext = TextObject.parse(subtext, default_type=MarkdownTextObject.type)
 
     @JsonValidator(&#34;At least one of hero_image, title, actions, or body is required&#34;)
     def _validate_content(self):
@@ -920,7 +926,11 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 
     @JsonValidator(f&#34;body attribute cannot exceed {body_max_length} characters&#34;)
     def _validate_body_length(self):
-        return self.body is None or self.body.text is None or len(self.body.text) &lt;= self.body_max_length</code></pre>
+        return self.body is None or self.body.text is None or len(self.body.text) &lt;= self.body_max_length
+
+    @JsonValidator(f&#34;subtext attribute cannot exceed {subtext_max_length} characters&#34;)
+    def _validate_subtext_length(self):
+        return self.subtext is None or self.subtext.text is None or len(self.subtext.text) &lt;= self.subtext_max_length</code></pre>
 </details>
 <div class="desc"><p>Blocks are a series of components that can be combined to create visually rich and compellingly interactive messages.</p>
 <p><a href="https://docs.slack.dev/reference/block-kit/blocks">https://docs.slack.dev/reference/block-kit/blocks</a></p>
@@ -949,6 +959,9 @@ The alt_text property has a max length of 2000 characters.</dd>
 <dd>A Slack icon to be rendered next to the card's title and subtitle. Mutually exclusive
 with icon, that is, only one of icon &amp; slack_icon can be present as they render in the same
 location on the card.</dd>
+<dt><strong><code>subtext</code></strong></dt>
+<dd>Text shown below the body of the card, as a text object using plain_text or mrkdwn
+formatting. 200 characters max.</dd>
 </dl></div>
 <h3>Ancestors</h3>
 <ul class="hlist">
@@ -959,6 +972,10 @@ location on the card.</dd>
 <h3>Class variables</h3>
 <dl>
 <dt id="slack_sdk.models.blocks.blocks.CardBlock.body_max_length"><code class="name">var <span class="ident">body_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.blocks.CardBlock.subtext_max_length"><code class="name">var <span class="ident">subtext_max_length</span></code></dt>
 <dd>
 <div class="desc"><p>The type of the None singleton.</p></div>
 </dd>
@@ -994,6 +1011,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
             &#34;body&#34;,
             &#34;actions&#34;,
             &#34;slack_icon&#34;,
+            &#34;subtext&#34;,
         }
     )</code></pre>
 </details>
@@ -2629,7 +2647,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 
         Args:
             block (required): The child block rendered in this layout item. Must be an allowed child block type.
-                Therefore, the number of child blocks per layout block allowed is 15 (5 layout rows × 3 layout items).
+                A layout block can hold at most 15 child blocks (5 layout rows × 3 layout items).
             width: One of narrow, standard (default), or wide. Refer to how items share space.
             horizontal_alignment: One of start, center, or end. Omit for default fill behavior.
         &#34;&#34;&#34;
@@ -2658,7 +2676,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 <dt>-----=</dt>
 <dt><strong><code>block</code></strong> :&ensp;<code>required</code></dt>
 <dd>The child block rendered in this layout item. Must be an allowed child block type.
-Therefore, the number of child blocks per layout block allowed is 15 (5 layout rows × 3 layout items).</dd>
+A layout block can hold at most 15 child blocks (5 layout rows × 3 layout items).</dd>
 <dt><strong><code>width</code></strong></dt>
 <dd>One of narrow, standard (default), or wide. Refer to how items share space.</dd>
 <dt><strong><code>horizontal_alignment</code></strong></dt>
@@ -3438,7 +3456,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
             output: Output of the task in the form of a single &#34;rich_text&#34; entity.
             sources: Array of URL source elements used to generate a response.
             status: The state of a task. Either &#34;pending&#34;, &#34;in_progress&#34;, &#34;complete&#34;, or &#34;error&#34;.
-            icon: Icon associated with the task.
+            icon: A Slack icon object associated with the task.
         &#34;&#34;&#34;
         super().__init__(type=self.type, block_id=block_id)
         show_unknown_key_warning(self, others)
@@ -3480,7 +3498,7 @@ If a message is updated, use a new block_id.</dd>
 <dt><strong><code>status</code></strong></dt>
 <dd>The state of a task. Either "pending", "in_progress", "complete", or "error".</dd>
 <dt><strong><code>icon</code></strong></dt>
-<dd>Icon associated with the task.</dd>
+<dd>A Slack icon object associated with the task.</dd>
 </dl></div>
 <h3>Ancestors</h3>
 <ul class="hlist">
@@ -3800,9 +3818,10 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 </li>
 <li>
 <h4><code><a title="slack_sdk.models.blocks.blocks.CardBlock" href="#slack_sdk.models.blocks.blocks.CardBlock">CardBlock</a></code></h4>
-<ul class="">
+<ul class="two-column">
 <li><code><a title="slack_sdk.models.blocks.blocks.CardBlock.attributes" href="#slack_sdk.models.blocks.blocks.CardBlock.attributes">attributes</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.blocks.CardBlock.body_max_length" href="#slack_sdk.models.blocks.blocks.CardBlock.body_max_length">body_max_length</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.blocks.CardBlock.subtext_max_length" href="#slack_sdk.models.blocks.blocks.CardBlock.subtext_max_length">subtext_max_length</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.blocks.CardBlock.subtitle_max_length" href="#slack_sdk.models.blocks.blocks.CardBlock.subtitle_max_length">subtitle_max_length</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.blocks.CardBlock.title_max_length" href="#slack_sdk.models.blocks.blocks.CardBlock.title_max_length">title_max_length</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.blocks.CardBlock.type" href="#slack_sdk.models.blocks.blocks.CardBlock.type">type</a></code></li>
