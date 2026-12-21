@@ -1768,10 +1768,18 @@ class TestWebClientCoverage(unittest.TestCase):
                 await async_method(since=1791216000, until=1791302400)
             elif method_name == "slackLists_access_delete":
                 self.api_methods_to_call.remove(method(list_id="123")["method"])
+                method(list_id="123", channel_ids=["C123", "C234"])
+                method(list_id="123", user_ids=["U123", "U234"])
                 await async_method(list_id="123")
+                await async_method(list_id="123", channel_ids=["C123", "C234"])
+                await async_method(list_id="123", user_ids=["U123", "U234"])
             elif method_name == "slackLists_access_set":
                 self.api_methods_to_call.remove(method(list_id="123", access_level="private")["method"])
+                method(list_id="123", access_level="read", channel_ids=["C123", "C234"])
+                method(list_id="123", access_level="read", user_ids=["U123", "U234"])
                 await async_method(list_id="123", access_level="private")
+                await async_method(list_id="123", access_level="read", channel_ids=["C123", "C234"])
+                await async_method(list_id="123", access_level="read", user_ids=["U123", "U234"])
             elif method_name == "slackLists_create":
                 self.api_methods_to_call.remove(method(name="Backlog")["method"])
                 await async_method(name="Backlog")
