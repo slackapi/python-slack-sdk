@@ -541,6 +541,10 @@ class QuestionBlockAnswer(JsonObject):
         self.selected_options = selected_options
         self.other_text = other_text
 
+    def to_dict(self, *args) -> Dict[str, Any]:
+        self.validate_json()
+        return {key: getattr(self, key) for key in sorted(self.attributes) if getattr(self, key) is not None}
+
 
 class QuestionBlockOption(JsonObject):
     """A choice for a question in a question block."""

@@ -3590,6 +3590,15 @@ class QuestionBlockTests(unittest.TestCase):
         self.assertIsInstance(parsed.fallback[0], SectionBlock)
         self.assertDictEqual(input, parsed.to_dict())
 
+    def test_skipped_answer_round_trip(self):
+        input = {
+            "type": "question",
+            "questions": [{"question": "Ship it?", "header": "Ship", "options": [{"label": "Yes"}, {"label": "No"}]}],
+            "submitted": True,
+            "answers": [{"question": "Ship it?", "answer": "", "header": "Ship", "selected_options": [], "other_text": ""}],
+        }
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+
     def test_questions_count(self):
         question = {"question": "Ship it?", "header": "Ship", "options": [{"label": "Yes"}, {"label": "No"}]}
         with self.assertRaises(SlackObjectFormationError):
