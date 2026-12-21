@@ -6,7 +6,7 @@ import struct
 import time
 import unittest
 from unittest.mock import MagicMock, patch, sentinel
-from threading import Event, Thread
+from threading import Event, Thread, local
 
 from slack_sdk import WebClient
 from slack_sdk.socket_mode import SocketModeClient
@@ -93,6 +93,96 @@ class TestBuiltin(unittest.TestCase):
         self.addCleanup(client.close)
         client.connect_to_new_endpoint()
         self.assertFalse(client.is_connected())
+
+    def test_reconnect_does_not_reuse_the_failed_receive_thread(self):
+        # Model a TLS read error that stays with the calling thread, even on a healthy socket.
+        errors = local()
+        disconnected, delivered = Event(), Event()
+
+        def broken_read(size):
+            errors.broken = True
+            raise BrokenPipeError()
+
+        def healthy_read(size):
+            if getattr(errors, "broken", False):
+                raise BrokenPipeError()
+            if delivered.is_set():
+                raise socket.timeout()
+            return b"\x81\x02{}"
+
+        first, second = MagicMock(), MagicMock()
+        first.recv.side_effect = broken_read
+        first.close.side_effect = disconnected.set
+        second.recv.side_effect = healthy_read
+        sockets = iter([first, second])
+
+        def connect(connection):
+            connection.sock = next(sockets)
+
+        client = SocketModeClient(
+            app_token="test",
+            web_client=self.web_client,
+            auto_reconnect_enabled=False,
+            on_message_listeners=[lambda message: delivered.set()],
+        )
+        self.addCleanup(client.close)
+        client.wss_uri = "wss://example.com/"
+        with patch.object(Connection, "connect", connect):
+            client.connect()
+            self.assertTrue(disconnected.wait(timeout=3))
+            client.connect()
+            self.assertTrue(delivered.wait(timeout=3), "the new connection should deliver its first frame")
+
+    def test_close_from_receive_error_listener(self):
+        closed = Event()
+
+        def close_client(error):
+            client.close()
+            closed.set()
+
+        client = SocketModeClient(
+            app_token="test", web_client=self.web_client, auto_reconnect_enabled=False, on_error_listeners=[close_client]
+        )
+        client.wss_uri = "wss://example.com/"
+
+        def connect(connection):
+            connection.sock = MagicMock()
+            connection.sock.recv.side_effect = BrokenPipeError()
+
+        with patch.object(Connection, "connect", connect):
+            client.connect()
+            self.assertTrue(closed.wait(timeout=3), "close must not join its own receive thread")
+        self.assertFalse(client.is_connected())
+        self.assertFalse(client.current_session_runner.is_alive())
+
+    def test_overlapping_connect_retires_the_session_that_finished_first(self):
+        client = SocketModeClient(app_token="test", web_client=self.web_client, auto_reconnect_enabled=False)
+        client.wss_uri = "wss://example.com/"
+        started, release = Event(), Event()
+
+        def connect(connection):
+            if not started.is_set():
+                started.set()
+                release.wait(timeout=5)
+            connect_without_network(connection)
+
+        slow = Thread(target=client.connect, daemon=True)
+        self.addCleanup(client.close)
+        with patch.object(Connection, "connect", connect):
+            slow.start()
+            try:
+                self.assertTrue(started.wait(timeout=2))
+                client.connect()
+                previous, state = client.current_session, client.current_session_state
+                self.addCleanup(previous.close)
+            finally:
+                release.set()
+                slow.join(timeout=2)
+        self.assertFalse(slow.is_alive())
+        self.assertIsNot(previous, client.current_session)
+        self.assertTrue(state.terminated)
+        self.assertFalse(previous.is_active())
+        self.assertTrue(client.is_connected())
 
     def test_close_during_reconnect_leaves_no_live_session(self):
         client = SocketModeClient(app_token="xapp-A111-222-xyz", web_client=self.web_client)
