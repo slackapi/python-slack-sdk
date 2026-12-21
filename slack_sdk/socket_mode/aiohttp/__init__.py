@@ -99,7 +99,7 @@ class SocketModeClient(AsyncBaseSocketModeClient):
         """
         self.app_token = app_token
         self.logger = logger or logging.getLogger(__name__)
-        self.web_client = web_client or AsyncWebClient()
+        self.web_client = web_client or AsyncWebClient(proxy=proxy)
         self.closed = False
         self.stale = False
         self.connect_operation_lock = Lock()
