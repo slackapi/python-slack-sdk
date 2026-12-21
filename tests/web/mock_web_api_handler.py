@@ -158,7 +158,7 @@ class MockHandler(SimpleHTTPRequestHandler):
                             for k, v in request_body.items():
                                 if k in ids or k.endswith("_ids"):
                                     values = v if isinstance(v, list) else v.split(",")
-                                    if not all(re.fullmatch(r"[^,\s\[\]\"']+", i) for i in values):
+                                    if not values or not all(re.fullmatch(r"[^,\s\[\]\"']+", i) for i in values):
                                         raise Exception(f"The parameter {k} is not a list of IDs: {v}")
                     body = {"ok": True, "method": parsed_path.path.replace("/", "")}
                 else:
