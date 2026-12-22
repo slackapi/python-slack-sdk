@@ -1797,6 +1797,325 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 </li>
 </ul>
 </dd>
+<dt id="slack_sdk.models.blocks.basic_components.QuestionBlockAnswer"><code class="flex name class">
+<span>class <span class="ident">QuestionBlockAnswer</span></span>
+<span>(</span><span>*,<br>question: str | None = None,<br>answer: str | None = None,<br>header: str | None = None,<br>selected_options: Sequence[str] | None = None,<br>other_text: str | None = None,<br>**others: dict)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">class QuestionBlockAnswer(JsonObject):
+    &#34;&#34;&#34;The answer to a question that Slack records on a question block once a user submits.&#34;&#34;&#34;
+
+    attributes = {&#34;question&#34;, &#34;answer&#34;, &#34;header&#34;, &#34;selected_options&#34;, &#34;other_text&#34;}
+
+    def __init__(
+        self,
+        *,
+        question: Optional[str] = None,
+        answer: Optional[str] = None,
+        header: Optional[str] = None,
+        selected_options: Optional[Sequence[str]] = None,
+        other_text: Optional[str] = None,
+        **others: dict,
+    ):
+        &#34;&#34;&#34;An answer Slack records when a user submits a question block. Send it back unchanged.
+
+        https://docs.slack.dev/reference/block-kit/blocks/question-block#after-submit
+
+        Args:
+            question (required): The text of the question this answers.
+            answer (required): The user&#39;s answer: the chosen option&#39;s label, the chosen labels joined with a comma and
+                a space, or Other: followed by the user&#39;s text. A skipped question has an empty string.
+            header: The header of the question this answers.
+            selected_options: The label of each chosen option.
+            other_text: The answer the user typed in the Other option.
+        &#34;&#34;&#34;
+        show_unknown_key_warning(self, others)
+        self.question = question
+        self.answer = answer
+        self.header = header
+        self.selected_options = selected_options
+        self.other_text = other_text
+
+    def to_dict(self, *args) -&gt; Dict[str, Any]:
+        self.validate_json()
+        json = {key: getattr(self, key) for key in sorted(self.attributes) if getattr(self, key) is not None}
+        if self.selected_options is not None:
+            json[&#34;selected_options&#34;] = list(self.selected_options)
+        return json</code></pre>
+</details>
+<div class="desc"><p>The answer to a question that Slack records on a question block once a user submits.</p>
+<p>An answer Slack records when a user submits a question block. Send it back unchanged.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/blocks/question-block#after-submit">https://docs.slack.dev/reference/block-kit/blocks/question-block#after-submit</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>question</code></strong> :&ensp;<code>required</code></dt>
+<dd>The text of the question this answers.</dd>
+<dt><strong><code>answer</code></strong> :&ensp;<code>required</code></dt>
+<dd>The user's answer: the chosen option's label, the chosen labels joined with a comma and
+a space, or Other: followed by the user's text. A skipped question has an empty string.</dd>
+<dt><strong><code>header</code></strong></dt>
+<dd>The header of the question this answers.</dd>
+<dt><strong><code>selected_options</code></strong></dt>
+<dd>The label of each chosen option.</dd>
+<dt><strong><code>other_text</code></strong></dt>
+<dd>The answer the user typed in the Other option.</dd>
+</dl></div>
+<h3>Ancestors</h3>
+<ul class="hlist">
+<li><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></li>
+<li><a title="slack_sdk.models.basic_objects.BaseObject" href="../basic_objects.html#slack_sdk.models.basic_objects.BaseObject">BaseObject</a></li>
+</ul>
+<h3>Class variables</h3>
+<dl>
+<dt id="slack_sdk.models.blocks.basic_components.QuestionBlockAnswer.attributes"><code class="name">var <span class="ident">attributes</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+</dl>
+<h3>Inherited members</h3>
+<ul class="hlist">
+<li><code><b><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></b></code>:
+<ul class="hlist">
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes">get_non_null_attributes</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.to_dict" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.to_dict">to_dict</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.validate_json" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.validate_json">validate_json</a></code></li>
+</ul>
+</li>
+</ul>
+</dd>
+<dt id="slack_sdk.models.blocks.basic_components.QuestionBlockOption"><code class="flex name class">
+<span>class <span class="ident">QuestionBlockOption</span></span>
+<span>(</span><span>*,<br>label: str,<br>description: str | None = None,<br>preview: str | None = None,<br>**others: dict)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">class QuestionBlockOption(JsonObject):
+    &#34;&#34;&#34;A choice for a question in a question block.&#34;&#34;&#34;
+
+    attributes = {&#34;label&#34;, &#34;description&#34;, &#34;preview&#34;}
+    label_max_length = 75
+    description_max_length = 200
+    preview_max_length = 2000
+
+    def __init__(
+        self,
+        *,
+        label: str,
+        description: Optional[str] = None,
+        preview: Optional[str] = None,
+        **others: dict,
+    ):
+        &#34;&#34;&#34;A choice the user can select for a question.
+
+        https://docs.slack.dev/reference/block-kit/blocks/question-block#option-fields
+
+        Args:
+            label (required): The text of the option, up to 75 characters.
+            description: A second line of text under the label that explains the option, up to 200 characters.
+            preview: Text shown in a code-style panel under the option while selected, such as a snippet of the
+                change, up to 2000 characters.
+        &#34;&#34;&#34;
+        show_unknown_key_warning(self, others)
+        self.label = label
+        self.description = description
+        self.preview = preview
+
+    @JsonValidator(&#34;label attribute must be specified&#34;)
+    def _validate_label(self):
+        return bool(self.label)
+
+    @JsonValidator(f&#34;label attribute cannot exceed {label_max_length} characters&#34;)
+    def _validate_label_length(self):
+        return self.label is None or len(self.label) &lt;= self.label_max_length
+
+    @JsonValidator(f&#34;description attribute cannot exceed {description_max_length} characters&#34;)
+    def _validate_description_length(self):
+        return self.description is None or len(self.description) &lt;= self.description_max_length
+
+    @JsonValidator(f&#34;preview attribute cannot exceed {preview_max_length} characters&#34;)
+    def _validate_preview_length(self):
+        return self.preview is None or len(self.preview) &lt;= self.preview_max_length</code></pre>
+</details>
+<div class="desc"><p>A choice for a question in a question block.</p>
+<p>A choice the user can select for a question.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/blocks/question-block#option-fields">https://docs.slack.dev/reference/block-kit/blocks/question-block#option-fields</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>label</code></strong> :&ensp;<code>required</code></dt>
+<dd>The text of the option, up to 75 characters.</dd>
+<dt><strong><code>description</code></strong></dt>
+<dd>A second line of text under the label that explains the option, up to 200 characters.</dd>
+<dt><strong><code>preview</code></strong></dt>
+<dd>Text shown in a code-style panel under the option while selected, such as a snippet of the
+change, up to 2000 characters.</dd>
+</dl></div>
+<h3>Ancestors</h3>
+<ul class="hlist">
+<li><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></li>
+<li><a title="slack_sdk.models.basic_objects.BaseObject" href="../basic_objects.html#slack_sdk.models.basic_objects.BaseObject">BaseObject</a></li>
+</ul>
+<h3>Class variables</h3>
+<dl>
+<dt id="slack_sdk.models.blocks.basic_components.QuestionBlockOption.attributes"><code class="name">var <span class="ident">attributes</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.basic_components.QuestionBlockOption.description_max_length"><code class="name">var <span class="ident">description_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.basic_components.QuestionBlockOption.label_max_length"><code class="name">var <span class="ident">label_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.basic_components.QuestionBlockOption.preview_max_length"><code class="name">var <span class="ident">preview_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+</dl>
+<h3>Inherited members</h3>
+<ul class="hlist">
+<li><code><b><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></b></code>:
+<ul class="hlist">
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes">get_non_null_attributes</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.to_dict" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.to_dict">to_dict</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.validate_json" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.validate_json">validate_json</a></code></li>
+</ul>
+</li>
+</ul>
+</dd>
+<dt id="slack_sdk.models.blocks.basic_components.QuestionBlockQuestion"><code class="flex name class">
+<span>class <span class="ident">QuestionBlockQuestion</span></span>
+<span>(</span><span>*,<br>question: str,<br>header: str,<br>options: Sequence[Dict[str, Any] | <a title="slack_sdk.models.blocks.basic_components.QuestionBlockOption" href="#slack_sdk.models.blocks.basic_components.QuestionBlockOption">QuestionBlockOption</a>],<br>multi_select: bool | None = None,<br>**others: dict)</span>
+</code></dt>
+<dd>
+<details class="source">
+<summary>
+<span>Expand source code</span>
+</summary>
+<pre><code class="python">class QuestionBlockQuestion(JsonObject):
+    &#34;&#34;&#34;A multiple-choice question in a question block.&#34;&#34;&#34;
+
+    attributes = {&#34;question&#34;, &#34;header&#34;, &#34;options&#34;, &#34;multi_select&#34;}
+    question_max_length = 500
+    header_max_length = 30
+    options_min_length = 2
+    options_max_length = 10
+
+    def __init__(
+        self,
+        *,
+        question: str,
+        header: str,
+        options: Sequence[Union[Dict[str, Any], &#34;QuestionBlockOption&#34;]],
+        multi_select: Optional[bool] = None,
+        **others: dict,
+    ):
+        &#34;&#34;&#34;A question the user answers in a question block.
+
+        https://docs.slack.dev/reference/block-kit/blocks/question-block#question-fields
+
+        Args:
+            question (required): The question to ask, up to 500 characters. Each question must be unique within the
+                block, since your app receives the answers keyed by question text.
+            header (required): A short label shown above the question, up to 30 characters, e.g., Environment. Each
+                header must be unique within the block.
+            options (required): An array of 2-10 options. Each option&#39;s label must be unique within the question. The
+                user can also type their own answer in an Other option that&#39;s added to every question.
+            multi_select: Whether the user can choose more than one option. Defaults to false.
+        &#34;&#34;&#34;
+        show_unknown_key_warning(self, others)
+        self.question = question
+        self.header = header
+        self.options = [QuestionBlockOption(**o) if isinstance(o, dict) else o for o in options]
+        self.multi_select = multi_select
+
+    @JsonValidator(&#34;question attribute must be specified&#34;)
+    def _validate_question(self):
+        return bool(self.question)
+
+    @JsonValidator(f&#34;question attribute cannot exceed {question_max_length} characters&#34;)
+    def _validate_question_length(self):
+        return self.question is None or len(self.question) &lt;= self.question_max_length
+
+    @JsonValidator(&#34;header attribute must be specified&#34;)
+    def _validate_header(self):
+        return bool(self.header)
+
+    @JsonValidator(f&#34;header attribute cannot exceed {header_max_length} characters&#34;)
+    def _validate_header_length(self):
+        return self.header is None or len(self.header) &lt;= self.header_max_length
+
+    @JsonValidator(f&#34;options attribute must have {options_min_length} to {options_max_length} options&#34;)
+    def _validate_options(self):
+        return self.options_min_length &lt;= len(self.options) &lt;= self.options_max_length</code></pre>
+</details>
+<div class="desc"><p>A multiple-choice question in a question block.</p>
+<p>A question the user answers in a question block.</p>
+<p><a href="https://docs.slack.dev/reference/block-kit/blocks/question-block#question-fields">https://docs.slack.dev/reference/block-kit/blocks/question-block#question-fields</a></p>
+<dl>
+<dt>Args</dt>
+<dt>-----=</dt>
+<dt><strong><code>question</code></strong> :&ensp;<code>required</code></dt>
+<dd>The question to ask, up to 500 characters. Each question must be unique within the
+block, since your app receives the answers keyed by question text.</dd>
+<dt><strong><code>header</code></strong> :&ensp;<code>required</code></dt>
+<dd>A short label shown above the question, up to 30 characters, e.g., Environment. Each
+header must be unique within the block.</dd>
+<dt><strong><code>options</code></strong> :&ensp;<code>required</code></dt>
+<dd>An array of 2-10 options. Each option's label must be unique within the question. The
+user can also type their own answer in an Other option that's added to every question.</dd>
+<dt><strong><code>multi_select</code></strong></dt>
+<dd>Whether the user can choose more than one option. Defaults to false.</dd>
+</dl></div>
+<h3>Ancestors</h3>
+<ul class="hlist">
+<li><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></li>
+<li><a title="slack_sdk.models.basic_objects.BaseObject" href="../basic_objects.html#slack_sdk.models.basic_objects.BaseObject">BaseObject</a></li>
+</ul>
+<h3>Class variables</h3>
+<dl>
+<dt id="slack_sdk.models.blocks.basic_components.QuestionBlockQuestion.attributes"><code class="name">var <span class="ident">attributes</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.basic_components.QuestionBlockQuestion.header_max_length"><code class="name">var <span class="ident">header_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.basic_components.QuestionBlockQuestion.options_max_length"><code class="name">var <span class="ident">options_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.basic_components.QuestionBlockQuestion.options_min_length"><code class="name">var <span class="ident">options_min_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+<dt id="slack_sdk.models.blocks.basic_components.QuestionBlockQuestion.question_max_length"><code class="name">var <span class="ident">question_max_length</span></code></dt>
+<dd>
+<div class="desc"><p>The type of the None singleton.</p></div>
+</dd>
+</dl>
+<h3>Inherited members</h3>
+<ul class="hlist">
+<li><code><b><a title="slack_sdk.models.basic_objects.JsonObject" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject">JsonObject</a></b></code>:
+<ul class="hlist">
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.get_non_null_attributes">get_non_null_attributes</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.to_dict" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.to_dict">to_dict</a></code></li>
+<li><code><a title="slack_sdk.models.basic_objects.JsonObject.validate_json" href="../basic_objects.html#slack_sdk.models.basic_objects.JsonObject.validate_json">validate_json</a></code></li>
+</ul>
+</li>
+</ul>
+</dd>
 <dt id="slack_sdk.models.blocks.basic_components.RawNumberObject"><code class="flex name class">
 <span>class <span class="ident">RawNumberObject</span></span>
 <span>(</span><span>*, value: int | float, text: str)</span>
@@ -2587,6 +2906,31 @@ def subtype(self) -&gt; Optional[str]:
 <li><code><a title="slack_sdk.models.blocks.basic_components.PlainTextObject.direct_from_string" href="#slack_sdk.models.blocks.basic_components.PlainTextObject.direct_from_string">direct_from_string</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.basic_components.PlainTextObject.from_str" href="#slack_sdk.models.blocks.basic_components.PlainTextObject.from_str">from_str</a></code></li>
 <li><code><a title="slack_sdk.models.blocks.basic_components.PlainTextObject.type" href="#slack_sdk.models.blocks.basic_components.PlainTextObject.type">type</a></code></li>
+</ul>
+</li>
+<li>
+<h4><code><a title="slack_sdk.models.blocks.basic_components.QuestionBlockAnswer" href="#slack_sdk.models.blocks.basic_components.QuestionBlockAnswer">QuestionBlockAnswer</a></code></h4>
+<ul class="">
+<li><code><a title="slack_sdk.models.blocks.basic_components.QuestionBlockAnswer.attributes" href="#slack_sdk.models.blocks.basic_components.QuestionBlockAnswer.attributes">attributes</a></code></li>
+</ul>
+</li>
+<li>
+<h4><code><a title="slack_sdk.models.blocks.basic_components.QuestionBlockOption" href="#slack_sdk.models.blocks.basic_components.QuestionBlockOption">QuestionBlockOption</a></code></h4>
+<ul class="">
+<li><code><a title="slack_sdk.models.blocks.basic_components.QuestionBlockOption.attributes" href="#slack_sdk.models.blocks.basic_components.QuestionBlockOption.attributes">attributes</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.basic_components.QuestionBlockOption.description_max_length" href="#slack_sdk.models.blocks.basic_components.QuestionBlockOption.description_max_length">description_max_length</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.basic_components.QuestionBlockOption.label_max_length" href="#slack_sdk.models.blocks.basic_components.QuestionBlockOption.label_max_length">label_max_length</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.basic_components.QuestionBlockOption.preview_max_length" href="#slack_sdk.models.blocks.basic_components.QuestionBlockOption.preview_max_length">preview_max_length</a></code></li>
+</ul>
+</li>
+<li>
+<h4><code><a title="slack_sdk.models.blocks.basic_components.QuestionBlockQuestion" href="#slack_sdk.models.blocks.basic_components.QuestionBlockQuestion">QuestionBlockQuestion</a></code></h4>
+<ul class="">
+<li><code><a title="slack_sdk.models.blocks.basic_components.QuestionBlockQuestion.attributes" href="#slack_sdk.models.blocks.basic_components.QuestionBlockQuestion.attributes">attributes</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.basic_components.QuestionBlockQuestion.header_max_length" href="#slack_sdk.models.blocks.basic_components.QuestionBlockQuestion.header_max_length">header_max_length</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.basic_components.QuestionBlockQuestion.options_max_length" href="#slack_sdk.models.blocks.basic_components.QuestionBlockQuestion.options_max_length">options_max_length</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.basic_components.QuestionBlockQuestion.options_min_length" href="#slack_sdk.models.blocks.basic_components.QuestionBlockQuestion.options_min_length">options_min_length</a></code></li>
+<li><code><a title="slack_sdk.models.blocks.basic_components.QuestionBlockQuestion.question_max_length" href="#slack_sdk.models.blocks.basic_components.QuestionBlockQuestion.question_max_length">question_max_length</a></code></li>
 </ul>
 </li>
 <li>
