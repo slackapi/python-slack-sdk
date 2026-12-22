@@ -515,8 +515,8 @@ class QuestionBlockAnswer(JsonObject):
     def __init__(
         self,
         *,
-        question: str,
-        answer: str,
+        question: Optional[str] = None,
+        answer: Optional[str] = None,
         header: Optional[str] = None,
         selected_options: Optional[Sequence[str]] = None,
         other_text: Optional[str] = None,
@@ -543,7 +543,10 @@ class QuestionBlockAnswer(JsonObject):
 
     def to_dict(self, *args) -> Dict[str, Any]:
         self.validate_json()
-        return {key: getattr(self, key) for key in sorted(self.attributes) if getattr(self, key) is not None}
+        json = {key: getattr(self, key) for key in sorted(self.attributes) if getattr(self, key) is not None}
+        if self.selected_options is not None:
+            json["selected_options"] = list(self.selected_options)
+        return json
 
 
 class QuestionBlockOption(JsonObject):

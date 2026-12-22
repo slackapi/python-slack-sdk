@@ -3599,6 +3599,19 @@ class QuestionBlockTests(unittest.TestCase):
         }
         self.assertDictEqual(input, Block.parse(input).to_dict())
 
+    def test_parse_answer_without_question_or_answer(self):
+        input = {
+            "type": "question",
+            "questions": [{"question": "Ship it?", "header": "Ship", "options": [{"label": "Yes"}, {"label": "No"}]}],
+            "submitted": True,
+            "answers": [{"header": "Ship"}],
+        }
+        self.assertDictEqual(input, Block.parse(input).to_dict())
+
+    def test_answer_selected_options_list(self):
+        answer = QuestionBlockAnswer(question="Ship it?", answer="Yes", selected_options=("Yes",))
+        self.assertEqual(["Yes"], answer.to_dict()["selected_options"])
+
     def test_questions_count(self):
         question = {"question": "Ship it?", "header": "Ship", "options": [{"label": "Yes"}, {"label": "No"}]}
         with self.assertRaises(SlackObjectFormationError):
