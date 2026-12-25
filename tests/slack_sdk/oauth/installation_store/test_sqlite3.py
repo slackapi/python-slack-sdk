@@ -103,6 +103,28 @@ class TestSQLite3(unittest.TestCase):
         bot = store.find_bot(enterprise_id="E111", team_id="T222")
         self.assertIsNone(bot)
 
+    def test_bot_scopes_of_user_installation(self):
+        store = SQLite3InstallationStore(database=self.database, client_id="111.222")
+        installation = Installation(
+            app_id="A111",
+            enterprise_id="E111",
+            team_id="T111",
+            user_id="U111",
+            bot_id="B111",
+            bot_token="xoxb-111",
+            bot_scopes=["chat:write", "commands"],
+            bot_user_id="U222",
+        )
+        store.save(installation)
+
+        i = store.find_installation(enterprise_id="E111", team_id="T111", user_id="U111")
+        self.assertEqual(i.bot_scopes, ["chat:write", "commands"])
+
+        # token rotation copies the installation before saving it again
+        store.save(Installation(**i.to_dict_for_copying()))
+        bot = store.find_bot(enterprise_id="E111", team_id="T111")
+        self.assertEqual(bot.bot_scopes, ["chat:write", "commands"])
+
     def test_org_installation(self):
         store = SQLite3InstallationStore(database=self.database, client_id="111.222")
         installation = Installation(
