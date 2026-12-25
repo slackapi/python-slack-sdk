@@ -143,11 +143,17 @@ class LegacySlackResponse(object):
         if self._iteration == 1:
             return self
         if self._next_cursor_is_present(self.data):
-            params = self.req_args.get("params", {})
-            if params is None:
-                params = {}
-            params.update({"cursor": self.data["response_metadata"]["next_cursor"]})
-            self.req_args.update({"params": params})
+            next_cursor = self.data["response_metadata"]["next_cursor"]
+            json_body = self.req_args.get("json")
+            # aiohttp sends an empty JSON body too, while urllib falls back to params
+            if json_body or (self._use_sync_aiohttp and json_body is not None):
+                self.req_args.update({"json": {**json_body, "cursor": next_cursor}})
+            else:
+                params = self.req_args.get("params", {})
+                if params is None:
+                    params = {}
+                params.update({"cursor": next_cursor})
+                self.req_args.update({"params": params})
 
             if self._use_sync_aiohttp:
                 # We no longer recommend going with this way
