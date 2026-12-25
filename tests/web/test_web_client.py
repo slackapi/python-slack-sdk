@@ -96,6 +96,22 @@ class TestWebClient(unittest.TestCase):
         # Stop after three pages so that a repeated first page cannot loop forever
         members = [page["members"] for page in islice(response, 3)]
         self.assertEqual(members, [["Bob", "cat"], ["Kevin", "dog"]])
+        self.assertEqual(response.req_args["json"], {"list_id": "F123", "limit": 2, "cursor": 1})
+
+    def test_empty_json_requests_can_be_paginated_use_sync_aiohttp(self):
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        self.addCleanup(asyncio.set_event_loop, None)
+        self.addCleanup(loop.close)
+        client = WebClient(
+            token="xoxb-users_list_pagination",
+            base_url=self.thread.server_url,
+            use_sync_aiohttp=True,
+            loop=loop,
+        )
+        response = client.api_call("users.list", json={})
+        members = [page["members"] for page in islice(response, 3)]
+        self.assertEqual(members, [["Bob", "cat"], ["Kevin", "dog"]])
 
     def test_response_can_be_paginated_multiple_times_use_sync_aiohttp(self):
         loop = asyncio.new_event_loop()

@@ -1,5 +1,6 @@
 import re
 import unittest
+import warnings
 from unittest.mock import patch
 
 import slack_sdk.errors as err
@@ -103,8 +104,32 @@ class TestAsyncWebClient(unittest.TestCase):
         await self.client.conversations_list(exclude_archived=True)  # ok
 
     @async_test
+    async def test_admin_users_session_invalidate(self):
+        self.client.token = "xoxb-coverage"
+        with warnings.catch_warnings(record=True) as warning_list:
+            warnings.simplefilter("always")
+            response = await self.client.admin_users_session_invalidate(session_id="12345", user_id="U12345")
+        self.assertEqual([], [w for w in warning_list if "team_id" in str(w.message)])
+        self.assertEqual({"session_id": "12345", "user_id": "U12345"}, response.req_args["params"])
+        with self.assertWarnsRegex(UserWarning, "team_id"):
+            response = await self.client.admin_users_session_invalidate(session_id="12345", team_id="T12345")
+        self.assertEqual({"session_id": "12345", "team_id": "T12345"}, response.req_args["params"])
+
+    @async_test
+    async def test_chat_postMessage_container_id(self):
+        self.client.token = "xoxb-coverage"
+        with warnings.catch_warnings(record=True) as warning_list:
+            warnings.simplefilter("always")
+            response = await self.client.chat_postMessage(channel="C123", text="hi")
+        self.assertEqual([], [w for w in warning_list if "container_id" in str(w.message)])
+        self.assertEqual({"channel": "C123", "text": "hi"}, response.req_args["json"])
+        with self.assertWarnsRegex(UserWarning, "container_id"):
+            response = await self.client.chat_postMessage(channel="C123", text="hi", container_id="C456")
+        self.assertEqual({"channel": "C123", "text": "hi", "container_id": "C456"}, response.req_args["json"])
+
+    @async_test
     async def test_issue_690_oauth_v2_access_async(self):
-        self.client.token = ""
+        self.client.token = "xoxb-stale-example"
         resp = await self.client.oauth_v2_access(
             client_id="111.222",
             client_secret="secret",
@@ -120,7 +145,7 @@ class TestAsyncWebClient(unittest.TestCase):
 
     @async_test
     async def test_oauth_v2_access_without_client_secret_async(self):
-        self.client.token = ""
+        self.client.token = "xoxb-stale-example"
         resp = await self.client.oauth_v2_access(client_id="111.222", code="codeeeeeeeeee", code_verifier="secret12345")
         self.assertIsNone(resp["error"])
         self.assertEqual(
@@ -131,7 +156,7 @@ class TestAsyncWebClient(unittest.TestCase):
 
     @async_test
     async def test_oauth_v2_user_access_async(self):
-        self.client.token = ""
+        self.client.token = "xoxb-stale-example"
         resp = await self.client.oauth_v2_user_access(
             client_id="111.222",
             client_secret="secret",
@@ -152,8 +177,40 @@ class TestAsyncWebClient(unittest.TestCase):
             )
 
     @async_test
+    async def test_oauth_v2_exchange_async_sends_secrets_in_the_body(self):
+        self.client.token = "xoxb-coverage"
+        resp = await self.client.oauth_v2_exchange(client_id="111.222", client_secret="secret", token="xoxb-api_test")
+        self.assertEqual({"client_id": "111.222", "client_secret": "secret"}, resp.req_args["data"])
+        self.assertFalse(resp.req_args["params"])
+        self.assertEqual("Bearer xoxb-api_test", resp.req_args["headers"]["Authorization"])
+
+    @async_test
+    async def test_oauth_v2_short_token_rotation_async_sends_secrets_in_the_body(self):
+        self.client.token = "xoxb-coverage"
+        begin = await self.client.oauth_v2_beginShortTokenRotation(
+            client_id="111.222",
+            client_secret="secret",
+            token="xoxb-api_test",
+        )
+        self.assertEqual({"client_id": "111.222", "client_secret": "secret"}, begin.req_args["data"])
+        self.assertFalse(begin.req_args["params"])
+        self.assertEqual("Bearer xoxb-api_test", begin.req_args["headers"]["Authorization"])
+        complete = await self.client.oauth_v2_completeShortTokenRotation(
+            client_id="111.222",
+            client_secret="secret",
+            new_token="xoxp-new",
+            token="xoxb-api_test",
+        )
+        self.assertEqual(
+            {"client_id": "111.222", "client_secret": "secret", "new_token": "xoxp-new"},
+            complete.req_args["data"],
+        )
+        self.assertFalse(complete.req_args["params"])
+        self.assertEqual("Bearer xoxb-api_test", complete.req_args["headers"]["Authorization"])
+
+    @async_test
     async def test_oauth_v2_user_access_without_client_secret_async(self):
-        self.client.token = ""
+        self.client.token = "xoxb-stale-example"
         resp = await self.client.oauth_v2_user_access(client_id="111.222", code="codeeeeeeeeee", code_verifier="secret12345")
         self.assertIsNone(resp["error"])
         self.assertEqual(

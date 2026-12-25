@@ -1,5 +1,6 @@
 import logging
 from typing import Optional, Dict, Any
+from urllib.parse import urlparse
 
 from slack_sdk.web.internal_utils import (
     _parse_web_class_objects,
@@ -35,11 +36,34 @@ def _build_request_headers(
     return request_headers
 
 
+def _redact_url_for_logging(url: str) -> str:
+    try:
+        parsed = urlparse(url)
+    except ValueError:
+        return "(redacted)"
+    if not parsed.netloc:
+        return "(redacted)"
+    host = parsed.netloc.rpartition("@")[2]
+    return f"{parsed.scheme}://{host}/(redacted)"
+
+
+def _redact_url_in_text(text: str, url: str) -> str:
+    if not url:
+        return text
+    text = text.replace(url, _redact_url_for_logging(url))
+    try:
+        path = urlparse(url).path
+    except ValueError:
+        return text
+    if path and path != "/":
+        text = text.replace(path, "/(redacted)")
+    return text
+
+
 def _debug_log_response(logger, resp: WebhookResponse) -> None:
     if logger.isEnabledFor(logging.DEBUG):
-        logger.debug(
-            "Received the following response - "
-            f"status: {resp.status_code}, "
-            f"headers: {(dict(resp.headers))}, "
-            f"body: {resp.body}"
-        )
+        headers = {
+            key: _redact_url_for_logging(value) if key.lower() == "location" else value
+            for key, value in dict(resp.headers).items()
+        }
+        logger.debug(f"Received the following response - status: {resp.status_code}, headers: {headers}, body: {resp.body}")

@@ -367,7 +367,7 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 </dd>
 <dt id="slack_sdk.models.messages.chunk.TaskUpdateChunk"><code class="flex name class">
 <span>class <span class="ident">TaskUpdateChunk</span></span>
-<span>(</span><span>*,<br>id: str,<br>title: str,<br>status: str,<br>details: str | None = None,<br>output: str | None = None,<br>sources: Sequence[Dict | <a title="slack_sdk.models.blocks.block_elements.UrlSourceElement" href="../blocks/block_elements.html#slack_sdk.models.blocks.block_elements.UrlSourceElement">UrlSourceElement</a>] | None = None,<br>**others: Dict)</span>
+<span>(</span><span>*,<br>id: str,<br>title: str,<br>hide_title: bool | None = None,<br>icon: Dict | <a title="slack_sdk.models.blocks.basic_components.SlackIconObject" href="../blocks/basic_components.html#slack_sdk.models.blocks.basic_components.SlackIconObject">SlackIconObject</a> | None = None,<br>status: str,<br>details: str | None = None,<br>output: str | None = None,<br>sources: Sequence[Dict | <a title="slack_sdk.models.blocks.block_elements.UrlSourceElement" href="../blocks/block_elements.html#slack_sdk.models.blocks.block_elements.UrlSourceElement">UrlSourceElement</a>] | None = None,<br>**others: Dict)</span>
 </code></dt>
 <dd>
 <details class="source">
@@ -383,6 +383,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
             {
                 &#34;id&#34;,
                 &#34;title&#34;,
+                &#34;hide_title&#34;,
+                &#34;icon&#34;,
                 &#34;status&#34;,
                 &#34;details&#34;,
                 &#34;output&#34;,
@@ -395,6 +397,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         *,
         id: str,
         title: str,
+        hide_title: Optional[bool] = None,
+        icon: Optional[Union[Dict, SlackIconObject]] = None,
         status: str,  # &#34;pending&#34;, &#34;in_progress&#34;, &#34;complete&#34;, &#34;error&#34;
         details: Optional[str] = None,
         output: Optional[str] = None,
@@ -410,6 +414,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
 
         self.id = id
         self.title = title
+        self.hide_title = hide_title
+        self.icon = SlackIconObject(**icon) if isinstance(icon, dict) else icon
         self.status = status
         self.details = details
         self.output = output
@@ -446,6 +452,8 @@ def attributes(self) -&gt; Set[str]:  # type: ignore[override]
         {
             &#34;id&#34;,
             &#34;title&#34;,
+            &#34;hide_title&#34;,
+            &#34;icon&#34;,
             &#34;status&#34;,
             &#34;details&#34;,
             &#34;output&#34;,

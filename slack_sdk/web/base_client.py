@@ -28,6 +28,8 @@ from .internal_utils import (
     _get_url,
     _build_req_args,
     _build_unexpected_body_error_message,
+    _convert_params_for_logging,
+    _convert_response_body_for_logging,
     _upload_file_via_v2_url,
 )
 from .slack_response import SlackResponse
@@ -152,6 +154,7 @@ class BaseClient:
         headers = headers or {}
         headers.update(self.headers)
         req_args = _build_req_args(
+            api_method=api_method,
             token=self.token,
             http_verb=http_verb,
             files=files,  # type: ignore[arg-type]
@@ -254,19 +257,14 @@ class BaseClient:
             body_params = convert_bool_to_0_or_1(body_params)  # type: ignore[assignment]
 
             if self._logger.isEnabledFor(logging.DEBUG):
-
-                def convert_params(values: dict) -> dict:
-                    if not values or not isinstance(values, dict):
-                        return {}
-                    return {k: ("(bytes)" if isinstance(v, bytes) else v) for k, v in values.items()}
-
                 headers = {k: "(redacted)" if k.lower() == "authorization" else v for k, v in additional_headers.items()}
+                logged_json_body = _convert_params_for_logging(json_body) if isinstance(json_body, dict) else json_body
                 self._logger.debug(
                     f"Sending a request - url: {url}, "
-                    f"query_params: {convert_params(query_params)}, "
-                    f"body_params: {convert_params(body_params)}, "
-                    f"files: {convert_params(files)}, "
-                    f"json_body: {json_body}, "
+                    f"query_params: {_convert_params_for_logging(query_params)}, "
+                    f"body_params: {_convert_params_for_logging(body_params)}, "
+                    f"files: {_convert_params_for_logging(files)}, "
+                    f"json_body: {logged_json_body}, "
                     f"headers: {headers}"
                 )
 
@@ -286,7 +284,7 @@ class BaseClient:
                         request_data.update({k: v})
 
             request_headers = self._build_urllib_request_headers(
-                token=token or self.token,  # type: ignore[arg-type]
+                token=token,
                 has_json=json_body is not None,
                 has_files=files is not None,
                 additional_headers=additional_headers,
@@ -557,13 +555,13 @@ class BaseClient:
                         "Received the following response - "
                         f"status: {resp.code}, "
                         f"headers: {dict(resp.headers)}, "
-                        f"body: {decoded_body}"
+                        f"body: {_convert_response_body_for_logging(url, decoded_body)}"
                     )
                 return {"status": resp.code, "headers": resp.headers, "body": decoded_body}
         raise SlackRequestError(f"Invalid URL detected: {url}")
 
     def _build_urllib_request_headers(
-        self, token: str, has_json: bool, has_files: bool, additional_headers: dict
+        self, token: Optional[str], has_json: bool, has_files: bool, additional_headers: dict
     ) -> Dict[str, str]:
         headers = {"Content-Type": "application/x-www-form-urlencoded"}
         headers.update(self.headers)

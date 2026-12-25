@@ -9,6 +9,7 @@ import logging
 from typing import Union
 
 import slack_sdk.errors as e
+from slack_sdk.web.internal_utils import _convert_response_body_for_logging
 
 
 class LegacySlackResponse(object):
@@ -144,8 +145,8 @@ class LegacySlackResponse(object):
         if self._next_cursor_is_present(self.data):
             next_cursor = self.data["response_metadata"]["next_cursor"]
             json_body = self.req_args.get("json")
-            if json_body:
-                # params are not sent along with a JSON body, so the cursor has to be part of the body
+            # aiohttp sends an empty JSON body too, while urllib falls back to params
+            if json_body or (self._use_sync_aiohttp and json_body is not None):
                 self.req_args.update({"json": {**json_body, "cursor": next_cursor}})
             else:
                 params = self.req_args.get("params", {})
@@ -200,7 +201,7 @@ class LegacySlackResponse(object):
             SlackApiError: The request to the Slack API failed.
         """
         if self._logger.isEnabledFor(logging.DEBUG):
-            body = self.data if isinstance(self.data, dict) else "(binary)"
+            body = _convert_response_body_for_logging(self.api_url, self.data) if isinstance(self.data, dict) else "(binary)"
             self._logger.debug(
                 f"Received the following response - status: {self.status_code}, headers: {dict(self.headers)}, body: {body}"
             )

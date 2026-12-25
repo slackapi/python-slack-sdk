@@ -71,8 +71,11 @@ class MockHandler(SimpleHTTPRequestHandler):
         try:
             # put_nowait is common between Queue & asyncio.Queue, it does not need to be awaited
             self.server.queue.put_nowait(self.path)
+            len_header = self.headers.get("Content-Length") or 0
+            content_len = int(len_header)
+            post_body = self.rfile.read(content_len)
 
-            if self.path in {"/oauth.access", "/oauth.v2.access", "/oauth.v2.user.access"}:
+            if self.path in {"/oauth.access", "/oauth.v2.access", "/oauth.v2.user.access", "/openid.connect.token"}:
                 self.send_response(200)
                 self.set_common_headers()
                 if self.headers["authorization"] == "Basic MTExLjIyMjpzZWNyZXQ=":
@@ -125,9 +128,6 @@ class MockHandler(SimpleHTTPRequestHandler):
             if self.is_valid_token() and self.is_valid_user_agent():
                 parsed_path = urlparse(self.path)
 
-                len_header = self.headers.get("Content-Length") or 0
-                content_len = int(len_header)
-                post_body = self.rfile.read(content_len)
                 request_body = None
                 if post_body:
                     try:
@@ -222,12 +222,13 @@ class MockHandler(SimpleHTTPRequestHandler):
                                     if "slack_id" not in u and "external_id" not in u:
                                         raise Exception(f"User ({u}) is invalid value")
                     else:
-                        ids = ["channels", "users", "channel_ids"]
+                        ids = {"channels", "users"}
                         if request_body:
                             for k, v in request_body.items():
-                                if k in ids:
-                                    if not re.compile(r"^[^,\[\]]+?,[^,\[\]]+$").match(v):
-                                        raise Exception(f"The parameter {k} is not a comma-separated string value: {v}")
+                                if k in ids or k.endswith("_ids"):
+                                    values = v if isinstance(v, list) else v.split(",")
+                                    if not values or not all(re.fullmatch(r"[^,\s\[\]\"']+", i) for i in values):
+                                        raise Exception(f"The parameter {k} is not a list of IDs: {v}")
                     body = {"ok": True, "method": parsed_path.path.replace("/", "")}
                 else:
                     with open(f"tests/slack_sdk_fixture/web_response_{pattern}.json") as file:

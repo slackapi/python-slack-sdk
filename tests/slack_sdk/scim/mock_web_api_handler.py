@@ -30,6 +30,7 @@ class MockHandler(SimpleHTTPRequestHandler):
         try:
             # put_nowait is common between Queue & asyncio.Queue, it does not need to be awaited
             self.server.queue.put_nowait(self.path)
+            self.rfile.read(int(self.headers.get("Content-Length") or 0))
             header = self.headers["Authorization"]
             if header is not None and "xoxp-" in header:
                 pattern = str(header).split("xoxp-", 1)[1]

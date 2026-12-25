@@ -26,12 +26,12 @@ class RedirectUriPageRenderer:
         url = self.success_url
         if url is None:
             if is_enterprise_install is True and enterprise_url is not None and app_id is not None:
-                url = f"{enterprise_url}manage/organization/apps/profile/{app_id}/workspaces/add"
+                url = f"{enterprise_url}manage/integrations/profile/{app_id}/workspaces/add"
             elif team_id is None or app_id is None:
                 url = "slack://open"
             else:
                 url = f"slack://app?team={team_id}&id={app_id}"
-        browser_url = f"https://app.slack.com/client/{team_id}"
+        browser_url = url if team_id is None else f"https://app.slack.com/client/{team_id}"
 
         return f"""
 <html>

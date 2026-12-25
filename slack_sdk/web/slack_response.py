@@ -144,7 +144,7 @@ class SlackResponse:
             next_cursor = self.data.get("response_metadata", {}).get("next_cursor") or self.data.get("next_cursor")
             json_body = self.req_args.get("json")
             if json_body:
-                # params are not sent along with a JSON body, so the cursor has to be part of the body
+                # urllib requests drop params when there is a JSON body, so the cursor goes in the body
                 self.req_args.update({"json": {**json_body, "cursor": next_cursor}})
             else:
                 params = self.req_args.get("params", {})
