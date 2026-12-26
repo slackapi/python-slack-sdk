@@ -43,6 +43,23 @@ class TestSQLite3(unittest.TestCase):
 
         self.assertIsNotNone(restarted.find_installation(enterprise_id="E111", team_id="T111"))
 
+    def test_save_user_only_installation(self):
+        store = SQLite3InstallationStore(database=self.database, client_id="111.222")
+        installation = Installation(
+            app_id="A111",
+            enterprise_id="E111",
+            team_id="T111",
+            user_id="U111",
+            bot_scopes=None,  # what the OAuth flow passes when only user scopes are granted
+            user_token="xoxp-111",
+            user_scopes=["search:read"],
+        )
+        store.save(installation)
+
+        found = store.find_installation(enterprise_id="E111", team_id="T111")
+        self.assertEqual(found.user_token, "xoxp-111")
+        self.assertIsNone(store.find_bot(enterprise_id="E111", team_id="T111"))
+
     def test_save_and_find(self):
         store = SQLite3InstallationStore(database=self.database, client_id="111.222")
         installation = Installation(
