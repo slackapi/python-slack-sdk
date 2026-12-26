@@ -358,13 +358,16 @@ See the [`conversations.info`](/reference/methods/conversations.info) API method
 
 To get a list of all the conversations in a workspace, use the `conversations.list` API method. By default, only public conversations are returned. Use the `types` parameter specify which types of conversations you're interested in. Note that `types` is a string of comma-separated values.
 
+Results come back in [pages](/apis/web-api/pagination). Looping over the response with `for` requests each next page until `next_cursor` is empty, so collect the conversations from every page as you go.
+
 ``` python
 import os
 from slack_sdk import WebClient
 
 client = WebClient(token=os.environ["SLACK_BOT_TOKEN"])
-response = client.conversations_list()
-conversations = response["channels"]
+conversations = []
+for page in client.conversations_list(limit=200):
+    conversations.extend(page["channels"])
 ```
 
 Use the `types` parameter to request additional channels, including `public_channel`, `private_channel`, `mpdm`, and `dm`. This parameter is a string of comma-separated values.
