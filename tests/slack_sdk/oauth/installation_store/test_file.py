@@ -203,3 +203,28 @@ class TestFile(unittest.TestCase):
         self.assertIsNone(installation)
         installation = store.find_installation(enterprise_id=None, team_id="T111")
         self.assertIsNone(installation)
+
+    def test_delete_installation_removes_the_user_from_workspace_latest(self):
+        store = FileInstallationStore(client_id="111.222", base_dir=self.base_dir)
+        for i, user_id in enumerate(["U1", "U2"]):
+            store.save(
+                Installation(
+                    app_id="A111",
+                    team_id="T111",
+                    user_id=user_id,
+                    bot_id="B111",
+                    bot_token="xoxb-111",
+                    bot_user_id="U222",
+                    user_token=f"xoxp-{user_id}",
+                    installed_at=1700000000.0 + i,
+                )
+            )
+
+        store.delete_installation(enterprise_id=None, team_id="T111", user_id="U2")
+        found = store.find_installation(enterprise_id=None, team_id="T111")
+        self.assertEqual(found.user_token, "xoxp-U1")
+
+        store.delete_installation(enterprise_id=None, team_id="T111", user_id="U1")
+        found = store.find_installation(enterprise_id=None, team_id="T111")
+        self.assertEqual(found.bot_token, "xoxb-111")
+        self.assertIsNone(found.user_token)
