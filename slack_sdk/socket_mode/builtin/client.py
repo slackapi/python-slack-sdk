@@ -281,7 +281,8 @@ class SocketModeClient(BaseSocketModeClient):
             state = self.current_session_state
             if self.closed or session is None or state.terminated or not session.is_active():
                 return
-            # A TLS error can stay on the reader thread and break the first read on a new socket.
+            # Keep reads off the long-lived runner. OpenSSL can leave an error on the
+            # calling thread that breaks the first read on a healthy replacement socket.
             self._receive_thread = Thread(target=self._receive_messages, args=(session, state), daemon=True)
             self._receive_thread.start()
 
@@ -292,6 +293,10 @@ class SocketModeClient(BaseSocketModeClient):
             session.run_until_completion(state)
             self.logger.info(f"Stopped receiving messages from a connection (session id: {session_id})")
         except Exception as e:
+            # An error listener can raise before the receive loop disconnects.
+            # Retire only this session, as the listener may have already reconnected.
+            state.terminated = True
+            session.close()
             error_message = f"Failed to start or stop the current session (session id: {session_id}, error: {e})"
             if self.trace_enabled:
                 self.logger.exception(error_message)

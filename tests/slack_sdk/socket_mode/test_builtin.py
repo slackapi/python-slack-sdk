@@ -133,6 +133,36 @@ class TestBuiltin(unittest.TestCase):
             client.connect()
             self.assertTrue(delivered.wait(timeout=3), "the new connection should deliver its first frame")
 
+    def test_raising_error_listener_retires_the_failed_session(self):
+        for trace in (False, True):
+            with self.subTest(trace=trace):
+                closed = Event()
+                sock = MagicMock()
+                sock.recv.side_effect = BrokenPipeError()
+                sock.close.side_effect = closed.set
+                listener = MagicMock(side_effect=RuntimeError("listener failed"))
+
+                def connect(connection):
+                    connection.sock = sock
+
+                client = SocketModeClient(
+                    app_token="test",
+                    web_client=self.web_client,
+                    trace_enabled=trace,
+                    auto_reconnect_enabled=False,
+                    on_error_listeners=[listener],
+                )
+                client.wss_uri = "wss://example.com/"
+                try:
+                    with patch.object(Connection, "connect", connect):
+                        client.connect()
+                        self.assertTrue(closed.wait(timeout=3), "the failed socket must not be retried")
+                    self.assertTrue(client.current_session_state.terminated)
+                    listener.assert_called_once()
+                    sock.recv.assert_called_once()
+                finally:
+                    client.close()
+
     def test_close_from_receive_error_listener(self):
         closed = Event()
 
