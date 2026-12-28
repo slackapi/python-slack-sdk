@@ -1,7 +1,8 @@
 import json
 import unittest
 
-from slack_sdk.scim.v1.internal_utils import _to_snake_cased
+from slack_sdk.scim.v1.internal_utils import _to_dict_without_not_given, _to_snake_cased
+from slack_sdk.scim.v1.user import User, UserAddress
 
 
 class TEstInternals(unittest.TestCase):
@@ -20,3 +21,27 @@ class TEstInternals(unittest.TestCase):
     def test_snake_cased_list_of_plain_values(self):
         result = _to_snake_cased({"schemas": ["urn:scim:schemas:core:1.0", "urn:scim:schemas:extension:enterprise:1.0"]})
         self.assertEqual(result["schemas"], ["urn:scim:schemas:core:1.0", "urn:scim:schemas:extension:enterprise:1.0"])
+
+    def test_to_dict_converts_keys_of_dicts_inside_lists(self):
+        user = {
+            "user_name": "cal",
+            "name": {"given_name": "C", "family_name": "Henderson"},
+            "addresses": [{"street_address": "500 Howard St.", "postal_code": "94105", "primary": True}],
+        }
+        result = _to_dict_without_not_given(user)
+        self.assertEqual(
+            result["addresses"],
+            [{"streetAddress": "500 Howard St.", "postalCode": "94105", "primary": True}],
+        )
+        # A plain dict and a User object must build the same request body
+        self.assertEqual(result, User(**user).to_dict())
+
+    def test_to_dict_keeps_other_list_values(self):
+        result = _to_dict_without_not_given(
+            {
+                "schemas": ["urn:scim:schemas:core:1.0"],
+                "addresses": [UserAddress(street_address="500 Howard St."), {"streetAddress": "1 Main St."}],
+            }
+        )
+        self.assertEqual(result["schemas"], ["urn:scim:schemas:core:1.0"])
+        self.assertEqual(result["addresses"], [{"streetAddress": "500 Howard St."}, {"streetAddress": "1 Main St."}])
