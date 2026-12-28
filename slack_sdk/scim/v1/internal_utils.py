@@ -20,9 +20,9 @@ def _is_iterable(obj: Union[Optional[Any], DefaultArg]) -> bool:
 
 
 def _to_list_element(elem: Any) -> Any:
-    if isinstance(elem, dict):
-        return _to_dict_without_not_given(elem)
-    return elem.to_dict() if hasattr(elem, "to_dict") else elem
+    if hasattr(elem, "to_dict"):
+        return elem.to_dict()
+    return _to_dict_without_not_given(elem) if isinstance(elem, dict) else elem
 
 
 def _to_dict_without_not_given(obj: Any) -> dict:

@@ -45,3 +45,16 @@ class TEstInternals(unittest.TestCase):
         )
         self.assertEqual(result["schemas"], ["urn:scim:schemas:core:1.0"])
         self.assertEqual(result["addresses"], [{"streetAddress": "500 Howard St."}, {"streetAddress": "1 Main St."}])
+
+    def test_to_dict_prefers_to_dict_of_dict_subclasses_inside_lists(self):
+        class Address(dict):
+            def to_dict(self):
+                return {"streetAddress": self["line1"]}
+
+        result = _to_dict_without_not_given(
+            {"addresses": [Address(line1="500 Howard St."), {"street_address": "1 Main St.", "primary": False}]}
+        )
+        self.assertEqual(
+            result["addresses"],
+            [{"streetAddress": "500 Howard St."}, {"streetAddress": "1 Main St.", "primary": False}],
+        )
