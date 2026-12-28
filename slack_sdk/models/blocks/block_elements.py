@@ -394,6 +394,10 @@ class CheckboxesElement(InputInteractiveElement):
         self.options = Option.parse_all(options)
         self.initial_options = Option.parse_all(initial_options)
 
+    @JsonValidator("Each entry in initial_options must exactly match an entry in options")
+    def _validate_initial_options(self) -> bool:
+        return all(option in (self.options or []) for option in self.initial_options or [])
+
 
 # -------------------------------------------------
 # DatePicker
