@@ -12,8 +12,6 @@ from .basic_components import (
     DataVisualizationChart,
     MarkdownTextObject,
     PlainTextObject,
-    QuestionBlockAnswer,
-    QuestionBlockQuestion,
     RawNumberObject,
     RawTextObject,
     SlackFile,
@@ -130,8 +128,6 @@ class Block(JsonObject):
                     return DataTableBlock(**block)
                 elif type == DataVisualizationBlock.type:
                     return DataVisualizationBlock(**block)
-                elif type == QuestionBlock.type:
-                    return QuestionBlock(**block)
                 elif type == LayoutBlock.type:
                     return LayoutBlock(**block)
                 else:
@@ -1487,54 +1483,6 @@ class DataVisualizationBlock(Block):
     @JsonValidator("chart attribute must be specified")
     def _validate_chart(self):
         return self.chart is not None
-
-
-class QuestionBlock(Block):
-    type = "question"
-    questions_max_length = 10
-
-    @property
-    def attributes(self) -> Set[str]:  # type: ignore[override]
-        return super().attributes.union({"questions", "submitted", "answers", "answered_by", "fallback"})
-
-    def __init__(
-        self,
-        *,
-        questions: Sequence[Union[Dict[str, Any], QuestionBlockQuestion]],
-        submitted: Optional[bool] = None,
-        answers: Optional[Sequence[Union[Dict[str, Any], QuestionBlockAnswer]]] = None,
-        answered_by: Optional[str] = None,
-        fallback: Optional[Sequence[Union[Dict[str, Any], Block]]] = None,
-        block_id: Optional[str] = None,
-        **others: dict,
-    ):
-        """Asks the user one or more multiple-choice questions and sends their answers to your app.
-
-        https://docs.slack.dev/reference/block-kit/blocks/question-block
-
-        Args:
-            questions (required): The questions, which the user answers one at a time. Minimum 1, maximum 10.
-            submitted: true once a user submits. Send it back unchanged so the card stays answered.
-            answers: One entry per question, set by Slack once a user submits. Send it back unchanged.
-            answered_by: The submitting user's ID. Ignored if an app sets it. Slack sets it when the user submits.
-            fallback: Section blocks with each question and its options, or its answer once submitted. Ignored; Slack
-                regenerates it on every post or update.
-            block_id: A unique identifier for a block. If not specified, a block_id will be generated.
-        """
-        super().__init__(type=self.type, block_id=block_id)
-        show_unknown_key_warning(self, others)
-
-        self.questions = [QuestionBlockQuestion(**q) if isinstance(q, dict) else q for q in questions]
-        self.submitted = submitted
-        self.answers = (
-            [QuestionBlockAnswer(**a) if isinstance(a, dict) else a for a in answers] if answers is not None else None
-        )
-        self.answered_by = answered_by
-        self.fallback = Block.parse_all(fallback) if fallback is not None else None
-
-    @JsonValidator(f"questions attribute must have 1 to {questions_max_length} questions")
-    def _validate_questions(self):
-        return 1 <= len(self.questions) <= self.questions_max_length
 
 
 class LayoutBlock(Block):
