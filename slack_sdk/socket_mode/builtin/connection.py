@@ -11,6 +11,7 @@ from uuid import uuid4
 from slack_sdk.errors import SlackClientNotConnectedError, SlackClientConfigurationError
 from .frame_header import FrameHeader
 from .internals import (
+    _clear_openssl_error_queue,
     _parse_handshake_response,
     _validate_sec_websocket_accept,
     _generate_sec_websocket_key,
@@ -299,6 +300,7 @@ class Connection:
                 self.disconnect()
 
     def run_until_completion(self, state: ConnectionState) -> None:
+        _clear_openssl_error_queue()
         repeated_messages = {"payload": 0}
         ping_count = 0
         pong_count = 0

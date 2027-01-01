@@ -193,6 +193,10 @@ def _parse_text_payload(data: Optional[bytes], logger: Logger) -> str:
         return ""
 
 
+def _clear_openssl_error_queue() -> None:
+    ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER).wrap_bio(ssl.MemoryBIO(), ssl.MemoryBIO(), server_side=True)
+
+
 def _receive_messages(
     sock: ssl.SSLSocket,
     sock_receive_lock: Lock,
