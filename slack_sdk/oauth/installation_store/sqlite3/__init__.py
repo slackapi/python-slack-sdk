@@ -522,7 +522,7 @@ class SQLite3InstallationStore(InstallationStore, AsyncInstallationStore):
                             installation.bot_token = row[0]
                             installation.bot_id = row[1]
                             installation.bot_user_id = row[2]
-                            installation.bot_scopes = row[3]
+                            installation.bot_scopes = row[3].split(",") if row[3] else []
                             installation.bot_refresh_token = row[4]
                             installation.bot_token_expires_at = row[5]
 
