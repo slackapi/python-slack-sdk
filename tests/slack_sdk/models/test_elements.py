@@ -290,6 +290,26 @@ class CheckboxesElementTests(unittest.TestCase):
         }
         self.assertDictEqual(input, CheckboxesElement(**input).to_dict())
 
+    def test_initial_options_must_match_entire_option(self):
+        first = Option(text="One", value="1")
+        second = Option(text="Two", value="2", description="Current")
+        element = CheckboxesElement(
+            action_id="choices",
+            options=[first, second],
+            initial_options=[first, Option(text="Two", value="2", description="Outdated")],
+        )
+        with self.assertRaisesRegex(SlackObjectFormationError, "initial_options"):
+            element.to_dict()
+
+    def test_initial_options_can_be_a_matching_subset(self):
+        element = CheckboxesElement(
+            action_id="choices",
+            options=[Option(text="One", value="1"), Option(text="Two", value="2")],
+            initial_options=[{"text": {"type": "plain_text", "text": "Two", "emoji": True}, "value": "2"}],
+        )
+        payload = element.to_dict()
+        self.assertEqual(payload["initial_options"], [payload["options"][1]])
+
     def test_focus_on_load(self):
         input = {
             "type": "checkboxes",
