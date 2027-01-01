@@ -2,4 +2,4 @@
 
 # uv
 # Note: scripts/install.sh uses pip on 3.7 (#1634).
-uv==0.13.17; python_version >= "3.8"
+uv==0.14.0; python_version >= "3.8"
