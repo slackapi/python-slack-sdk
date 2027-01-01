@@ -193,7 +193,7 @@ class SQLite3InstallationStore(InstallationStore, AsyncInstallationStore):
                     installation.bot_token,
                     installation.bot_id,
                     installation.bot_user_id,
-                    ",".join(installation.bot_scopes),  # type: ignore[arg-type]
+                    ",".join(installation.bot_scopes) if installation.bot_scopes else None,
                     installation.bot_refresh_token,
                     installation.bot_token_expires_at,
                     installation.user_id,
@@ -217,6 +217,10 @@ class SQLite3InstallationStore(InstallationStore, AsyncInstallationStore):
         self.save_bot(installation.to_bot())
 
     def save_bot(self, bot: Bot):
+        if bot.bot_token is None:
+            self.logger.debug("Skipped saving a new row because of the absence of bot token in it")
+            return
+
         if bot.bot_token is None:
             self.logger.debug("Skipped saving a new row because of the absence of bot token in it")
             return
@@ -266,7 +270,7 @@ class SQLite3InstallationStore(InstallationStore, AsyncInstallationStore):
                     bot.bot_token,
                     bot.bot_id,
                     bot.bot_user_id,
-                    ",".join(bot.bot_scopes),
+                    ",".join(bot.bot_scopes) if bot.bot_scopes else None,
                     bot.bot_refresh_token,
                     bot.bot_token_expires_at,
                     bot.is_enterprise_install,
