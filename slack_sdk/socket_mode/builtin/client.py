@@ -9,7 +9,7 @@ import logging
 from concurrent.futures.thread import ThreadPoolExecutor
 from logging import Logger
 from queue import Queue
-from threading import Lock
+from threading import Lock, Thread, current_thread
 from typing import Union, Optional, List, Callable, Dict
 
 from slack_sdk.socket_mode.client import BaseSocketModeClient
@@ -122,16 +122,17 @@ class SocketModeClient(BaseSocketModeClient):
         self.message_listeners = []
         self.socket_mode_request_listeners = []
 
+        self.closed = False
+        self.connect_operation_lock = Lock()
+        self._close_lock = Lock()
+        self._receive_thread: Optional[Thread] = None
+
         self.current_session = None
         self.current_session_state = ConnectionState()
         self.current_session_runner = IntervalRunner(self._run_current_session, 0.1).start()
 
         self.current_app_monitor_started = False
         self.current_app_monitor = IntervalRunner(self._monitor_current_session, self.ping_interval)
-
-        self.closed = False
-        self.connect_operation_lock = Lock()
-        self._close_lock = Lock()
 
         self.message_processor = IntervalRunner(self.process_messages, 0.001).start()
         self.message_workers = ThreadPoolExecutor(max_workers=concurrency)
@@ -156,9 +157,6 @@ class SocketModeClient(BaseSocketModeClient):
         return self.current_session is not None and self.current_session.is_active()
 
     def connect(self) -> None:
-        old_session: Optional[Connection] = self.current_session
-        old_current_session_state: ConnectionState = self.current_session_state
-
         if self.wss_uri is None:
             self.wss_uri = self.issue_new_wss_url()
 
@@ -179,19 +177,19 @@ class SocketModeClient(BaseSocketModeClient):
         )
         current_session.connect()
 
-        if old_current_session_state is not None:
-            old_current_session_state.terminated = True
-        if old_session is not None:
-            old_session.close()
-
-        self.current_session = current_session
-        self.current_session_state = ConnectionState()
-        self.auto_reconnect_enabled = self.default_auto_reconnect_enabled
         with self._close_lock:
+            # Another connect may have finished while this one was opening its socket.
+            old_session = self.current_session
+            self.current_session_state.terminated = True
+            self.current_session = current_session
+            self.current_session_state = ConnectionState()
+            self.auto_reconnect_enabled = self.default_auto_reconnect_enabled
             closed = self.closed
             if not closed and not self.current_app_monitor_started:
                 self.current_app_monitor_started = True
                 self.current_app_monitor.start()
+        if old_session is not None:
+            old_session.close()
         if closed:
             self._retire_current_session()
             return
@@ -233,6 +231,9 @@ class SocketModeClient(BaseSocketModeClient):
         self._retire_current_session()
         if self.current_session_runner.is_alive():
             self.current_session_runner.shutdown()
+        receiver = self._receive_thread
+        if receiver is not None and receiver is not current_thread() and receiver.is_alive():
+            receiver.join()
         if self.current_app_monitor.is_alive():
             self.current_app_monitor.shutdown()
         if self.message_processor.is_alive():
@@ -273,19 +274,34 @@ class SocketModeClient(BaseSocketModeClient):
             listener(code, reason)
 
     def _run_current_session(self):
-        if self.current_session is not None and self.current_session.is_active():
-            session_id = self.session_id()
-            try:
-                self.logger.info(f"Starting to receive messages from a new connection (session id: {session_id})")
-                self.current_session_state.terminated = False
-                self.current_session.run_until_completion(self.current_session_state)
-                self.logger.info(f"Stopped receiving messages from a connection (session id: {session_id})")
-            except Exception as e:
-                error_message = f"Failed to start or stop the current session (session id: {session_id}, error: {e})"
-                if self.trace_enabled:
-                    self.logger.exception(error_message)
-                else:
-                    self.logger.error(error_message)
+        if self._receive_thread is not None and self._receive_thread.is_alive():
+            return
+        with self._close_lock:
+            session = self.current_session
+            state = self.current_session_state
+            if self.closed or session is None or state.terminated or not session.is_active():
+                return
+            # Keep reads off the long-lived runner. OpenSSL can leave an error on the
+            # calling thread that breaks the first read on a healthy replacement socket.
+            self._receive_thread = Thread(target=self._receive_messages, args=(session, state), daemon=True)
+            self._receive_thread.start()
+
+    def _receive_messages(self, session: Connection, state: ConnectionState) -> None:
+        session_id = session.session_id
+        try:
+            self.logger.info(f"Starting to receive messages from a new connection (session id: {session_id})")
+            session.run_until_completion(state)
+            self.logger.info(f"Stopped receiving messages from a connection (session id: {session_id})")
+        except Exception as e:
+            # An error listener can raise before the receive loop disconnects.
+            # Retire only this session, as the listener may have already reconnected.
+            state.terminated = True
+            session.close()
+            error_message = f"Failed to start or stop the current session (session id: {session_id}, error: {e})"
+            if self.trace_enabled:
+                self.logger.exception(error_message)
+            else:
+                self.logger.error(error_message)
 
     def _monitor_current_session(self):
         if self.current_app_monitor_started:
