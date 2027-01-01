@@ -378,13 +378,19 @@ class SocketModeClient(AsyncBaseSocketModeClient):
                     # acquiring a new active WSS URL from the server-side first
                     self.wss_uri = await self.issue_new_wss_url()
 
-                self.current_session = await self.aiohttp_client_session.ws_connect(
+                session = await self.aiohttp_client_session.ws_connect(
                     self.wss_uri,
                     autoping=False,
                     heartbeat=self.ping_interval,
                     proxy=self.proxy,
                     ssl=self.web_client.ssl if self.web_client.ssl is not None else True,
                 )
+                current = self.current_session
+                if self.closed or (current is not old_session and current is not None and not current.closed):
+                    # A forced reconnect can finish while this handshake is pending.
+                    await session.close()
+                    return
+                self.current_session = session
                 session_id: str = await self.session_id()
                 self.auto_reconnect_enabled = self.default_auto_reconnect_enabled
                 self.stale = False

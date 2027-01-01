@@ -13,6 +13,42 @@ from tests.mock_web_api_server import setup_mock_web_api_server_async, cleanup_m
 
 
 class TestAiohttp(unittest.TestCase):
+    @async_test
+    async def test_late_handshake_keeps_the_live_connection(self):
+        class Socket:
+            closed = False
+
+            async def close(self):
+                self.closed = True
+
+            async def ping(self, payload):
+                pass
+
+        late, live = Socket(), Socket()
+        handshakes = iter([late, live])
+
+        async def ws_connect(*args, **kwargs):
+            socket = next(handshakes)
+            if socket is late:
+                # The forced reconnect finishes before the first handshake returns.
+                await client.connect()
+            return socket
+
+        async def idle():
+            pass
+
+        client = SocketModeClient(app_token="xapp-test", web_client=self.web_client)
+        client.wss_uri = "ws://example.com"
+        client.monitor_current_session = client.receive_messages = idle
+        try:
+            with patch.object(client.aiohttp_client_session, "ws_connect", ws_connect):
+                await asyncio.wait_for(client.connect(), timeout=1)
+            self.assertIs(client.current_session, live)
+            self.assertTrue(late.closed)
+            self.assertFalse(live.closed)
+        finally:
+            await client.close()
+
     def setUp(self):
         setup_mock_web_api_server_async(self, MockHandler)
         self.web_client = AsyncWebClient(
