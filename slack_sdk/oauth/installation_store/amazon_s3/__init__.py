@@ -350,3 +350,25 @@ class AmazonS3InstallationStore(InstallationStore, AsyncInstallationStore):
             except Exception as e:
                 message = f"Failed to delete installation data for enterprise: {e_id}, team: {t_id}: {e}"
                 raise SlackClientConfigurationError(message)
+        if user_id:
+            self._replace_workspace_latest(workspace_path, user_id)
+
+    def _replace_workspace_latest(self, workspace_path: str, user_id: str):
+        # installer-latest is a copy of one user's installation. If it belongs to the deleted user,
+        # replace it with the newest remaining one.
+        latest_key = f"{workspace_path}/installer-latest"
+        objects = self.s3_client.list_objects(Bucket=self.bucket_name, Prefix=f"{workspace_path}/installer-")
+        keys = [c["Key"] for c in objects.get("Contents", [])]
+        if latest_key not in keys or self._read_json(latest_key).get("user_id") != user_id:
+            return
+
+        remaining = [self._read_json(k) for k in keys if k != latest_key and k.endswith("-latest")]
+        if remaining:
+            newest = max(remaining, key=lambda data: data["installed_at"])
+            self.s3_client.put_object(Bucket=self.bucket_name, Body=json.dumps(newest), Key=latest_key)
+        else:
+            self.s3_client.delete_object(Bucket=self.bucket_name, Key=latest_key)
+
+    def _read_json(self, key: str) -> dict:
+        response = self.s3_client.get_object(Bucket=self.bucket_name, Key=key)
+        return json.loads(response["Body"].read().decode("utf-8"))

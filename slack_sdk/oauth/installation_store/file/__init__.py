@@ -236,6 +236,42 @@ class FileInstallationStore(InstallationStore, AsyncInstallationStore):
         else:
             filepath_glob = f"{self.base_dir}/{e_id}-{t_id}/installer-*"
         self._delete_by_glob(e_id, t_id, filepath_glob)
+        if user_id is not None:
+            self._remove_from_workspace_latest(e_id, t_id, user_id)
+
+    def _remove_from_workspace_latest(self, e_id: str, t_id: str, user_id: str):
+        # The workspace-level files are copies of individual installations,
+        # so the deleted user's data has to be removed from them too.
+        workspace_dir = f"{self.base_dir}/{e_id}-{t_id}"
+        latest_path = f"{workspace_dir}/installer-latest"
+        deleted_latest = None
+        for filepath in glob.glob(f"{workspace_dir}/installer-*"):
+            with open(filepath) as f:
+                data = json.load(f)
+            if data.get("user_id") != user_id:
+                continue
+            os.remove(filepath)
+            if filepath == latest_path:
+                deleted_latest = data
+
+        if deleted_latest is None:
+            return
+
+        remaining = []
+        for filepath in glob.glob(f"{workspace_dir}/installer-*-latest"):
+            with open(filepath) as f:
+                remaining.append(json.load(f))
+        if remaining:
+            replacement = max(remaining, key=lambda data: data["installed_at"])
+        elif deleted_latest.get("bot_token") is not None:
+            # keep the bot installation, without the deleted user's tokens
+            replacement = deleted_latest
+            for key in ("user_token", "user_scopes", "user_refresh_token", "user_token_expires_at"):
+                replacement[key] = None
+        else:
+            return
+        with open(latest_path, "w") as f:
+            f.write(json.dumps(replacement))
 
     def _delete_by_glob(self, e_id: str, t_id: str, filepath_glob: str):
         for filepath in glob.glob(filepath_glob):
