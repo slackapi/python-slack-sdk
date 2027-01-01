@@ -143,12 +143,17 @@ class AsyncSlackResponse:
         if self._iteration == 1:
             return self
         if _next_cursor_is_present(self.data):
-            params = self.req_args.get("params", {})
-            if params is None:
-                params = {}
             next_cursor = self.data.get("response_metadata", {}).get("next_cursor") or self.data.get("next_cursor")
-            params.update({"cursor": next_cursor})
-            self.req_args.update({"params": params})
+            json_body = self.req_args.get("json")
+            if json_body is not None:
+                # aiohttp sends params in the query string, apart from the JSON body, so the cursor goes in the body
+                self.req_args.update({"json": {**json_body, "cursor": next_cursor}})
+            else:
+                params = self.req_args.get("params", {})
+                if params is None:
+                    params = {}
+                params.update({"cursor": next_cursor})
+                self.req_args.update({"params": params})
 
             response = await self._client._request(
                 http_verb=self.http_verb,
