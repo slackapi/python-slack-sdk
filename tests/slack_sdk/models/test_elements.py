@@ -20,6 +20,7 @@ from slack_sdk.models.blocks import (
     InteractiveElement,
     LinkButtonElement,
     Option,
+    OptionGroup,
     OverflowMenuElement,
     PlainTextInputElement,
     PlainTextObject,
@@ -1512,3 +1513,41 @@ class WorkflowButtonElementTests(unittest.TestCase):
             },
         }
         self.assertDictEqual(input, WorkflowButtonElement(**input).to_dict())
+
+
+class InitialOptionValidationTests(unittest.TestCase):
+    def setUp(self):
+        self.one = Option(value="1", text="One")
+        self.two = Option(value="2", text="Two")
+
+    def test_static_select_rejects_mismatched_initial_option(self):
+        element = StaticSelectElement(action_id="a", options=[self.one], initial_option=self.two)
+        with self.assertRaises(SlackObjectFormationError):
+            element.to_dict()
+
+    def test_static_select_accepts_matching_initial_option_in_group(self):
+        element = StaticSelectElement(
+            action_id="a",
+            option_groups=[OptionGroup(label="Group", options=[self.one, self.two])],
+            initial_option=Option(value="2", text="Two"),
+        )
+        self.assertEqual(element.to_dict()["initial_option"]["value"], "2")
+
+    def test_static_multi_select_rejects_mismatched_initial_option(self):
+        element = StaticMultiSelectElement(action_id="a", options=[self.one], initial_options=[self.one, self.two])
+        with self.assertRaises(SlackObjectFormationError):
+            element.to_dict()
+
+    def test_radio_buttons_reject_same_value_with_different_text(self):
+        element = RadioButtonsElement(
+            action_id="a",
+            options=[self.one],
+            initial_option=Option(value="1", text="Uno"),
+        )
+        with self.assertRaises(SlackObjectFormationError):
+            element.to_dict()
+
+    def test_dict_options_match_dict_initial_option(self):
+        option = {"value": "1", "text": {"type": "plain_text", "text": "One"}}
+        element = RadioButtonsElement(action_id="a", options=[option], initial_option=dict(option))
+        self.assertEqual(element.to_dict()["initial_option"], option)

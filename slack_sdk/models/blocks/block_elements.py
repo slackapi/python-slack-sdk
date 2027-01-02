@@ -27,6 +27,36 @@ from .basic_components import (
 # -------------------------------------------------
 
 
+def _normalized_option(option: Union[dict, Option, None]) -> Optional[dict]:
+    if option is None:
+        return None
+    try:
+        if isinstance(option, Option):
+            return option.to_dict()
+        if isinstance(option, dict):
+            return Option(**copy.copy(option)).to_dict()
+    except Exception:
+        # A malformed option should fail this comparison, not crash it with
+        # an unrelated error while validating the initial selection.
+        return {"_unparseable_option": repr(option)}
+    return None
+
+
+def _initial_options_match(
+    options: Optional[Sequence[Union[dict, Option]]],
+    option_groups: Optional[Sequence[Union[dict, OptionGroup]]],
+    initial_options: Sequence[Union[dict, Option, None]],
+) -> bool:
+    initial_options = [initial for initial in initial_options if initial is not None]
+    if not initial_options:
+        return True
+    available = [_normalized_option(option) for option in options or []]
+    for group in option_groups or []:
+        group_options = group.options if isinstance(group, OptionGroup) else group.get("options", [])
+        available.extend(_normalized_option(option) for option in group_options)
+    return all(_normalized_option(initial) in available for initial in initial_options)
+
+
 class BlockElement(JsonObject, metaclass=ABCMeta):
     """Block Elements are things that exists inside of your Blocks.
 
@@ -803,6 +833,10 @@ class StaticSelectElement(InputInteractiveElement):
     def _validate_neither_options_or_option_groups_is_specified(self) -> bool:
         return self.options is not None or self.option_groups is not None
 
+    @JsonValidator("initial_option must exactly match one of the options or option_groups")
+    def _validate_initial_option(self) -> bool:
+        return _initial_options_match(self.options, self.option_groups, [self.initial_option])
+
 
 class StaticMultiSelectElement(InputInteractiveElement):
     type = "multi_static_select"
@@ -881,6 +915,10 @@ class StaticMultiSelectElement(InputInteractiveElement):
     @JsonValidator("options or option_groups must be specified")
     def _validate_neither_options_or_option_groups_is_specified(self) -> bool:
         return self.options is not None or self.option_groups is not None
+
+    @JsonValidator("initial_options must exactly match one or more of the options or option_groups")
+    def _validate_initial_options(self) -> bool:
+        return _initial_options_match(self.options, self.option_groups, self.initial_options or [])
 
 
 # SelectElement will be deprecated in version 3, use StaticSelectElement instead
@@ -963,6 +1001,10 @@ class SelectElement(InputInteractiveElement):
     @JsonValidator("options or option_groups must be specified")
     def _validate_neither_options_or_option_groups_is_specified(self) -> bool:
         return self.options is not None or self.option_groups is not None
+
+    @JsonValidator("initial_option must exactly match one of the options or option_groups")
+    def _validate_initial_option(self) -> bool:
+        return _initial_options_match(self.options, self.option_groups, [self.initial_option])
 
 
 # -------------------------------------------------
@@ -1911,6 +1953,10 @@ class RadioButtonsElement(InputInteractiveElement):
 
         self.options = options
         self.initial_option = initial_option
+
+    @JsonValidator("initial_option must exactly match one of the options")
+    def _validate_initial_option(self) -> bool:
+        return _initial_options_match(self.options, None, [self.initial_option])
 
 
 # -------------------------------------------------
