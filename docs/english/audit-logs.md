@@ -26,6 +26,17 @@ api_response = client.logs(action="user_login", limit=1)
 api_response.typed_body  # slack_sdk.audit_logs.v1.LogsResponse
 ```
 
+To iterate over every page of log results instead of advancing the `cursor` yourself, wrap the client in an `AuditLogsClientPaginator`. It yields one response per page until there are no more results:
+
+``` python
+from slack_sdk.audit_logs import AuditLogsClientPaginator
+
+paginator = AuditLogsClientPaginator(client)
+
+for page in paginator.logs(action="user_login", limit=100):
+    page.typed_body.entries
+```
+
 If you would like to access `/schemes` or `/actions`, you can use the
 following methods:
 
@@ -44,6 +55,17 @@ client = AsyncAuditLogsClient(token=os.environ["SLACK_ORG_ADMIN_USER_TOKEN"])
 
 api_response = await client.logs(action="user_login", limit=1)
 api_response.typed_body  # slack_sdk.audit_logs.v1.LogsResponse
+```
+
+`AsyncAuditLogsClientPaginator` paginates an `AsyncAuditLogsClient` the same way `AuditLogsClientPaginator` paginates an `AuditLogsClient`:
+
+``` python
+from slack_sdk.audit_logs.async_client import AsyncAuditLogsClientPaginator
+
+paginator = AsyncAuditLogsClientPaginator(client)
+
+async for page in paginator.logs(action="user_login", limit=100):
+    print(page.typed_body.entries)
 ```
 
 ---
