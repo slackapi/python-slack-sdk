@@ -7,6 +7,7 @@ Refer to https://docs.slack.dev/tools/python-slack-sdk/scim for details.
 """
 
 from .v1.client import SCIMClient
+from .v1.pagination import SCIMClientPaginator
 from .v1.response import SCIMResponse
 from .v1.response import SearchUsersResponse, ReadUserResponse
 from .v1.response import SearchGroupsResponse, ReadGroupResponse
@@ -15,6 +16,7 @@ from .v1.group import Group
 
 __all__ = [
     "SCIMClient",
+    "SCIMClientPaginator",
     "SCIMResponse",
     "SearchUsersResponse",
     "ReadUserResponse",

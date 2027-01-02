@@ -36,6 +36,20 @@ response = client.search_groups(
 response.groups  # List[Group]
 ```
 
+To iterate over every page of search results instead of advancing `start_index` yourself, wrap the client in a `SCIMClientPaginator`. It yields one response per page until there are no more results:
+
+``` python
+from slack_sdk.scim import SCIMClientPaginator
+
+paginator = SCIMClientPaginator(client)
+
+for page in paginator.search_users(count=100, filter='userName Eq "Carly"'):
+    page.users  # List[User]
+
+for page in paginator.search_groups(count=100):
+    page.groups  # List[Group]
+```
+
 For creating, updating, and deleting users or groups:
 
 ``` python
@@ -86,6 +100,20 @@ client = AsyncSCIMClient(token=os.environ["SLACK_ORG_ADMIN_USER_TOKEN"])
 async def main():
     response = await client.search_groups(start_index=1, count=2)
     print(response.groups)
+
+asyncio.run(main())
+```
+
+`AsyncSCIMClientPaginator` paginates an `AsyncSCIMClient` the same way `SCIMClientPaginator` paginates a `SCIMClient`:
+
+``` python
+from slack_sdk.scim.async_client import AsyncSCIMClientPaginator
+
+paginator = AsyncSCIMClientPaginator(client)
+
+async def main():
+    async for page in paginator.search_users(count=100):
+        print(page.users)
 
 asyncio.run(main())
 ```
